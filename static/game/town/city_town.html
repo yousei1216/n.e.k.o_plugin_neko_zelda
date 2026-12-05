@@ -5197,7 +5197,7 @@ if(!ECO.magGot){ try{
 /* 第33轮：生命 / 体力（上限各 100，随 ECO 存档）
  * 第64轮：宝石永久提升上限（生命/体力/饱食 +5/颗，背包 +1格/颗），
  * ECO.gems = {hp,sp,fd,bag}，永久道具不占背包 */
-if(!Number.isFinite(ECO.hp) || ECO.hp <= 0) ECO.hp = 140;
+if(!Number.isFinite(ECO.hp) || ECO.hp <= 0) ECO.hp = 100;
 if(!Number.isFinite(ECO.stamina)) ECO.stamina = 100;
 if(!Number.isFinite(ECO.satiety)) ECO.satiety = 100;
 if(!ECO.gems) ECO.gems = { hp:0, sp:0, fd:0, bag:0 };
@@ -5215,7 +5215,7 @@ function maxes(){
   const g = ECO.gems || {};
   /* 第119轮：咖啡「精神充沛」→ 体力上限 ×1.2（四舍五入到整数，HUD 显示 120/120） */
   const spBase = 100 + 5*(g.sp||0);
-  return { hp: 140 + 5*(g.hp||0), sp: Math.round(spBase * vigorMult()),
+  return { hp: 100 + 5*(g.hp||0), sp: Math.round(spBase * vigorMult()),
            fd: 100 + 5*(g.fd||0), bag: 6 + (g.bag||0) };
 }
 function hp(){
