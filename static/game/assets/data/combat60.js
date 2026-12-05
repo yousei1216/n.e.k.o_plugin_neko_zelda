@@ -3182,7 +3182,7 @@ function popLayer(){
   /* 第65轮黑屏修复：页面全局 canvas 规则带 background:#0a1420，
    * 这层若继承底色就是一块不透明黑布盖住整个游戏画布 → 必须显式透明 */
   popCv.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;z-index:2;background:transparent;' +
-    'width:' + cv.style.width + ';height:' + cv.style.height;
+    'width:' + (cv.style.width || '100%') + ';height:' + (cv.style.height || '100%');
   cv.parentNode.insertBefore(popCv, cv.nextSibling);
   popCtx = popCv.getContext('2d');
   return popCv;
@@ -3192,8 +3192,9 @@ function popResize(){
   if(!cv || !popCv) return;
   if(popCv.width !== cv.width || popCv.height !== cv.height){
     popCv.width = cv.width; popCv.height = cv.height;
-    popCv.style.width = cv.style.width; popCv.style.height = cv.style.height;
   }
+  popCv.style.width = cv.style.width || '100%';
+  popCv.style.height = cv.style.height || '100%';
   popScale = cv.width / (E.VW || 480);
 }
 function popText(p){

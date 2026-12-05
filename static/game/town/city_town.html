@@ -2344,7 +2344,7 @@ const NPC_DEFS = [
     scene:'map2', x:1093, y:114, dir:'down', lv:6, fixed:true, reach:36,
     bubble:['hey，listen！','这边封着呢~','前面的区域以后再来探索吧~'],
     talk:['hey，listen！这里现在不能通过，前面的区域以后再来探索吧！'],
-    chat:['hey，listen！听说旧数据中心的真入口藏在东边山麓林地的矿道深处哦~','这条北路现在还没开放，去东边探险吧！']
+    chat:['hey，listen！这条北路还在施工呢~','想找新线索的话往东边走走看嘛，东郊住宅街那边热闹着呢！']
   },
   {
     id:'yousei7', name:'妖精桑', cast:'004', share:'yousei', sheet:'../assets/char/yousei_hd.webp',
@@ -6291,7 +6291,7 @@ function openDialogue(n){
       DLG.script = [
         {who:'n', mood:'shock', t:'hey，listen！站住站住，小猫娘！再往东边走就是微风林道了，那里可到处都是会撞人的野怪哦！'},
         {who:'n', mood:'', t:'你现在两手空空的，既没有剑也没有护盾，就这么冲过去的话，会被史莱姆和毒蘑菇追着满地滚的哦~'},
-        {who:'n', mood:'smug', t:'实在要过的话就贴着路边疯狂加速跑过去！穿过林道去山麓林地的星夜之馆打听消息，听说旧矿道深处藏着能防身的好家伙呢。'},
+        {who:'n', mood:'smug', t:'实在要过的话就贴着路边疯狂加速跑过去！穿过林道去山麓林地的星夜之馆打听消息吧，那边说不定能帮上你呢。'},
         {who:'n', mood:'', t:'……刚才我说的话，你全部听懂了吗？'}
       ];
       DLG.afterScript = 'yousei9_owl';
@@ -8078,19 +8078,26 @@ function pondUpdate(){
         if(s.coin) toast('叮…50 金币沉进湖里了（累计投币 ' + POND.coins + '）');
         else {
           toast('扑通…石片沉下去了，弹了 ' + s.hops + ' 下' + (s.hops>=POND.best?'（新纪录！）':''));
-          /* 第182轮：水漂连跳里程碑挑战奖励（5连跳 +60金币，7连跳 +1卡包或80金币） */
+          /* 第182轮：水漂连跳里程碑挑战奖励（5连跳 +60金币，7连跳 +1卡包或80金币）
+           * 第190轮：没认识夫诸前不剧透她的名字，改用神秘湖底水流/掌声描写 */
+          const knowFz = !!(POND.met || (DLG.known && DLG.known.fuzhu));
           if(s.hops >= 5 && !DLG.flags.pondSkip5){
             DLG.flags.pondSkip5 = true; saveDlgFlags();
             ECO.coins = (ECO.coins|0) + 60; ecoWrite(ECO); syncHud();
             hudTone(780, .18, 'triangle', .10, 220);
-            notify('🌊', '水漂 <b>5 连跳</b> 达成！湖底飘上来 <b>60 金币</b>（夫诸悄悄鼓掌~）');
+            notify('🌊', knowFz
+              ? '水漂 <b>5 连跳</b> 达成！湖底飘上来 <b>60 金币</b>（夫诸悄悄鼓掌~）'
+              : '水漂 <b>5 连跳</b> 达成！湖底莫名飘上来 <b>60 金币</b>……好像有什么在水下鼓掌？');
           }
           if(s.hops >= 7 && !DLG.flags.pondSkip7){
             DLG.flags.pondSkip7 = true; saveDlgFlags();
             const added = bagAdd('pack');
             if(!added){ ECO.coins = (ECO.coins|0) + 80; ecoWrite(ECO); syncHud(); }
             hudTone(920, .24, 'triangle', .12, 260);
-            notify('🏆', '传说级 <b>' + s.hops + ' 连跳</b>！夫诸从水底托上来 ' + (added ? '<b>喵特卡包 ×1</b>' : '<b>80 金币</b>') + '！');
+            const reward = added ? '<b>喵特卡包 ×1</b>' : '<b>80 金币</b>';
+            notify('🏆', knowFz
+              ? ('传说级 <b>' + s.hops + ' 连跳</b>！夫诸从水底托上来 ' + reward + '！')
+              : ('传说级 <b>' + s.hops + ' 连跳</b>！一道温柔的水流从湖底托上来 ' + reward + '！'));
           }
         }
       }
@@ -8666,14 +8673,19 @@ function questList(){
       done: !!DLG.flags.walletBack },
     { t:'泉水里的神明', d:'听说泉水有神明？打水漂 +5、喂鱼 +20、扔 50 金币 +30，缘分累计 300 试试。',
       done: !!POND.met },
-    /* 第80/181轮：星夜之馆三人 + 全地图正式地名 */
-    { t:'去星夜之馆认识大家', d:'山麓林地的星夜之馆里有老板娘琳、索菲娅和打扫的依依。琳每天免费招待热牛奶和盖饭各一份。',
+    /* 第80/181/189轮：防剧透渐进任务条——未进酒馆前不剧透角色名/通信器/大师剑 */
+    { t: DLG.flags.st79_tavern ? '去星夜之馆认识大家' : '去东边山麓林地探寻线索',
+      d: DLG.flags.st79_tavern
+        ? '山麓林地的星夜之馆里有老板娘琳、索菲娅和打扫的依依。琳每天免费招待热牛奶和盖饭各一份。'
+        : '穿过东郊住宅街与微风林道，去山麓林地的星夜之馆打听消息吧。',
       done: !!DLG.flags.st79_tavern },
-    { t:'看看星夜之馆后面的旧矿道', d:'索菲娅说旧矿道里她弄了些东西，还给了通信器。从山麓林地右上的洞口进去看看。',
-      done: !!DLG.flags.caveVisited },
-    /* 第81轮：地下旧实验室的基本装备——两件都拿上才放行 */
-    { t:'配好最基本的装备', d:'地下旧实验室中央石座插着大师剑（站座前按 J 拔出），右旁地上放着护盾手镯（走过去自动拾取）。两件都拿上才能继续往下走。',
-      done: !!(ECO.sword && ECO.shieldBracelet) },
+    ...(ECO.comm || DLG.flags.commGot ? [{ t:'看看星夜之馆后面的旧矿道',
+      d:'索菲娅说旧矿道里她弄了些东西，还给了通信器。从山麓林地右上的洞口进去看看。',
+      done: !!DLG.flags.caveVisited }] : []),
+    /* 第81/189轮：进入地下旧实验室后才显示装备目标 */
+    ...(DLG.flags.st79_cave1 || DLG.flags.st79_cave2 || ECO.sword ? [{ t:'配好最基本的装备',
+      d:'地下旧实验室中央石座插着大师剑（站座前按 J 拔出），右旁地上放着护盾手镯（走过去自动拾取）。两件都拿上才能继续往下走。',
+      done: !!(ECO.sword && ECO.shieldBracelet) }] : []),
     /* 第96轮：索菲娅指路的科技地牢——通讯听过才出现；深处 boss 掉超载芯片 */
     ...(DLG.flags.st79_cave2gear ? [{ t:'去科技地牢拿超载芯片',
       d:'地下旧实验室上方的大门通向旧数据中心。里面 C酱可以临时射击；打倒最深处的看门机器人拿到超载芯片，弹幕就能永久使用。',
@@ -10150,6 +10162,11 @@ function jumpExternal(name, side, query){
 function magGateAct(b){
   if(ECO.magOpen){ toast('封锁早就打开了 · 往右是双湖林地'); return; }
   if(!ECO.magGot || !ECO.overChip){
+    if(!DLG.flags.st79_cave2gear){
+      toast('这扇厚重的磁力封锁门纹丝不动……看来需要某种强力电磁装置才能拉开它。');
+      hudTone(180, .15, 'square', .09);
+      return;
+    }
     const lack = [];
     if(!ECO.magGot) lack.push('磁力牵引（红蓝闸室的宝箱）');
     if(!ECO.overChip) lack.push('超载芯片（最深处的看门机器人）');
@@ -10174,9 +10191,14 @@ function loadScene(key, spawn){
     const t = BGM107[key];
     if(t !== undefined) NekoBgm.setTrack(t);
   }
-  /* 第80轮：索菲娅让去看的山洞——进过就算任务达成 */
-  if(key === 'cave1' && !DLG.flags.caveVisited){
+  /* 第80/189轮：索菲娅让去看的山洞——拿到通信器后进洞才算达成索菲娅交代的任务 */
+  if(key === 'cave1' && (ECO.comm || DLG.flags.commGot) && !DLG.flags.caveVisited){
     DLG.flags.caveVisited = true; saveDlgFlags();
+  }
+  /* 第189轮：未获索菲娅授权前，山洞1 金属门不剧透地下实验室名称 */
+  if(key === 'cave1' && SCENES.cave1 && SCENES.cave1.doors && SCENES.cave1.doors[0]){
+    const auth = !!(ECO.comm || DLG.flags.commGot || DLG.flags.st79_cave1);
+    SCENES.cave1.doors[0].label = auth ? '地下旧实验室' : '紧闭的金属大门';
   }
   /* 第183轮：白天推门进 NEKO 小食堂时，保证有 2~3 位街坊正坐在桌边吃热锅 */
   if(key === 'diner') dinerSeedDiners(false);
@@ -10782,17 +10804,26 @@ function storyCheck(){
     }, rin);
     return;
   }
-  /* ---- 第81轮：山洞1 第一次走到上方接近金属大门 ----
-   * 门体逻辑中心约 (768,175)，门底 y≈205；门前土路 x760 首个可站 y=203。
-   * 触发带取「x 在门前一带 ±90 且 y<330」——从下方土路走上来一进入
-   * 门前广场就开口，不用真的贴到门上。
-   * 演出：镜头先推到门上停一下，再拉回悠怡身上，然后 13 句。 */
-  if(W.scene === 'cave1' && !f.st79_cave1 &&
-     Math.abs(W.p.x - 768) < 90 && W.p.y < 330){
-    storyPlay('cave1', begin=>{
-      camTour([[768,230,1.6],[768,190,1.4],[W.p.x,W.p.y,1.5]], begin);
-    });
-    return;
+  /* ---- 第81/189轮：山洞1 第一次走到上方接近金属大门 ----
+   * 第189轮防剧透/防跳关：必须先在星夜之馆见过索菲娅拿到通信器（ECO.comm || f.commGot）
+   * 才会接到她的远程来电并开门进入山洞2；未拿通信器前改为悠怡与 C酱 束手无策的对话，引导先去别处看看。 */
+  if(W.scene === 'cave1' && Math.abs(W.p.x - 768) < 90 && W.p.y < 330){
+    const hasComm = !!(ECO.comm || f.commGot);
+    if(hasComm && !f.st79_cave1){
+      storyPlay('cave1', begin=>{
+        camTour([[768,230,1.6],[768,190,1.4],[W.p.x,W.p.y,1.5]], begin);
+      });
+      return;
+    }
+    if(!hasComm && !f.st79_cave1 && !f.cave1NoCommSeen){
+      f.cave1NoCommSeen = true; saveDlgFlags();
+      openWeirdInv({ script: [
+        {who:'y', t:'[face=surprise]哇，这山洞深处居然藏着一扇这么厚重的金属大门？上面连锁孔和开关都没有……'},
+        {who:'c', t:'扫描过了，门后有微弱的能源信号，但被高权限电子锁彻底封死了。靠我们俩现在完全撬不动。'},
+        {who:'y', t:'[face=pout]呜哇，完全束手无策嘛……外面山麓林地不是有家亮着灯的酒馆吗？先去别的地方看看、打听打听线索吧！'}
+      ]});
+      return;
+    }
   }
   /* ---- 第81轮：山洞2 第一次进来——镜头扫中央石座与旁边的手镯 ----
    * 进门落点 (628,1160) 就在下方踏板上；镜头从门口一路上移到中央
@@ -11491,7 +11522,21 @@ function update(dt){
       else if(W.near.kind === 'map4Can')  collectMap4Can();
       else if(W.near.kind === 'dinerCounter') openDinerCounter();
       else if(W.near.kind === 'door'){
-        if(W.near.d.lockedBy && !DLG.flags[W.near.d.lockedBy]){
+        /* 第189轮防提前跳关：
+         * 1) cave1 -> cave2 必须先见索菲娅拿到通信器（或已过 cave1 开门剧情），否则束手无策劝去别处看看；
+         * 2) cave2 -> techdungeon 必须先拿齐大师剑+护盾手镯并听完指路，防止未拿装备硬闯科技地牢。 */
+        if(W.near.d.to === 'cave2' && !(ECO.comm || DLG.flags.commGot || DLG.flags.st79_cave1)){
+          hudTone(180, .12, 'square', .07);
+          openWeirdInv({ script: [
+            {who:'y', t:'[face=pout]推不动也撬不开……这扇金属门完全没有反应。'},
+            {who:'c', t:'没有权限打不开的。我们还是先去外面的山麓林地和酒馆那边转转，看看有没有认识这地方的人吧。'}
+          ]});
+        } else if(W.near.d.to === 'techdungeon' && !(ECO.sword && ECO.shieldBracelet && DLG.flags.st79_cave2gear)){
+          hudTone(180, .12, 'square', .07);
+          openWeirdInv({ script: [
+            {who:'c', t:'等等，里面探测到不少敌对机械反应！先把大厅里的大师剑和护盾手镯都拿齐再进去吧。'}
+          ]});
+        } else if(W.near.d.lockedBy && !DLG.flags[W.near.d.lockedBy]){
           if(W.near.d.passBy && DLG.flags[W.near.d.passBy]){
             /* 第180轮：已从2楼米袋拿到密码 52323 → 立刻开锁并就地切换1楼背景为开门图（遮罩不变） */
             DLG.flags[W.near.d.lockedBy] = true;
@@ -11752,7 +11797,12 @@ function fanAudInit(){
   }catch(e){
     FAN_AUD.st = 3;
   }
-  if(FAN_AUD.want) fanHarmPlay();
+  if(FAN_AUD.want){
+    const harpBusy = !!(typeof HARP !== 'undefined' && (HARP.open || HARP.teach || HARP.demoing));
+    if(harpBusy || DLG.open || FAN.talking) return;
+    if(FAN_AUD.st === 2 && FAN.harmIdx >= 0) fanAudPlay(FAN.harmIdx);
+    else fanHarmPlay();
+  }
 }
 /* 混响脉冲：偏暗的噪声尾巴，模拟"树林里"而不是录音棚。
  * 第128轮 v2：0.9s → 1.6s、衰减更慢，远处听起来离得更远。 */
@@ -11876,6 +11926,7 @@ function fanAudPlay(i){
     src.connect(g); g.connect(lp); lp.connect(pan); pan.connect(FAN_AUD.busIn || FAN_AUD.out);
     src.onended = ()=>{
       if(FAN_AUD.src !== src) return;
+      FAN_AUD.want = false;
       FAN_AUD.src = null; FAN_AUD.gain = FAN_AUD.lp = FAN_AUD.pan = null;
       FAN.harm = null; FAN.harmCd = 0.6;
     };
@@ -11900,15 +11951,17 @@ function fanHarmPlayElem(src){
   });
   a.addEventListener('ended', ()=>{
     if(FAN.harm !== a) return;
+    FAN_AUD.want = false;
     FAN.harmCd = 0.6;
     FAN.harm = null;
   });
   a.addEventListener('error', ()=>{
     if(FAN.harm !== a) return;
+    FAN_AUD.want = false;
     FAN.harm = null; FAN.harmCd = 0.4;
   });
   a.play().catch(()=>{
-    if(FAN.harm === a) FAN.harm = null;
+    if(FAN.harm === a){ FAN_AUD.want = false; FAN.harm = null; }
     FAN.harmCd = 0.8;
   });
 }
@@ -11977,7 +12030,8 @@ function fanStartRound(entryDir){
   FAN.prox = 0;
   FAN.locked = false;
   FAN.harmMute = 0;
-  fanHarmPlay();
+  /* 第190轮：切入下一张雾林图时不打断正在吹的曲子，等这一首自然吹完再换 */
+  if(!FAN.harm && !FAN_AUD.want && FAN.harmCd <= 0) fanHarmPlay();
   if(!FAN.taught){
     FAN.taught = true;
     toast('竖起耳朵，跟着口琴声走…');
@@ -12016,18 +12070,25 @@ function fanSceneIn(key){
     }
   } else if(key === 'fantasy2'){
     FAN.on = false;
-    fanHarmStop();
-    fanHarmSetVol(0);
-    /* 深处：妖精桑在吹，固定音量 */
-    setTimeout(()=>{ if(W.scene==='fantasy2'){ fanHarmPlay(); fanHarmSetVol(.42); } }, 300);
+    /* 第190轮：从迷幻雾林走进深处时不打断当前这一首口琴，自然吹完再换下一首；
+     * 若尚未起曲且不在对话/吹口琴状态，才起新曲 */
+    const harpBusy = !!(typeof HARP !== 'undefined' && (HARP.open || HARP.teach || HARP.demoing));
+    if(!harpBusy && !DLG.open && !FAN.talking){
+      if(!FAN.harm && !FAN_AUD.want && FAN.harmCd <= 0) fanHarmPlay();
+      fanHarmSetVol(.42);
+    }
   }
 }
 function fanExitScene(key){
   if(FAN.scene && FAN.scene !== key){
+    const stayFantasy = (FAN.scene === 'fantasy1' || FAN.scene === 'fantasy2') &&
+                        (key === 'fantasy1' || key === 'fantasy2');
     FAN.on = false;
     FAN.locked = true;
-    fanHarmStop();
-    fanHarmSetVol(0);
+    if(!stayFantasy){
+      fanHarmStop();
+      fanHarmSetVol(0);
+    }
     FAN.talking = false; FAN.talkGap = 0;
     FAN.scene = key;
   }
@@ -12036,7 +12097,8 @@ function fanAdvance(exitDir){
   const entry = FAN_OPP[exitDir];
   goScene('fantasy1', fanEntryPoint(entry));
   FAN.pendingEntry = entry;
-  toast('口琴声更近了…（' + FAN.round + ' / ' + FAN_CFG.rounds + '）');
+  /* 第190轮：去掉（1/4）任务计数感，保持雾林听声寻路的沉浸氛围 */
+  toast('口琴声更近了…');
 }
 function fanFail(){
   FAN.round = 0;
@@ -12049,15 +12111,13 @@ function fanFail(){
 function fanClear(){
   FAN.on = false;
   FAN.cleared = true;
-  fanHarmStop();
-  fanHarmSetVol(0);
+  /* 第190轮：进入林子深处时不掐断当前口琴曲，自然衔接到妖精桑处 */
   toast('琴声把你引到了林子深处…');
   goScene('fantasy2', [724, 1020]);
 }
 function fanExitReached(dir){
   if(!FAN.on || FAN.locked) return;
   FAN.locked = true;
-  fanHarmStop();
   if(dir !== FAN.correct){ fanFail(); return; }
   FAN.round++;
   if(FAN.round >= FAN_CFG.rounds){ fanClear(); return; }   // 连续走对 4 次 → 深处
@@ -12069,7 +12129,7 @@ const FAN_NPC = {
   id:'yousei_fan', name:'妖精桑', cast:'004', lv:6,
   bubble:['[small]（口琴声）[/small]'],
   talk:['……跟着琴声来的孩子。','这片林子的路会骗人，声音不会。'],
-  chat:['你走对了很多次呢。','累了就在这儿坐会儿吧。','口琴是我自己削的哦。']
+  chat:['你走对了很多次呢。','累了就在这儿坐会儿吧。','口琴是我自己削的哦。','神殿下面那块红色音符砖，站上去连吹 111（按三下 A 键）就能升上去哦~']
 };
 const FAN_SCRIPT = [
   {who:'n', mood:'shock', t:'哎？你们怎么来到这里的？'},
@@ -12092,6 +12152,7 @@ const FAN_SCRIPT = [
   {who:'n', mood:'', t:'那不行，只能去你去过的地方哦，随便乱传送的话容易屁股在天花板上，和某个上校一样哦~'},
   {who:'y', t:'好吧……那那个神殿？'},
   {who:'n', mood:'', t:'站在音符砖上吹奏同一个音就可以上去了，不同颜色对应不同的音，你试一次就懂了。'},
+  {who:'n', mood:'smug', t:'比如神殿下面那块红色的音符砖，站上去连吹三下 111（按三下 A 键）就能把你托上去啦~'},
   {who:'n', mood:'', t:'总之，我先教你怎么来这里吧。'}
 ];
 FAN_NPC.script = FAN_SCRIPT;
@@ -12347,6 +12408,13 @@ function harpOpen(){
   harpInit();
   HARP.open = true;
   HARP.seq = []; HARP.lastT = 0; HARP.ask = null;
+  /* 第190轮：吹口琴或教学期间立即停掉妖精桑的背景口琴，避免两个口琴声重叠 */
+  if(W.scene === 'fantasy1' || W.scene === 'fantasy2'){
+    FAN.harmMute = 1;
+    FAN.talkGap = Math.max(FAN.talkGap || 0, 3);
+    fanHarmStop();
+    fanHarmSetVol(0);
+  }
   W.p.moving = false; W.p.running = false;
   for(const k in held) held[k] = false;
   try{
@@ -12362,6 +12430,7 @@ function harpClose(){
   HARP.head.length = 0; HARP.goldT = 0;
   HARP.demoing = false;
   if(HARP.teach){ HARP.teach = null; }
+  if(W.scene === 'fantasy2') FAN.talkGap = Math.max(FAN.talkGap || 0, 3);
   try{
     const kb = document.getElementById('keybar');
     if(kb) kb.style.visibility = '';
@@ -13532,6 +13601,13 @@ window.addEventListener('blur', ()=>{ if(HARP.open) harpAllOff(); });
 /* ---------------- 每帧 ---------------- */
 function fanUpdate(dt){
   const P = FAN.portal;
+  const harpBusy = !!(typeof HARP !== 'undefined' && (HARP.open || HARP.teach || HARP.demoing));
+  if(harpBusy && (W.scene === 'fantasy1' || W.scene === 'fantasy2')){
+    FAN.harmMute = 1;
+    FAN.harmWatch = 0;
+    if(W.scene === 'fantasy2') FAN.talkGap = Math.max(FAN.talkGap || 0, 3);
+    if(FAN.harm || FAN_AUD.want){ fanHarmStop(); fanHarmSetVol(0); }
+  }
   /* ===== 第127轮：自愈 =====
    * 只要人在幻想区域，流程就一定要在跑：万一因为换图/剧情/补丁顺序把
    * FAN.on 或 FAN.locked 卡住，这里把它拉回来，免得"没雾、没琴声、四个口都没反应"。 */
@@ -13539,7 +13615,7 @@ function fanUpdate(dt){
     if(!FAN.on){
       /* 场景在幻想区域、流程却没开：把流程补回来（保住当前这一轮） */
       FAN.on = true;
-      if(FAN.correct){ FAN.locked = false; if(!FAN.harm) fanHarmPlay(); }
+      if(FAN.correct){ FAN.locked = false; if(!harpBusy && !DLG.open && !FAN.harm && !FAN_AUD.want && FAN.harmCd <= 0) fanHarmPlay(); }
       else fanStartRound(FAN.entrance || 'down');
       FAN.stuckT = 0;
     }
@@ -13548,17 +13624,18 @@ function fanUpdate(dt){
       if(FAN.stuckT > 1.2){
         FAN.stuckT = 0; FAN.locked = false;
         if(!FAN.correct) fanStartRound(FAN.entrance || 'down');
-        else if(!FAN.harm) fanHarmPlay();
+        else if(!harpBusy && !DLG.open && !FAN.harm && !FAN_AUD.want && FAN.harmCd <= 0) fanHarmPlay();
       }
     } else FAN.stuckT = 0;
   }
-  /* 口琴看门狗：该有琴声的地方没在响，1.2s 后重来一次 */
-  if((W.scene === 'fantasy1' && FAN.on) || W.scene === 'fantasy2'){
+  /* 口琴看门狗：该有琴声的地方没在响，1.2s 后重来一次（教学/吹口琴/对话期间不抢音） */
+  if(!harpBusy && !DLG.open && !FAN.talking && FAN.talkGap <= 0 &&
+     ((W.scene === 'fantasy1' && FAN.on) || W.scene === 'fantasy2')){
     FAN.harmWatch = (FAN.harmWatch || 0) + dt;
-    if(!FAN.harm && FAN.harmCd <= 0 && FAN.harmWatch > 1.2){
+    if(!FAN.harm && !FAN_AUD.want && FAN.harmCd <= 0 && FAN.harmWatch > 1.2){
       FAN.harmWatch = 0;
       fanHarmPlay();
-      fanHarmSetVol(FAN.harmVol || FAN_CFG.audio.volFar);
+      fanHarmSetVol(FAN.harmVol || (W.scene === 'fantasy2' ? .42 : FAN_CFG.audio.volFar));
     }
   } else FAN.harmWatch = 0;
   /* ===== 传送门（map3）===== */
@@ -13654,24 +13731,27 @@ function fanUpdate(dt){
     goScene('ruin1', ruinEnterPos('ruin1', 'S'));
     return;
   }
-  /* 口琴：换曲间隙 + 对话结束 5 秒后恢复 */
-  if(FAN.harmCd > 0){
+  /* 口琴：换曲间隙 + 对话/教学结束 5 秒后恢复（教学/吹口琴期间保持静音） */
+  if(FAN.harmCd > 0 && !harpBusy && !DLG.open && !FAN.talking){
     FAN.harmCd -= dt;
-    if(FAN.harmCd <= 0 && (W.scene==='fantasy1' || W.scene==='fantasy2')) fanHarmPlay();
+    if(FAN.harmCd <= 0 && (W.scene==='fantasy1' || W.scene==='fantasy2')){
+      fanHarmPlay();
+      if(W.scene==='fantasy2') fanHarmSetVol(.42);
+    }
   }
   if(FAN.talking && !DLG.open){
     FAN.talking = false;
     FAN.talkGap = 5;                       // 停止对话 5 秒后继续吹
   }
-  if(FAN.talkGap > 0){
+  if(FAN.talkGap > 0 && !harpBusy && !DLG.open && !FAN.talking){
     FAN.talkGap -= dt;
     if(FAN.talkGap <= 0 && W.scene==='fantasy2'){
       FAN.harmMute = 0;
-      if(!FAN.harm) fanHarmPlay();
+      if(!FAN.harm && !FAN_AUD.want) fanHarmPlay();
       fanHarmSetVol(.42);
     }
   }
-  if(FAN.talking || FAN.talkGap > 0) FAN.harmMute = Math.min(1, FAN.harmMute + dt*6);
+  if(harpBusy || FAN.talking || FAN.talkGap > 0) FAN.harmMute = Math.min(1, FAN.harmMute + dt*6);
   else FAN.harmMute = Math.max(0, FAN.harmMute - dt*1.2);
   /* 打怪/挨打时口琴让位（A2098 的 duck 思路）：压到 duckTo，0.25s 平滑过去，
    * 不打断旋律也不抢挥剑和受击音效；战斗结束自己回来。 */
@@ -14174,14 +14254,14 @@ function drawWorldGems(cx, cy, ox, oy){
     glowDot(sx, sy - 8 + bob, 19, g.glow, 0.34 * pulse);
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
-    /* 第185轮：换用 E:\猫娘姐妹\林悠怡传说\素材 烘焙的 4 色宝石 16 帧旋转精灵表（与战斗掉落同源） */
+    /* 第185/189轮：换用 E:\猫娘姐妹\林悠怡传说\素材 烘焙的 4 色宝石 16 帧旋转精灵表（修正：C60 是顶层 const，不能写 window.C60！） */
     const imKey = GEM_IMG_KEY_R185[g.kind];
-    const im = (window.C60 && C60.IMG && C60.IMG[imKey]) || null;
+    const im = (typeof C60 !== 'undefined' && C60.IMG && C60.IMG[imKey]) || null;
     if(im && im.ok && im.naturalWidth > 0){
       const fr = Math.floor(W.t * 10 + g.x * 0.03) % 16;
       const fw = im.naturalWidth / 4, fh = im.naturalHeight / 4;
       const col = fr % 4, row = (fr / 4) | 0;
-      const dw = 26, dh = 26;
+      const dw = 28, dh = 28;
       smooth(true);
       ctx.drawImage(im, col * fw, row * fh, fw, fh,
         Math.round(sx - dw/2), Math.round(sy - dh + 4 + bob), dw, dh);
@@ -14202,7 +14282,15 @@ function collectWorldGem(g){
   C60.applyGem(g.kind);
   C60.sfx('pick_item', .55);
   hudTone(880, .18, 'triangle', .11, 280);
-  openWeirdInv({ script: g.say });
+  /* 第189轮防剧透：酒馆后院宝石在尚未去过星夜之馆/未认识索菲娅前不提前点名索菲娅 */
+  let script = g.say;
+  if(g.id === 'map6_bag' && !(DLG.flags.st79_tavern || DLG.known.sophia || ECO.comm || DLG.flags.commGot)){
+    script = [
+      {who:'y', t:'[face=laugh]这家酒馆后院树荫里藏着一颗紫色的背包宝石！包包又变大了一格~'},
+      {who:'c', t:'院子里怎么会掉着这种高纯度晶体……感觉里面住着很厉害的家伙，我们先收好吧。'}
+    ];
+  }
+  openWeirdInv({ script });
 }
 function collectMap4Gem(){ collectWorldGem(WORLD_GEMS_R182[0]); }
 
@@ -15220,18 +15308,24 @@ function render(){
 
 /* ================= 尺寸 ================= */
 function resize(){
-  const s = Math.max(1, Math.min(Math.floor((innerWidth-48)/VW), Math.floor((innerHeight-48)/VH)));
-  cv.style.width = (VW*s)+'px'; cv.style.height = (VH*s)+'px';
-  document.getElementById('frame').style.setProperty('--u', s);
-  /* 第51轮：backing store 跟随显示倍率，屏幕像素 = 画布像素（1:1 无 CSS 缩放） */
-  if(s !== DISP){
-    DISP = s;
-    cv.width = VW*s; cv.height = VH*s;
-    ctx.setTransform(s, 0, 0, s, 0, 0);
+  /* 第190轮：全视口 16:9 连续自适应缩放（适配 N.E.K.O 插件面板及任意浏览器窗口，消灭黑边），
+   * 同时保持 2x~4x 高分整数倍 backing store，DOM HUD 通过 --u 同比缩放 */
+  const s = Math.max(0.5, Math.min(innerWidth / VW, innerHeight / VH));
+  cv.style.width = Math.round(VW * s) + 'px';
+  cv.style.height = Math.round(VH * s) + 'px';
+  document.getElementById('frame').style.setProperty('--u', s.toFixed(4));
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const bs = Math.max(2, Math.min(4, Math.ceil(s * dpr)));
+  cv.style.imageRendering = (Math.abs(s - Math.round(s)) < 0.01) ? 'pixelated' : 'auto';
+  if(bs !== DISP){
+    DISP = bs;
+    cv.width = VW * bs; cv.height = VH * bs;
+    ctx.setTransform(bs, 0, 0, bs, 0, 0);
     ctx.imageSmoothingEnabled = false;
     waterResize();                 // 第54轮：水层画布跟随显示倍率
     lightResize();                 // 第57轮：光照图分辨率跟随（分层模式 1/6）
   }
+  if(typeof C60 !== 'undefined' && C60.popResize) C60.popResize();
 }
 addEventListener('resize', resize); resize();
 

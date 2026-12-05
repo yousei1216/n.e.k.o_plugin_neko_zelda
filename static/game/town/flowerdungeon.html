@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>花苑遗迹 · 四色石地牢</title>
+<link rel="stylesheet" href="../assets/neko_ui.css">
+<style>
+  html,body{margin:0;height:100%;background:#12111a;overflow:hidden;
+    font-family:"NekoRound","PingFang SC","Microsoft YaHei",sans-serif;}
+  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;}
+  canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;
+    box-shadow:0 10px 50px rgba(0,0,0,.6);border-radius:4px;}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="cv"></canvas></div>
+
+<!-- 本体 UI：头像 + 生命/体力/饱食、顶部通知、房间名横幅、底部按键栏 -->
+<script src="../assets/neko_ui.js"></script>
+<!-- 口琴音（内嵌 opus，file:// 也能响） -->
+<script src="../assets/data/harp_notes.js"></script>
+<!-- 房间字符画 -->
+<script src="../assets/flowerdun_rooms.js"></script>
+<!-- 怪物模块 -->
+<script src="../assets/nekoruin_mobs.js"></script>
+<!-- 地牢本体 -->
+<script src="../assets/flowerdun.js"></script>
+</body>
+</html>

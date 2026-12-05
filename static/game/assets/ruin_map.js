@@ -180,14 +180,11 @@ window.RUIN_MAP = (function(){
         return true;
       }
     }
-    /* 单向门：只能「从左往右」通过。
+    /* 单向门：只能「从左往右」通过，解锁大门后也永久保持单向生效（第190轮）。
      * 判据用「这一帧人是不是已经在门格里」——在里面一律放行，
      * 否则只有从右边往左闯才挡（以前用「必须从左边来」，人一进格子就被锁死在里面）。 */
     for(const o of st.oneway){
       if(o.x !== tx || o.y !== ty || self) continue;
-      /* 第161轮：解谜完成（所有压板都压下）后，单向门认人，双向可过——
-       * 否则 ruin6 那种「压板在对岸、出口在己岸」的房型会变成死路。 */
-      if(gateOpen(st)) continue;
       const right = (o.x + 1) * TS;
       if(lastPX == null) continue;
       /* 只有「从右边贴着门格往里闯」才挡；从左边进、或者已经在门格里都放行，
@@ -561,11 +558,6 @@ window.RUIN_MAP = (function(){
           ctx.save();
           ctx.imageSmoothingEnabled = false;
           ctx.drawImage(ov, Math.round(X(o.x)), Math.round(Y(o.y)), TS, TS);
-          /* 解谜后双向放行：叠一层柔和青光提示「已认主可双向通过」 */
-          if(gateOpen(st)){
-            ctx.fillStyle = 'rgba(130, 250, 220, ' + (0.16 + 0.1 * Math.sin(performance.now() / 300)) + ')';
-            ctx.fillRect(Math.round(X(o.x) + 16), Math.round(Y(o.y) + 12), 16, 24);
-          }
           ctx.restore();
           continue;
         }
