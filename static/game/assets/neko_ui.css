@@ -1,0 +1,95 @@
+/* 本体 UI 皮肤（花苑遗迹地牢用）
+   和 city_town.html 里 #statHud / #keybar / 通知 是同一套长相：
+   奶油卡片 + 深棕描边 + 圆徽章图标条 + 胶囊键帽。外面用 --u 当缩放单位。 */
+:root{
+  --u: 2.4;
+  --nk-ink:#5a3340;
+  --nk-bg:#fff6ec;
+  --nk-line:#5a3340;
+  --nk-font:"NekoRound","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+#nkStage{position:fixed;inset:0;pointer-events:none;z-index:20;font-family:var(--nk-font);color:var(--nk-ink)}
+
+/* ---- 左上：头像 + 三条 ---- */
+#statHud{position:absolute;left:calc(var(--u)*6px);top:calc(var(--u)*6px);display:flex;align-items:flex-start;gap:calc(var(--u)*5px);
+  filter:drop-shadow(0 calc(var(--u)*1.5px) 0 rgba(60,25,40,.25))}
+#statHud .ava{position:relative;width:calc(var(--u)*36px);height:calc(var(--u)*36px);flex:none;margin:calc(var(--u)*2px)}
+#statHud .ava .ring{position:absolute;inset:calc(var(--u)*-2px);border-radius:50%;
+  background:conic-gradient(#ff9fbd,#ffe0ea,#ff9fbd,#ffe0ea,#ff9fbd);
+  border:calc(var(--u)*1.2px) solid #5a3340}
+#statHud .ava .face{position:absolute;inset:0;border-radius:50%;overflow:hidden;
+  border:calc(var(--u)*1.2px) solid #5a3340;background:#ffe9f0 url(ui/face/yui.webp) center/cover}
+#statHud .ava .face::after{content:'';position:absolute;inset:0;background:#ff3d6a;opacity:0;mix-blend-mode:multiply;transition:opacity .3s}
+#statHud .ava[data-s=hurt] .face::after{opacity:.45;transition:none}
+#statHud .ava[data-s=low] .ring{animation:nkRingLow 1.1s infinite}
+@keyframes nkRingLow{50%{box-shadow:0 0 calc(var(--u)*6px) calc(var(--u)*1.5px) rgba(255,60,100,.85)}}
+#statHud .bars{display:flex;flex-direction:column;gap:calc(var(--u)*2px)}
+#statHud .hname{font-size:calc(var(--u)*9px);color:#fff;font-weight:800;letter-spacing:.12em;line-height:1.1;
+  margin:0 0 calc(var(--u)*.5px) calc(var(--u)*2px);
+  text-shadow:1px 0 0 #5a3340,-1px 0 0 #5a3340,0 1px 0 #5a3340,0 -1px 0 #5a3340,1px 1px 0 #5a3340,-1px 1px 0 #5a3340,1px -1px 0 #5a3340,-1px -1px 0 #5a3340}
+.gbar{position:relative;display:flex;align-items:center;height:calc(var(--u)*12px)}
+.gbar .bicon{position:relative;z-index:2;flex:none;width:calc(var(--u)*13px);height:calc(var(--u)*13px);border-radius:50%;
+  background:var(--c);border:calc(var(--u)*1.2px) solid #5a3340;display:grid;place-items:center;margin-right:calc(var(--u)*-4px);
+  box-shadow:inset 0 calc(var(--u)*-1.5px) 0 rgba(0,0,0,.16),inset 0 calc(var(--u)*1px) 0 rgba(255,255,255,.4)}
+.gbar .bicon svg{width:62%;height:62%;fill:#fff;stroke:#5a3340;stroke-width:1.8;stroke-linejoin:round;paint-order:stroke}
+.gbar .tw{position:relative}
+.gbar .track{position:relative;height:calc(var(--u)*8px);width:calc(var(--u)*96px);
+  border:calc(var(--u)*1.2px) solid #5a3340;border-radius:99px;overflow:hidden;background:#5b3a46;
+  box-shadow:inset 0 calc(var(--u)*1.4px) 0 rgba(0,0,0,.28)}
+.gbar .track>div{position:absolute;left:0;top:0;bottom:0;width:0}
+.gbar .fill{background:linear-gradient(var(--c1),var(--c) 55%,var(--c3));transition:width .25s;box-shadow:inset 0 calc(var(--u)*-1px) 0 rgba(0,0,0,.18)}
+/* 每 10 点一道刻度（本体那三条也有） */
+.gbar .track::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(90deg,rgba(90,51,64,.28) 0 1px,transparent 1px 10%)}
+.chips{display:flex;gap:calc(var(--u)*3px);padding-top:calc(var(--u)*1px)}
+.chip{display:inline-flex;align-items:center;gap:calc(var(--u)*1px);padding:calc(var(--u)*.5px) calc(var(--u)*3px) calc(var(--u)*.5px) calc(var(--u)*1px);
+  background:var(--nk-bg);border:calc(var(--u)*1.1px) solid var(--nk-line);border-radius:99px;font-size:calc(var(--u)*7.5px);font-weight:900}
+.chip svg{width:calc(var(--u)*9px);height:calc(var(--u)*9px)}
+.gbar .vl{font-size:calc(var(--u)*8px);font-weight:900;margin-left:calc(var(--u)*3px);
+  color:#fff;text-shadow:1px 0 0 #5a3340,-1px 0 0 #5a3340,0 1px 0 #5a3340,0 -1px 0 #5a3340}
+.gbar.low .bicon{animation:nkBeat .75s infinite}
+@keyframes nkBeat{0%,100%{transform:scale(1)}15%{transform:scale(1.22)}30%{transform:scale(1)}45%{transform:scale(1.14)}}
+
+/* ---- 顶部通知 ---- */
+#nkToasts{position:absolute;left:50%;top:calc(var(--u)*20px);transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*3px);pointer-events:none}
+.nkToast{display:flex;align-items:center;gap:calc(var(--u)*3px);
+  padding:calc(var(--u)*2.5px) calc(var(--u)*7px) calc(var(--u)*2.5px) calc(var(--u)*4px);
+  background:var(--nk-bg);border:calc(var(--u)*1.2px) solid var(--nk-line);border-radius:99px;
+  box-shadow:0 calc(var(--u)*1.5px) 0 rgba(90,51,64,.3);
+  font-size:calc(var(--u)*9px);font-weight:800;white-space:nowrap;
+  animation:nkToastIn .22s ease-out both}
+.nkToast.out{animation:nkToastOut .3s ease-in both}
+.nkToast .ic{font-size:1.15em}
+@keyframes nkToastIn{from{transform:translateY(calc(var(--u)*-5px)) scale(.85);opacity:0}}
+@keyframes nkToastOut{to{transform:translateY(calc(var(--u)*-4px));opacity:0}}
+
+/* ---- 房间名横幅 ---- */
+#nkBanner{position:absolute;left:50%;top:calc(var(--u)*52px);transform:translateX(-50%);
+  padding:calc(var(--u)*2px) calc(var(--u)*10px);
+  background:rgba(60,36,46,.55);color:#ffe9c2;border:calc(var(--u)*1px) solid rgba(240,206,150,.35);
+  border-radius:99px;font-size:calc(var(--u)*10px);font-weight:800;letter-spacing:.14em;
+  opacity:0;transition:opacity .45s}
+#nkBanner.on{opacity:.96}
+
+/* ---- 底部按键栏 ---- */
+#keybar{position:absolute;left:50%;bottom:calc(var(--u)*10px);transform:translateX(-50%);
+  display:flex;gap:calc(var(--u)*4px);pointer-events:none}
+.khint{display:flex;align-items:center;gap:calc(var(--u)*3px);
+  padding:calc(var(--u)*2px) calc(var(--u)*6px) calc(var(--u)*2px) calc(var(--u)*2px);
+  background:var(--nk-bg);border:calc(var(--u)*1.2px) solid var(--nk-line);border-radius:99px;
+  box-shadow:0 calc(var(--u)*1.5px) 0 rgba(90,51,64,.3);font-size:calc(var(--u)*8.5px);font-weight:800;white-space:nowrap}
+.khint .kico{font-size:calc(var(--u)*9px);line-height:1;margin-right:calc(var(--u)*1px)}
+.kkey{min-width:calc(var(--u)*13px);height:calc(var(--u)*13px);padding:0 calc(var(--u)*2.5px);
+  display:inline-grid;place-items:center;box-sizing:border-box;
+  border:calc(var(--u)*1.2px) solid var(--nk-line);border-radius:calc(var(--u)*4px);
+  background:#fff;box-shadow:0 calc(var(--u)*1.2px) 0 rgba(90,51,64,.45);
+  font-size:calc(var(--u)*8px);font-weight:900;line-height:1}
+
+/* ---- 操作提示 / 受击红闪 / 低血暗角 ---- */
+#nkVig{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;
+  background:radial-gradient(ellipse at center,rgba(255,40,80,0) 45%,rgba(255,30,70,.45) 100%)}
+#nkVig.on{opacity:1}
+#nkHit{position:fixed;inset:0;pointer-events:none;opacity:0;background:rgba(255,40,70,.28)}
+#nkHit.on{animation:nkHitF .28s ease-out}
+@keyframes nkHitF{0%{opacity:.85}100%{opacity:0}}

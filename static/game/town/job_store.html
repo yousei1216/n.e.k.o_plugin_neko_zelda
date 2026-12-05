@@ -1,0 +1,1058 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<title>便利店打工 · 林悠怡传说</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#0a1420;display:flex;align-items:center;justify-content:center;
+  font-family:-apple-system,"Segoe UI",system-ui,"Microsoft YaHei",sans-serif;color:#6b3a52;user-select:none}
+
+/* ================= 第111轮（A1955）：拉远过渡 =================
+ * 小镇是另一张页面（location.href 跳过来），所以镜头过渡整个搬到这里：
+ * 进店时从「近景（悠怡站的位置，k0 倍）」拉到全店（1 倍、店铺中心），下班时反着推回去再跳回小镇。
+ * 计时栏从画面外的一条深色横栏，改成叠在店铺图上沿的奶油胶囊 —— 画面高度多出 56px，
+ * 全店视图因此大一点点（约 5%），黑边用模糊的店铺图填。 */
+#scStage{position:relative;width:min(94vw,94vh);aspect-ratio:1;margin:0 auto}
+#wrap{position:absolute;inset:0;transform-origin:0 0}
+#cv{width:100%;height:100%;display:block;border-radius:6px;image-rendering:pixelated;
+  box-shadow:0 0 0 1px rgba(62,240,224,.2),0 18px 50px rgba(0,0,0,.8)}
+/* 黑边背景：模糊放大的店铺图 + 压暗（店铺图加载失败时就是纯墙色） */
+#scBg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:#241a16}
+#scBg i{position:absolute;inset:-10%;background:url('../assets/rooms/store_hd.webp') center/cover no-repeat;
+  filter:blur(18px) saturate(1.08) brightness(.9);opacity:.9}
+#scBg::after{content:"";position:absolute;inset:0;background:rgba(10,8,12,.45)}
+
+/* 计时栏：叠在店铺图上沿的奶油胶囊 */
+#hud{position:absolute;left:50%;top:8px;z-index:6;display:flex;align-items:center;gap:.9em;
+  max-width:96%;box-sizing:border-box;padding:.28em .95em;white-space:nowrap;pointer-events:none;
+  font-size:clamp(12px,2.1vmin,20px);font-weight:700;color:#5a3a2a;
+  background:rgba(255,242,217,.88);border:2px solid #7a4a36;border-radius:2em;
+  box-shadow:0 .18em 0 rgba(90,58,42,.26),0 .45em 1em rgba(0,0,0,.22);
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+  translate:-50% -190%;opacity:0;
+  transition:translate .34s cubic-bezier(.3,.7,.3,1) .18s,opacity .3s ease .18s}
+#hud.on{translate:-50% 0;opacity:1}
+#hud span+span:not(:empty){border-left:1px solid rgba(90,58,42,.22);padding-left:.9em}
+#hud b{color:#c2497a;font-variant-numeric:tabular-nums}
+/* 剩 30 秒变红脉动，剩 10 秒加快 */
+#hud.warn #hTime b{color:#c9402f;animation:scPulse 1s ease-in-out infinite}
+#hud.warn2 #hTime b{color:#e0243c;animation:scPulse .5s ease-in-out infinite}
+#hud.warn2{border-color:#e0243c}
+@keyframes scPulse{50%{transform:scale(1.12)}}
+#hud b{display:inline-block}
+/* 过渡期间锁输入 */
+html.sc-lock,html.sc-lock *{pointer-events:none!important}
+html.sc-lock{cursor:progress}
+@media (prefers-reduced-motion:reduce){#hud{transition-duration:.01s!important}#hud.warn #hTime b,#hud.warn2 #hTime b{animation:none!important}}
+
+.panel{position:absolute;left:50%;top:50%;translate:-50% -50%;background:rgba(255,246,250,.97);
+  border:2px solid rgba(220,130,165,.65);border-radius:12px;
+  padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.5);display:none;text-align:center;min-width:300px;color:#6e4054;
+  max-width:94%;max-height:94%;overflow:auto}
+#crate{width:min(500px,94%)}   /* 第37轮：图标放大后面板跟着加宽，保证仍是 4×3 */
+.panel.show{display:block}
+.panel h3{margin:0 0 10px;color:#4a1024}
+.panel p{margin:6px 0}
+#grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.it{font:inherit;font-size:12px;border:2px solid #ffd6e7;background:#fff;border-radius:10px;padding:6px 2px;cursor:pointer;color:#6b3a52;
+  display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.it span{white-space:nowrap;font-size:11px}
+.it:hover{background:#ffeaf3;border-color:#ff9ec4}
+.it.low{border-color:#f06a6a;background:#fff0f0}
+.it.sel{border-color:#ff6fa6;background:#ffe1ec;box-shadow:0 0 0 2px #ffb6d0,0 0 12px #ff9ec4;transform:scale(1.05)}
+#hands .ic.sel{outline:2px solid #ff6fa6;outline-offset:2px;border-radius:6px}
+.ic{width:56px;height:56px;overflow:hidden;position:relative;flex:0 0 auto}
+.ic img{position:absolute;max-width:none;image-rendering:pixelated}
+#hands{margin:10px 0;min-height:56px;cursor:pointer;display:flex;gap:8px;justify-content:center;align-items:center}
+.btn{font:inherit;font-size:14px;padding:7px 18px;border:none;border-radius:20px;background:#e87ba4;color:#fff;cursor:pointer;margin:4px}
+.btn:hover{background:#f08cb2}
+.coins button{font:inherit;font-size:19px;font-weight:bold;width:60px;height:60px;border-radius:50%;border:3px solid #e0b050;
+  background:#ffe9a8;color:#8a5a10;cursor:pointer;margin:6px}
+.coins button:hover{background:#fff3c8}
+.shake{animation:shake .3s}
+@keyframes shake{25%{translate:calc(-50% - 8px) -50%}75%{translate:calc(-50% + 8px) -50%}}
+small{color:#a07a8c}
+#endTxt{line-height:1.9;font-size:15px}
+</style>
+
+<div id="scBg"><i></i></div>
+<div id="scStage">
+<div id="hud"><span id="hTime"></span><span id="hMoney"></span><span id="hServed"></span><span id="hCombo"></span></div>
+<div id="wrap">
+  <canvas id="cv" width="688" height="688"></canvas>
+
+  <div class="panel" id="crate">
+    <h3>纸箱 · 拿货（最多 3 件）</h3>
+    <div id="grid"></div>
+    <div id="hands"></div>
+    <small>WASD 选商品 · J 拿到手上 · 选到手上那排按 J 放回 · 红框 = 货架缺货</small><br>
+    <button class="btn" id="crateOk">拿好了（K / Esc）</button>
+  </div>
+
+  <div class="panel" id="change">
+    <h3>找零</h3>
+    <p id="chTxt"></p>
+    <p id="chGiven" style="font-size:20px"></p>
+    <div class="coins"><button data-v="10">10</button><button data-v="5">5</button><button data-v="1">1</button></div>
+    <small>按 1 / 2 / 3 也行 · R 重数 · K 取消这单</small><br>
+    <button class="btn" id="chReset" style="font-size:12px;padding:5px 14px">重数（R）</button>
+  </div>
+
+  <div class="panel" id="end">
+    <h3 id="endTitle">下班啦</h3>
+    <div id="endTxt"></div>
+    <button class="btn" id="backBtn">回店里</button>
+  </div>
+</div>
+</div>
+
+<script src="../assets/data/items27.js"></script>
+<script src="../assets/data/items_meta.js"></script>
+<script src="../assets/data/collide.js"></script>
+<!-- 第111轮（A1951）：NekoSFX 合成音（块B/块D 面板）+ 便利店 21 音增量（块S）。
+     顺序必须是 neko_sfx → neko_shop；音量跟本体同一根滑条（neko_settings_v1.sfx）。 -->
+<script src="../assets/neko_sfx.js"></script>
+<script src="../assets/neko_shop.js"></script>
+<!-- 第112轮：便利店也用商店 BGM（跨页续播，从城里走进来不断） -->
+<script src="../assets/neko_bgm.js"></script>
+<script>
+/* 第31轮：便利店打工小游戏（A1526 样板移植）
+ * 坐标系 = 主城便利店逻辑 344×344，碰撞直接用 COLLIDE.store（8px 网格，脚底圈 ±6/±3）。
+ * 一个班 180 现实秒 = 4 游戏小时；结算 = 底薪 70（第68轮 50→70）+ 小费（上限 50），
+ * 写回 neko_cards_v1（金币/饱食度）与 neko_town_state_v1（时钟 +240 分钟）。
+ * Esc 提前下班：底薪/时间/饱食消耗按已干时长折算，小费照拿。 */
+const $ = s => document.querySelector(s);
+const cv = $('#cv'), ctx = cv.getContext('2d');
+const W = 344, RS = 2;                // 逻辑 344，backing 688（2x 素材）
+const SHIFT = 180;
+const TEST = new URLSearchParams(location.search).has('test');
+
+/* ---- 第111轮（A1951）：便利店音效门面 ----
+ * 21 个 shop_* 音全在 assets/neko_shop.js 里（WebAudio 现场合成，不用音频文件）。
+ * 这里只收一层薄壳：函数里写 SND.xxx()，音效模块没装/被静音时静默返回，
+ * 不会因为声音出问题拖垮玩法。静音/音量跟本体设置共用同一个 sfx 滑条。 */
+const SND = (()=>{
+  const has = (typeof NekoSFX !== 'undefined');
+  const FX  = has && NekoSFX.shopFx;
+  const play = (n,o)=>{ try{ return has ? NekoSFX.play(n,o) : false; }catch(e){ return false; } };
+  return {
+    /* 客人进出 */
+    doorIn(){ play('shop_doorIn'); },
+    leave(mad){
+      if(mad){ play('shop_angry'); play('shop_doorOut',{delay:.3}); }
+      else   { play('shop_happy',{delay:.3}); play('shop_doorOut',{delay:.9}); }
+    },
+    /* 扫码 / 收银 */
+    scan(combo){ try{ return FX ? FX.scan(combo) : play('shop_scan'); }catch(e){ return false; } },
+    scanFail(){ play('shop_scanFail'); },
+    drawer(){ play('shop_drawer'); },
+    coin(){ play('shop_coin'); },
+    changeOk(){ play('shop_changeOk'); },
+    changeBad(){ play('shop_changeBad'); },
+    /* 拿货 / 补货 / 缺货 */
+    pick(n){ if(FX) FX.pick(n); else play('shop_pick'); if(n>=3) play('shop_pickFull',{delay:.12}); },
+    restock(){ play('shop_restock'); },
+    outOfStock(){ play('shop_outOfStock'); },
+    wait(){ play('shop_wait'); },
+    /* 连击 / 小费 / 计时 / 结算 */
+    comboUp(n){ try{ if(FX) return FX.comboUp(n); }catch(e){} return false; },
+    tip(a){ try{ return FX ? FX.tip(a,{delay:.55}) : false; }catch(e){ return false; } },
+    tick30(){ play('shop_tick30'); },
+    shiftEnd(stars){
+      play('shop_shiftEnd');
+      if(stars>0){ try{ FX.stars(stars|0,{start:1.6}); }catch(e){} }
+    },
+    /* 「拿不下 / 放不下」的轻否定（卡牌那套 UI 音，音量压一点） */
+    deny(){ play('deny',{volume:.7}); }
+  };
+})();
+
+/* ---- 共享存档 ---- */
+const ECO_KEY = 'neko_cards_v1', ST_KEY = 'neko_town_state_v1';
+function jread(k, d){ try{ const v = JSON.parse(localStorage.getItem(k)||'null'); return v||d; }catch(e){ return d; } }
+function jwrite(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+/* 进城时快照存档：本页面停留期间主城旧页的 beforeunload 可能覆盖 localStorage，
+ * 结算一律以快照为基准重读合并，只改 coins/satiety/clock，其余字段保留最新值。 */
+const ECO0 = jread(ECO_KEY, { v:1, coins:150 });
+const ST0 = jread(ST_KEY, null) || { day:1, clock:600, scene:'store', x:76, y:272, dir:'left', npc:[] };
+let ECO = ECO0;
+if(ECO.satiety == null) ECO.satiety = 100;
+
+/* ---- 碰撞：与主城同一份 RLE ---- */
+const CG = (()=>{ const rec = COLLIDE.store;
+  const bin = atob(rec.d), gn = rec.n, g = new Uint8Array(gn*gn);
+  let p=0,i=0;
+  while(p<bin.length && i<g.length){
+    const v = bin.charCodeAt(p)&1;
+    const n = (bin.charCodeAt(p+1)<<16)|(bin.charCodeAt(p+2)<<8)|bin.charCodeAt(p+3); p+=4;
+    for(let k=0;k<n&&i<g.length;k++) g[i++]=v;
+  }
+  return {g,gn};
+})();
+function cw(x,y){ const gx=Math.floor(x/8), gy=Math.floor(y/8);
+  if(gx<0||gy<0||gx>=CG.gn||gy>=CG.gn) return false; return CG.g[gy*CG.gn+gx]===1; }
+function blocked(x,y){ return !(cw(x,y)&&cw(x-6,y)&&cw(x+6,y)&&cw(x,y-3)&&cw(x,y+3)); }
+
+/* ---- 素材 ---- */
+const bg = new Image(); let bgOk=false; bg.onload=()=>bgOk=true; bg.src='../assets/rooms/store_hd.webp';
+const itemImg = new Image(); let itemOk=false; itemImg.onload=()=>itemOk=true; itemImg.src='../assets/items/items_hd.webp';
+const ITEM_CELL = 26;
+const ITEM_IS = () => (ITEM_META.water && ITEM_META.water.s) || RS;   // 第37轮：图集超采样倍率
+const yuyi = new Image(); let yuyiOk=false; yuyi.onload=()=>yuyiOk=true; yuyi.src='../assets/char/yuyi48_hd.webp';
+const boss = new Image(); let bossOk=false; boss.onload=()=>bossOk=true; boss.src='../assets/char/s001_hd.webp';
+const CUST_SHEETS = ['p1','p2','p3','p4','p5','p6'].map(id=>{
+  const im = new Image(); im.src = '../assets/char/'+id+'_hd.webp'; return im; });
+const DIR_ROW = { down:0, right:1, up:2, left:3 };
+function drawChar(im, x, y, dir, walkT, moving, scale){
+  if(!im.complete || !im.naturalWidth) return;
+  const s = scale||1, dw = 48*s, dh = 64*s, foot = 60*s;
+  const col = moving ? (Math.floor(walkT)%4)+1 : 0;
+  ctx.drawImage(im, col*96, (DIR_ROW[dir]||0)*128, 96, 128,
+    Math.round(x-dw/2), Math.round(y-foot), dw, dh);
+}
+function drawItem(id, x, y, size, alpha){
+  const m = ITEM_META[id]; if(!m || !itemOk) return;
+  const k = size/Math.max(m.w,m.h), dw=m.w*k, dh=m.h*k;
+  const C = ITEM_CELL*ITEM_IS();
+  ctx.globalAlpha = alpha==null?1:alpha;
+  ctx.drawImage(itemImg, m.c*C, m.r*C, C, C,
+    Math.round(x-dw/2), Math.round(y-dh/2), dw, dh);
+  ctx.globalAlpha = 1;
+}
+/* DOM 图标：纯 CSS 裁切（file:// 下 canvas 导出会被污染挡掉） */
+function iconNode(id, box){
+  const m = ITEM_META[id]; const b = box||40;
+  const IS = ITEM_IS(), C = ITEM_CELL*IS;
+  const dw = m.w*IS, dh = m.h*IS;
+  const ox = m.c*C + (C-dw)/2, oy = m.r*C + (C-dh)/2;
+  const d = document.createElement('div'); d.className='ic';
+  d.style.width=b+'px'; d.style.height=b+'px';
+  const im = document.createElement('img'); im.src='../assets/items/items_hd.webp';
+  const k = (b*0.94)/(Math.max(m.w,m.h)*IS);   // 内容占满显示盒的 94%
+  // 整表按 k 缩放 + 负偏移裁切（object-fit:none 的负 position 会居中回弹，不能用）
+  im.style.cssText = 'position:absolute;max-width:none;image-rendering:auto;' +
+    'width:'+((typeof ITEM_COLS!=='undefined'?ITEM_COLS:8)*C*k)+'px;height:'+((typeof ITEM_ROWS!=='undefined'?ITEM_ROWS:3)*C*k)+'px;object-fit:fill;' +
+    'left:'+(-ox*k + (b-dw*k)/2)+'px;top:'+(-oy*k + (b-dh*k)/2)+'px';
+  d.appendChild(im); return d;
+}
+
+/* ---- 货位 / 关键点（逻辑坐标，全部经碰撞网格验证可走） ----
+ * 第57轮（A1657）：每排额外记录 base=上层货架板面 y、tag=价签中心 y，
+ * 商品按库存真的并排摆在板面上（不再是一个图标浮在架子前），
+ * 空位留灰剪影，价签挂在下层货架前沿。数值按 store_hd.webp 逐行实测。 */
+const SLOTS = [];
+const addRow = (keys, xs, dy, sy, base, tag) => keys.forEach((k,i)=>
+  SLOTS.push({ k, dx:xs[i], dy, sx:xs[i], sy, base, tag, stock:0, max:3, pop:-1, popT:0 }));
+addRow(['water','tea','milk','cola'],      [130,168,206,244], 120, 146, 117, 140);   // 上方冷柜
+addRow(['chips','choco','gum','ramen'],    [130,168,206,244], 180, 208, 180, 204);   // 第一排货架
+addRow(['pack','bread','burger','onigiri'],[130,168,206,244], 244, 272, 244, 268);   // 第二排
+/* 价签挂在货架下方的地板净空带（实测 y136-160 / 200-224 / 264-288 全是地板），
+ * 不压货架结构；sx/sy 保持不变（玩法与旧测试依赖）。 */
+const SLOT_OF = Object.fromEntries(SLOTS.map(s=>[s.k,s]));
+const REG = { x:28, y:272 };          // 收银站位：柜台内侧窄道，正对屏幕
+const CRATE = { x:288, y:300 };       // 纸箱：右下角
+const DOOR = { x:172, y:324 };
+const AISLE = 96;                     // 客人主过道（货架左侧）
+const qSpot = i => ({ x:88, y:290 - Math.min(i,5)*18 });
+const ZONE = [.44,.58];
+const BOSS_AT = { x:28, y:226 };      // 琉璃在窄道上方督班（不与收银位重叠）
+
+/* ---- 状态 ---- */
+let G;
+function reset(){
+  G = { t:0, money:0, tips:0, served:0, angry:0, combo:0, best:0, custs:[], queue:[], spawnT:2,
+        mode:'play', hands:[], scan:null, change:null, toasts:[], t30:false,   // t30：剩 30 秒提示只响一次
+        flies:[], floats:[],           // 第57轮：补货飞行弧线 / 飘字
+        crateSel:0, crateHand:false,   // 第35轮：纸箱键盘选择（0..11 商品；true=手上那排）
+        P:{ x:28, y:288, dir:'up', walkT:0, moving:false } };
+  SLOTS.forEach(s=>{ s.stock = 1+Math.floor(Math.random()*3); s.pop=-1; s.popT=0; });
+  ['crate','change','end'].forEach(id=> $('#'+id).classList.remove('show'));
+}
+
+/* ---- 输入 ---- */
+const keys = {};
+addEventListener('keydown', e=>{
+  if(window.NekoShiftCam && NekoShiftCam.busy()) return;      // 第111轮：镜头过渡中不吃按键
+  const k = e.key.toLowerCase(); keys[k]=true;
+  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
+  if(e.repeat) return;
+  /* 第35轮：Esc 在面板里=关面板；只有走路时才提前下班 */
+  if(k==='escape' && (G.mode==='play'||G.mode==='scan'||G.mode==='change')){ earlyEnd(); return; }
+  /* 第33轮键位统一：J=交互（E 仍兼容） */
+  if(G.mode==='play' && (k==='j'||k==='e'||k===' ')) interact();
+  else if(G.mode==='crate'){
+    /* 第35轮：WASD/方向键选商品，J 拿到手上；第37轮：K 也能关（左手不用挪） */
+    const mv = {a:-1,arrowleft:-1,d:1,arrowright:1,w:-4,arrowup:-4,s:4,arrowdown:4};
+    if(k in mv){ crateNav(mv[k]); return; }
+    if(k==='j'||k==='e'||k===' '){ crateConfirm(); return; }
+    if(k==='escape'||k==='k'){ closeCrate(); return; }
+  }
+  else if(G.mode==='scan' && (k===' '||k==='j'||k==='e')) scanHit();
+  else if(G.mode==='change'){
+    if(k && '123'.includes(k)) coin([10,5,1][+k-1]);
+    else if(k==='r') changeReset();
+    else if(k==='k') cancelChange();
+  }
+});
+addEventListener('keyup', e=> keys[e.key.toLowerCase()]=false);
+cv.addEventListener('pointerdown', ()=>{ if(window.NekoShiftCam && NekoShiftCam.busy()) return; if(G.mode==='scan') scanHit(); });
+
+/* ---- 主角移动（分轴碰撞，脚底圈与主城一致） ---- */
+function movePlayer(dt){
+  const P = G.P;
+  let vx = (keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0);
+  let vy = (keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0);
+  P.moving = !!(vx||vy);
+  if(!P.moving) return;
+  const l = Math.hypot(vx,vy), sp = 120*dt;
+  vx = vx/l*sp; vy = vy/l*sp;
+  if(Math.abs(vx)>Math.abs(vy)) P.dir = vx<0?'left':'right'; else P.dir = vy<0?'up':'down';
+  if(!blocked(P.x+vx,P.y)) P.x += vx;
+  if(!blocked(P.x,P.y+vy)) P.y += vy;
+  P.walkT += dt*4.4;
+}
+
+/* ---- 互动 ---- */
+function nearest(){
+  const cand = [{k:'reg',...REG,r:26},{k:'crate',...CRATE,r:22},
+    ...SLOTS.map(s=>({k:'slot',s,x:s.sx,y:s.sy,r:16}))];
+  let best=null, bd=1e9;
+  for(const o of cand){ const d=Math.hypot(G.P.x-o.x,G.P.y-o.y);
+    if(d<o.r && d<bd){ bd=d; best=o; } }
+  return best;
+}
+function interact(){
+  const o = nearest(); if(!o) return;
+  if(o.k==='crate') return openCrate();
+  if(o.k==='reg'){
+    const c = G.queue[0];
+    if(!c || !c.atSpot) return toast('还没有客人来结账', REG);
+    return startScan(c);
+  }
+  const s=o.s, n=G.hands.filter(k=>k===s.k).length;
+  if(n){
+    const put = Math.min(n, s.max-s.stock);
+    if(!put) return toast('已经满了',{x:s.dx,y:s.dy});
+    /* 第57轮（A1657）：商品从头顶格位划弧飞到货架对应位置，落下回弹 + 飘 +1。
+     * 库存立即到账（玩法/测试不变），飞行只是表现层。 */
+    for(let i=0;i<put;i++){
+      const hi = G.hands.indexOf(s.k);
+      const from = carryCellPos(hi, G.hands.length);
+      const idx = s.stock + i;
+      G.hands.splice(hi,1);
+      flyItem(s.k, from.x, from.y, slotGoodPos(s, idx), ()=>{
+        s.pop = idx; s.popT = 0.45;
+        SND.restock();                 // 第111轮：货真的落到板面那一刻才「啵」（不用 delay 猜飞行时间）
+      }, i*0.07);
+    }
+    s.stock += put;
+    // 一次补货只飘一个「+N」，避免多个 +1 叠成一团
+    floatText(s.dx + 16, s.base - 20, '+'+put, '#3a9a5a');
+    return;
+  }
+  if(G.hands.length) return toast('这里放的是'+ITEMS[s.k].name,{x:s.dx,y:s.dy},'#d05050');
+  toast(ITEMS[s.k].name+' 库存 '+s.stock+'/'+s.max,{x:s.dx,y:s.dy});
+}
+
+/* ---- 第57轮（A1657）：摆货几何 / 飞行 / 飘字 ---- */
+const GOOD_SZ = 12;                  // 货架上并排小商品尺寸
+const GOOD_GAP = 11.5;               // 3 件共 35px，落在 38px 格位内不跨格
+/* 第 i 件商品在货架板面上的落点（底边贴板） */
+function slotGoodPos(s, i){
+  return { x: s.dx + (i-(s.max-1)/2)*GOOD_GAP, y: s.base - GOOD_SZ/2 - 1 };
+}
+/* 头顶气泡第 i 格的中心（与 renderCarry 同一套几何） */
+const CARRY_CAP = 3, CARRY_CELL = 17, CARRY_Y = -74;
+function carryCellPos(i, n){
+  const cnt = Math.max(n||CARRY_CAP, 1);
+  return { x: G.P.x + (i-(cnt-1)/2)*CARRY_CELL, y: G.P.y + CARRY_Y };
+}
+function flyItem(k, x0, y0, to, done, delay){
+  G.flies.push({ k, x0, y0, x1:to.x, y1:to.y, t:-(delay||0), life:0.38, done });
+}
+function floatText(x, y, text, color){
+  G.floats.push({ x, y, text, color:color||'#3a9a5a', t:1.0 });
+}
+function updFx(dt){
+  for(const f of G.flies){
+    f.t += dt;
+    if(f.t >= f.life && !f.doneCalled){ f.doneCalled = true; if(f.done) f.done(); }
+  }
+  G.flies = G.flies.filter(f=> f.t < f.life);
+  for(const t of G.floats){ t.t -= dt; t.y -= 15*dt; }
+  G.floats = G.floats.filter(t=> t.t > 0);
+  for(const s of SLOTS) if(s.popT > 0) s.popT = Math.max(0, s.popT - dt);
+}
+function drawFx(){
+  // 飞行：抛物线弧 + 中途放大
+  for(const f of G.flies){
+    if(f.t < 0) continue;
+    const u = Math.min(1, f.t/f.life);
+    const e = u<0.5 ? 2*u*u : 1-Math.pow(-2*u+2,2)/2;      // easeInOutQuad
+    const x = f.x0 + (f.x1-f.x0)*e;
+    const y = f.y0 + (f.y1-f.y0)*e - Math.sin(Math.PI*u)*22;
+    const sz = 16 + Math.sin(Math.PI*u)*5;
+    ctx.globalAlpha = 0.95;
+    drawItem(f.k, x, y, sz);
+    ctx.globalAlpha = 1;
+  }
+  // 飘字
+  for(const t of G.floats){
+    ctx.globalAlpha = Math.min(1, t.t*2.2);
+    ctx.font = 'bold 9px sans-serif'; ctx.textAlign='center';
+    ctx.lineWidth = 2.4; ctx.strokeStyle = '#fff'; ctx.strokeText(t.text, t.x, t.y);
+    ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y);
+    ctx.globalAlpha = 1;
+  }
+}
+
+/* ---- 纸箱拿货 ---- */
+for(const s of SLOTS){
+  const k = s.k;
+  const b = document.createElement('button');
+  b.className='it'; b.dataset.k=k;
+  b.appendChild(iconNode(k,56));
+  const t = document.createElement('span'); t.textContent = ITEMS[k].name; b.appendChild(t);
+  b.onclick = ()=>{ if(G.hands.length>=3){ SND.deny(); shake('#crate'); return; } takeHand(k); };
+  $('#grid').appendChild(b);
+}
+/* 第111轮：拿货统一入口 —— 手上多一件就响一次「纸箱沙沙 + pop」，第 N 件音高升，
+ * 拿满 3 件再补一个下行的「咚~」（和上行的「找零正确」区分开）。 */
+function takeHand(k){
+  G.hands.push(k);
+  SND.pick(G.hands.length);
+  renderHands();
+}
+/* 第35轮：纸箱键盘导航——12 商品 4×3 网格 + 手上那排；J 拿取/放回 */
+function crateNav(d){
+  if(G.crateHand){
+    if(d===-4){ G.crateHand=false; G.crateSel=Math.min(8+Math.min(G.crateSel,3),11); }
+    else if(d===4){ G.crateSel=Math.min(G.hands.length-1,Math.max(0,G.crateSel+d)); }
+    else G.crateSel=Math.max(0,Math.min(G.hands.length-1,G.crateSel+d));
+    if(!G.hands.length) G.crateHand=false;
+  } else {
+    if(d===4 && G.crateSel>=8 && G.hands.length){ G.crateHand=true; G.crateSel=Math.min(G.crateSel-8,G.hands.length-1); }
+    else {
+      const n=G.crateSel+d;
+      if(d===-4||d===4){ if(n>=0&&n<12) G.crateSel=n; }
+      else { if(n>=0&&n<12&&Math.floor(n/4)===Math.floor(G.crateSel/4)) G.crateSel=n; }
+    }
+  }
+  markCrate();
+}
+function crateConfirm(){
+  if(G.crateHand){
+    if(G.hands.length){ G.hands.splice(Math.min(G.crateSel,G.hands.length-1),1);
+      if(!G.hands.length){ G.crateHand=false; G.crateSel=8; } renderHands(); }
+    return;
+  }
+  const k = SLOTS[G.crateSel].k;
+  if(G.hands.length>=3){ SND.deny(); shake('#crate'); return; }
+  takeHand(k);
+}
+function markCrate(){
+  document.querySelectorAll('#grid .it').forEach((b,i)=> b.classList.toggle('sel', !G.crateHand && i===G.crateSel));
+  document.querySelectorAll('#hands .ic').forEach((n,i)=> n.classList.toggle('sel', G.crateHand && i===G.crateSel));
+}
+function openCrate(){
+  G.mode='crate'; G.crateSel=0; G.crateHand=false;
+  document.querySelectorAll('.it').forEach(b=> b.classList.toggle('low', SLOT_OF[b.dataset.k].stock===0));
+  $('#crate').classList.add('show'); renderHands();
+}
+function closeCrate(){ G.mode='play'; $('#crate').classList.remove('show'); }
+function renderHands(){
+  const h = $('#hands'); h.innerHTML='';
+  if(!G.hands.length){ h.innerHTML='<small>空手</small>'; markCrate(); return; }
+  G.hands.forEach((k,i)=>{ const n=iconNode(k,48); n.dataset.i=i; n.style.cursor='pointer'; h.appendChild(n); });
+  markCrate();
+}
+$('#hands').onclick = e=>{
+  const el = e.target.closest('.ic'); if(!el) return;
+  const i = el.dataset.i; if(i!=null){ G.hands.splice(+i,1); renderHands(); }
+};
+$('#crateOk').onclick = closeCrate;
+
+/* ---- 客人 ---- */
+function spawn(){
+  const n = 1+(Math.random()<.45)+(Math.random()<.25 && G.t>60);
+  const ks = SLOTS.map(s=>s.k), wants=[];
+  while(wants.length<n){ const k=ks[Math.random()*ks.length|0]; if(!wants.includes(k)) wants.push(k); }
+  const c = { x:DOOR.x, y:DOOR.y, wants, got:[], state:'walk', pat:100, wait:0,
+    sheet:CUST_SHEETS[Math.random()*CUST_SHEETS.length|0], dir:'up', walkT:Math.random()*4,
+    cash:Math.random()<.5, path:[{x:DOOR.x,y:292},{x:AISLE,y:292}] };
+  c.next = ()=> goShop(c);
+  G.custs.push(c);
+  SND.doorIn();                 // 第111轮：进门铃（gap .9 秒，客流再密也不会连环响）
+}
+function route(c,tx,ty){ c.path=[{x:AISLE,y:c.y},{x:AISLE,y:ty},{x:tx,y:ty}]; c.state='walk'; }
+function goShop(c){
+  if(c.wants.length){
+    const s = SLOT_OF[c.wants[0]];
+    route(c, s.sx+(Math.random()*8-4), s.sy);
+    c.next = ()=>{ c.state='pick'; c.wait=0; };
+  } else {
+    G.queue.push(c);
+    const q = qSpot(G.queue.length-1);
+    route(c,q.x,q.y);
+    c.next = ()=>{ c.state='queue'; };
+  }
+}
+function leave(c,happy){
+  c.mood = happy?'happy':'angry'; c.moodT = 1.6;
+  G.queue = G.queue.filter(x=>x!==c);
+  c.path=[{x:AISLE,y:c.y},{x:AISLE,y:292},{x:DOOR.x,y:292},{x:DOOR.x,y:DOOR.y+12}];
+  c.state='walk'; c.next=()=>{ c.gone=true; };
+  SND.leave(!happy);            // 第111轮：气走=下滑+摔门；满意=铃音 + 稍后关门
+  if(!happy){ G.angry++; G.combo=0; toast('客人生气走了…',c,'#d05050'); }
+}
+function updCust(c,dt){
+  if(c.moodT>0) c.moodT-=dt;
+  if(c.state==='walk'){
+    const p=c.path[0];
+    if(!p){ c.state='idle'; c.next(); return; }
+    const dx=p.x-c.x, dy=p.y-c.y, d=Math.hypot(dx,dy), sp=50*dt;
+    if(Math.abs(dx)>Math.abs(dy)) c.dir=dx<0?'left':'right'; else c.dir=dy<0?'up':'down';
+    c.walkT += dt*4.4;
+    if(d<=sp){ c.x=p.x; c.y=p.y; c.path.shift(); } else { c.x+=dx/d*sp; c.y+=dy/d*sp; }
+    return;
+  }
+  if(c.state==='pick'){
+    const s=SLOT_OF[c.wants[0]];
+    const wasWait = c.waiting;                     // 第111轮：等货状态是「刚翻上去」才响，不然每帧都叫
+    c.waiting = s.stock<=0;
+    if(c.waiting && !wasWait) SND.wait();
+    if(!c.waiting){ c.wait+=dt; if(c.wait>.5){
+      const p = slotGoodPos(s, s.stock-1);
+      s.stock--; c.got.push(c.wants.shift());
+      if(s.stock<=0) SND.outOfStock();             // 第111轮：这一格空了（gap 1.2 秒，几格同时空也只响一次）
+      floatText(p.x, p.y-8, '-1', '#d08a10');       // 第57轮：卖走一件飘字
+      goShop(c);
+    } }
+    else c.pat -= 2.2*dt;
+  }
+  if(c.state==='queue'){
+    const i=G.queue.indexOf(c), q=qSpot(i);
+    const dx=q.x-c.x, dy=q.y-c.y, d=Math.hypot(dx,dy);
+    if(d>2){ const sp=Math.min(d,50*dt); c.x+=dx/d*sp; c.y+=dy/d*sp; c.walkT+=dt*4.4;
+      c.dir = Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down'); }
+    c.atSpot = i===0 && d<4;
+    if(c.atSpot) c.dir='left';
+    c.pat -= 1.6*dt;
+  }
+  if(c.pat<=0 && (c.state==='pick'||c.state==='queue')){ c.pat=0; leave(c,false); }
+}
+
+/* ---- 收银：扫码 ---- */
+function startScan(c){
+  G.mode='scan'; c.state='checkout';
+  G.scan={ c, items:[...c.got], i:0, pos:0, flash:0, color:'', msg:'', done:false, speed:.6+G.t/SHIFT*.5 };
+}
+function scanHit(){
+  const s=G.scan; if(!s||s.done) return;
+  if(s.pos>=ZONE[0] && s.pos<=ZONE[1]){
+    s.i++; s.pos=0; s.flash=.3; s.color='#5ac47a'; s.msg='滴！';
+    SND.scan(G.combo+1);          // 第111轮：扫码哔，音高按连击阶梯升（最多升 8 级）
+    if(s.i>=s.items.length){ s.done=true; setTimeout(afterScan,300); }
+  } else {
+    s.flash=.3; s.color='#e05a5a'; s.msg='没扫到'; s.c.pat=Math.max(1,s.c.pat-4);
+    SND.scanFail();               // 第111轮：低沉的短哔
+  }
+}
+/* 第37轮修 bug：旧版付钞只到 100，买超过 100（3 件贵货最高 155）会算出负找零，
+ * 而 coin() 只判 ===need，永远凑不出负数 → 面板卡死。
+ * 现在按面额向上取整（1/5/10/20/50/100），保证 paid >= total。 */
+const BILLS = [1,5,10,20,50,100];
+function paidFor(total){
+  for(const b of BILLS) if(b>=total) return b;
+  return Math.ceil(total/100)*100;          // 兜底：整百
+}
+function afterScan(){
+  const c=G.scan.c, total=c.got.reduce((a,k)=>a+ITEMS[k].price,0);
+  G.scan.total=total;
+  if(!c.cash) return finishCheckout();
+  SND.drawer();                   // 第111轮：现金客人 → 开抽屉（沙声 + 叮 + 金属泛音「锵」）
+  const paid = paidFor(total);
+  G.change={ need:Math.max(0,paid-total), given:0 };
+  if(!G.change.need) return finishCheckout();
+  G.mode='change';
+  $('#chTxt').textContent = '一共 ¥'+total+'，客人给了 ¥'+paid+'，应找 ¥'+G.change.need;
+  renderChange(); $('#change').classList.add('show');
+}
+function renderChange(){ $('#chGiven').textContent='已找 ¥'+G.change.given; }
+function coin(v){
+  if(G.mode!=='change' || !G.change) return;
+  const ch=G.change; ch.given+=v;
+  SND.coin();                     // 第111轮：放硬币（三种音随机，不会连续同一种）
+  if(ch.given>=ch.need){
+    if(ch.given>ch.need){ ch.given=0; G.scan.c.pat=Math.max(1,G.scan.c.pat-8); shake('#change'); SND.changeBad(); renderChange(); return; }
+    SND.changeOk();               // 第111轮：找零刚好 → 上行两音
+    $('#change').classList.remove('show'); return finishCheckout();
+  }
+  renderChange();
+}
+/* 第37轮：找零重来（给错了不用干等） */
+function changeReset(){
+  if(G.mode!=='change' || !G.change) return;
+  G.change.given=0; renderChange(); shake('#change');
+}
+/* 第37轮：K 取消这单收银——客人回队列，不会卡死 */
+function cancelChange(){
+  if(G.mode!=='change' && G.mode!=='scan') return;
+  const c = G.scan && G.scan.c;
+  $('#change').classList.remove('show');
+  G.change=null; G.scan=null; G.mode='play';
+  if(c){ c.state='queue'; c.atSpot=false; c.pat=Math.max(12,c.pat-6); }
+  toast('这单先放着',REG);
+}
+document.querySelectorAll('.coins button').forEach(b=> b.onclick=()=>coin(+b.dataset.v));
+$('#chReset').onclick = changeReset;
+function finishCheckout(){
+  const c=G.scan.c, total=G.scan.total;
+  const tip = Math.round(c.pat/100*2)+Math.min(G.combo,2);   // 小费比样板收敛（上限50见结算）
+  G.money+=total; G.tips+=tip; G.served++; G.combo++; G.best=Math.max(G.best,G.combo);
+  SND.comboUp(G.combo);           // 第111轮：连击升级（级数越高音越多越快越亮）
+  if(tip>0) SND.tip(tip);         // 第111轮：小费（金额越大硬币越多）
+  toast('+¥'+total+'  小费¥'+tip+(G.combo>1?'  连击×'+G.combo:''),REG,'#d08a10');
+  leave(c,true);
+  G.scan=null; G.change=null; G.mode='play';
+}
+
+/* ---- 结算 ---- */
+function stars(){ return G.angry<=1 && G.served>=12 ? 3 : G.served>=7 && G.angry<=4 ? 2 : 1; }
+function endShift(){
+  G.mode='end';
+  const st = stars(), tips = Math.min(50,G.tips);
+  $('#endTitle').textContent = '下班啦';
+  $('#endTxt').innerHTML = '★'.repeat(st)+'☆'.repeat(3-st)+'<br>' +
+    '服务客人 '+G.served+' 位　气走 '+G.angry+' 位<br>' +
+    '营业额 ¥'+G.money+'　最高连击 ×'+G.best+'<br>' +
+    '<b style="color:#c2497a">工资：底薪 70 + 小费 '+tips+' = '+(70+tips)+' 金币</b><br>' +
+    '<small>干了 4 小时，饱食度 -20</small>';
+  $('#end').classList.add('show');
+  SND.shiftEnd(st);               // 第111轮：下班铃四音 + 结算星逐颗升调
+}
+function earlyEnd(){
+  if(G.mode==='end') return;
+  $('#crate').classList.remove('show'); $('#change').classList.remove('show');
+  G.mode='end'; G.early=true;
+  const frac = Math.min(1,G.t/SHIFT), base = Math.floor(70*frac), tips = Math.min(50,G.tips);
+  $('#endTitle').textContent = '提前下班';
+  $('#endTxt').innerHTML = '干了 '+Math.floor(G.t/60)+'分'+String(Math.floor(G.t%60)).padStart(2,'0')+'秒（'+Math.round(frac*100)+'%）<br>' +
+    '服务客人 '+G.served+' 位　气走 '+G.angry+' 位<br>' +
+    '<b style="color:#c2497a">工资：底薪 '+base+' + 小费 '+tips+' = '+(base+tips)+' 金币</b><br>' +
+    '<small>时间/饱食消耗按已干时长折算</small>';
+  $('#end').classList.add('show');
+  SND.shiftEnd(0);                // 第111轮：提前下班只响下班铃，没有星级
+}
+let settledOnce = false;
+$('#backBtn').onclick = ()=>{
+  if(settledOnce) return; settledOnce = true;
+  const frac = G.early ? Math.min(1,G.t/SHIFT) : 1;
+  const base = G.early ? Math.floor(70*frac) : 70;
+  const tips = Math.min(50,G.tips);
+  // 以进城快照为基准（防旧页 beforeunload 覆盖），其余字段保留磁盘最新
+  const ecoNow = jread(ECO_KEY, {});
+  const ecoOut = Object.assign({}, ecoNow, {
+    coins: (ECO0.coins||0) + base + tips,
+    satiety: Math.max(0, (ECO0.satiety==null?100:ECO0.satiety) - 20*frac) });
+  jwrite(ECO_KEY, ecoOut);
+  // 时钟推进 4 小时 × frac；回到便利店柜台外
+  let clock = (ST0.clock||600) + 240*frac, day = ST0.day||1;
+  while(clock>=1440){ clock-=1440; day++; }
+  const stNow = jread(ST_KEY, {});
+  const stOut = Object.assign({}, stNow, {
+    clock:Math.round(clock), day, scene:'store', x:76, y:272, dir:'left', job:null });
+  jwrite(ST_KEY, stOut);
+  if(TEST){ window.__settled = { pay:base+tips, frac, clock:stOut.clock, day:stOut.day }; return; }
+  /* 第111轮（A1955）：结算面板先收掉，画面推回悠怡身上，动画走完再跳回小镇 */
+  $('#end').classList.remove('show');
+  NekoShiftCam.exit(()=>{ location.href = 'city_town.html'; });
+};
+
+/* ---- 杂项 ---- */
+function toast(text,at,color){ G.toasts.push({text,x:at.x,y:at.y-24,t:1.3,color:color||'#6b3a52'}); }
+function shake(sel){ const el=$(sel); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+
+/* ---- 更新 ---- */
+function update(dt){
+  if(G.mode==='end') return;
+  G.t += dt;
+  if(G.mode==='play') movePlayer(dt);
+  if(G.scan && !G.scan.done){ G.scan.pos += G.scan.speed*dt; if(G.scan.pos>1) G.scan.pos=0; }
+  if(G.scan) G.scan.flash = Math.max(0,G.scan.flash-dt);
+  if(G.t<SHIFT){
+    G.spawnT -= dt;
+    if(G.spawnT<=0){
+      if(G.custs.length<6) spawn();
+      G.spawnT = (10-6*G.t/SHIFT)*(.8+Math.random()*.4);
+    }
+  }
+  G.custs.forEach(c=>updCust(c,dt));
+  G.custs = G.custs.filter(c=>!c.gone);
+  G.toasts.forEach(t=>{ t.t-=dt; t.y-=11*dt; });
+  G.toasts = G.toasts.filter(t=>t.t>0);
+  updFx(dt);                     // 第57轮：飞行 / 飘字 / 落下回弹
+  if(G.t>=SHIFT && G.mode==='play') endShift();
+
+  const left = Math.max(0,SHIFT-G.t);
+  if(!G.t30 && left<=30 && left>0){ G.t30=true; SND.tick30(); }   // 第111轮：剩 30 秒「滴答」一次
+  const hudEl=$('#hud');                                          // 第111轮：计时胶囊的警告态
+  hudEl.classList.toggle('warn', left<=30 && left>10);
+  hudEl.classList.toggle('warn2', left<=10 && left>0);
+  $('#hTime').innerHTML = '⏰ <b>'+Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0')+'</b>';
+  $('#hMoney').innerHTML = '小费 <b>¥'+Math.min(50,G.tips)+'</b>（底薪70）';
+  $('#hServed').textContent = '😺 '+G.served+'　💢 '+G.angry;
+  $('#hCombo').textContent = G.combo>1?'🔥 连击 ×'+G.combo:'';
+}
+
+/* ---- 绘制 ---- */
+function rr(x,y,w,h,r,fill,stroke){
+  ctx.beginPath(); ctx.roundRect(x,y,w,h,r);
+  if(fill){ ctx.fillStyle=fill; ctx.fill(); }
+  if(stroke){ ctx.strokeStyle=stroke; ctx.lineWidth=1.2; ctx.stroke(); }
+}
+/* 第57轮（A1657）：货位重做
+ * 旧：一个 20px 图标浮在货架前 + 三个小圆点。
+ * 新：按库存把商品真的并排摆在板面上（3 件就 3 件），卖掉的位置留灰剪影，
+ *     商品底下有椭圆投影；下层货架前沿挂价签（小图 + 库存条），
+ *     够=绿 / 只剩1=橙 / 卖空=价签变红闪烁 + 头上弹「缺货!」。 */
+const SZ = 20;                                   // 保留：靠近时的强调尺寸（第37轮 14→20）
+/* 空位灰剪影：离屏画一次去色版缓存（画布→画布不受 file:// 限制，只是不能读像素；
+ * 这里用 getImageData 会失败，所以改用 globalCompositeOperation 上色法：
+ * 先画商品，再 source-atop 铺一层灰，保留 alpha 形状）。 */
+const SIL_CACHE = {};
+function silhouette(id){
+  if(SIL_CACHE[id]) return SIL_CACHE[id];
+  const m = ITEM_META[id]; if(!m || !itemOk) return null;
+  const IS = ITEM_IS(), C = ITEM_CELL*IS;
+  const cv2 = document.createElement('canvas');
+  cv2.width = C; cv2.height = C;
+  const g = cv2.getContext('2d');
+  g.drawImage(itemImg, m.c*C, m.r*C, C, C, 0, 0, C, C);
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = '#8f8189'; g.fillRect(0,0,C,C);
+  g.globalCompositeOperation = 'source-over';
+  SIL_CACHE[id] = cv2;
+  return cv2;
+}
+function drawSlot(s, near){
+  const now = performance.now();
+  const pulse = .5+.5*Math.sin(now/150);
+  const m = ITEM_META[s.k];
+  const out = s.stock === 0;
+  const low = s.stock > 0 && s.stock/s.max <= 0.34;
+  const lvl = out ? '#e05a5a' : low ? '#f0a028' : '#4ec47a';
+
+  /* --- 板面上的商品（含空位剪影 + 投影） --- */
+  for(let i=0;i<s.max;i++){
+    const p = slotGoodPos(s, i);
+    const on = i < s.stock;
+    // 落下回弹（刚补的那件）
+    let dy = 0, sc = 1;
+    if(on && s.pop === i && s.popT > 0){
+      const u = 1 - s.popT/0.45;
+      dy = -6*(1-u)*(1-u);
+      sc = 1 + 0.28*Math.sin(Math.PI*Math.min(1,u*1.4));
+    }
+    if(on){
+      ctx.fillStyle = 'rgba(90,51,64,.22)';
+      ctx.beginPath(); ctx.ellipse(p.x, s.base-1.2, 5.2, 1.7, 0, 0, 7); ctx.fill();
+    }
+    if(!on){
+      /* 空位：灰剪影。底图这一层本来就画着商品，半透明叠上去会被彩色吃掉，
+       * 所以先铺一块不透明奶油底（等于「空货位卡」），再画深灰剪影，一眼看出缺几个。 */
+      const sil = silhouette(s.k);
+      if(sil){
+        const m2 = ITEM_META[s.k], k2 = GOOD_SZ/Math.max(m2.w,m2.h);
+        const gw = m2.w*k2, gh = m2.h*k2;
+        /* 空位卡统一 11×14（不随商品宽高变形），里面的剪影按 contain 缩放，
+         * 这样薯片/口香糖这类宽扁商品也不会撑成一坨大方块。 */
+        const CW = 10.5, CH = 13;
+        rr(p.x-CW/2, s.base-CH-1, CW, CH, 2.2, 'rgba(243,231,224,.94)', 'rgba(120,90,100,.26)');
+        const k3 = Math.min((CW-2)/gw, (CH-2.5)/gh);
+        const sw = gw*k3, sh = gh*k3;
+        ctx.globalAlpha = 0.9;
+        ctx.drawImage(sil, Math.round(p.x-sw/2), Math.round(s.base-1-CH/2-sh/2), sw, sh);
+        ctx.globalAlpha = 1;
+      }
+      continue;
+    }
+    if(near){
+      // 靠近：整格微微放大 + 白描边强调
+      ctx.save();
+      ctx.globalAlpha = .45+.25*pulse;
+      ctx.shadowColor = out ? '#ff6a6a' : '#fff3c8';
+      ctx.shadowBlur = 6;
+      drawItem(s.k, p.x, p.y+dy, GOOD_SZ*sc*1.06);
+      ctx.restore();
+    }
+    drawItem(s.k, p.x, p.y+dy, GOOD_SZ*sc);
+  }
+
+  /* --- 价签：小图 + 库存条（挂在货架下方地板净空带，不压货架） --- */
+  const tw = 31, th = 9, tx = s.dx - tw/2, ty = s.tag - th/2;
+  const blink = out ? (.55 + .45*pulse) : 1;
+  ctx.save();
+  if(out){ ctx.shadowColor = 'rgba(255,80,110,'+(.5*blink)+')'; ctx.shadowBlur = 5; }
+  rr(tx, ty, tw, th, 2.5, out ? 'rgba(255,224,229,'+(0.82+0.18*blink)+')' : 'rgba(255,252,246,.92)',
+     out ? 'rgba(224,70,90,'+blink+')' : 'rgba(120,80,95,.45)');
+  ctx.restore();
+  drawItem(s.k, tx+5.5, ty+th/2, 7.5);
+  for(let i=0;i<s.max;i++){
+    const px = tx + 12 + i*6.2, py = ty + 2.4;
+    rr(px, py, 5, 3.2, 1.2, i<s.stock ? lvl : 'rgba(120,90,100,.20)',
+       i<s.stock ? 'rgba(90,51,64,.45)' : null);
+  }
+
+  /* --- 缺货气泡「缺货!」（靠近时让位给互动提示）
+   * 有客人正卡在这一格等货时才弹（真的有人在等），否则只靠红价签提示，
+   * 免得开局 5 个空格子一起冒泡太吵。 --- */
+  const waiting = G.custs.some(c=> c.state==='pick' && c.waiting && c.wants[0]===s.k);
+  if(out && !near && waiting){
+    const bob = Math.sin(now/380)*1.4;
+    const bx = s.dx, by = s.base - 26 + bob;
+    ctx.font = 'bold 7px sans-serif'; ctx.textAlign = 'center';
+    const w = ctx.measureText('缺货!').width + 9;
+    rr(bx-w/2, by-6, w, 11, 5.5, '#ff5a77', 'rgba(90,51,64,.75)');
+    ctx.fillStyle = '#fff'; ctx.fillText('缺货!', bx, by);
+    ctx.fillStyle = '#ff5a77';
+    ctx.beginPath(); ctx.moveTo(bx-2.5, by+5); ctx.lineTo(bx+2.5, by+5); ctx.lineTo(bx, by+8); ctx.closePath(); ctx.fill();
+  }
+}
+function drawCust(c){
+  ctx.fillStyle='rgba(0,0,0,.18)';
+  ctx.beginPath(); ctx.ellipse(c.x,c.y+1,7,2.4,0,0,7); ctx.fill();
+  drawChar(c.sheet,c.x,c.y,c.dir,c.walkT,c.state==='walk',0.8);
+  const by = c.y-56;
+  if(c.moodT>0){
+    ctx.font='10px serif'; ctx.textAlign='center';
+    ctx.fillText(c.mood==='happy'?'💖':'💢', c.x, by);
+  } else if(c.state==='pick' && c.waiting){
+    rr(c.x-16,by-10,32,20,6,'#fff','#f06a6a');
+    drawItem(c.wants[0],c.x-5,by,15);
+    ctx.font='bold 9px sans-serif'; ctx.fillStyle='#f06a6a'; ctx.textAlign='center'; ctx.fillText('!',c.x+8,by+3);
+  } else if(c.state==='queue'||c.state==='checkout'||(!c.wants.length&&c.state!=='walk')){
+    rr(c.x-9,by-8,18,16,5,'#fff','#ffb6d0');
+    ctx.font='9px serif'; ctx.textAlign='center'; ctx.fillText('🧾',c.x,by+3);
+  } else if(c.wants.length){
+    rr(c.x-11,by-10,22,20,6,'#fff','#ffd6e7');
+    drawItem(c.wants[0],c.x,by,15);
+  }
+  if(c.state==='pick'||c.state==='queue'){
+    const w=18, p=Math.max(0,c.pat)/100;
+    rr(c.x-w/2,by+10,w,2.6,1.3,'rgba(0,0,0,.2)');
+    rr(c.x-w/2,by+10,w*p,2.6,1.3,p>.5?'#5ac47a':p>.25?'#f0b040':'#f06a6a');
+  }
+}
+function drawPlayer(){
+  const P=G.P;
+  ctx.fillStyle='rgba(0,0,0,.18)';
+  ctx.beginPath(); ctx.ellipse(P.x,P.y+1,7,2.4,0,0,7); ctx.fill();
+  if(yuyiOk) drawChar(yuyi,P.x,P.y,P.dir,P.walkT,P.moving,1);
+  drawCarry();
+  if(G.mode!=='play') return;
+  const o=nearest(); if(!o) return;
+  let t, no = false;
+  if(o.k==='reg') t='[J] 收银';
+  else if(o.k==='crate') t = G.hands.length>=CARRY_CAP ? '拿不下了' : '[J] 拿货';
+  else if(o.s.stock>=o.s.max){ t='已经满了'; no=true; }
+  else if(G.hands.includes(o.s.k)) t='[J] 补'+ITEMS[o.s.k].name;
+  else if(G.hands.length){ t='需要 '+ITEMS[o.s.k].name; no=true; }
+  else t='[J] 看库存';
+  if(no && o.k==='crate') no = true;
+  ctx.font='bold 7px sans-serif'; ctx.textAlign='center';
+  const tw = ctx.measureText(t).width+8;
+  rr(P.x-tw/2,P.y+5,tw,10,5,'rgba(8,16,28,.85)', no?'rgba(240,150,150,.5)':'rgba(62,240,224,.45)');
+  ctx.fillStyle= no ? '#ffb0b0' : '#3ef0e0'; ctx.fillText(t,P.x,P.y+12);
+}
+/* 第57轮（A1657）：头顶奶油气泡 —— 按格子显示手上商品 + 虚线空格，
+ * 拿满右上角标「满」，整体轻轻上下浮动，带小尾巴指向角色。
+ * 第37轮的尺寸约定保留：格子间距 17、基准高度 P.y-74, 16（商品图 16px）。 */
+function drawCarry(){
+  const P = G.P, n = G.hands.length;
+  if(!n) return;
+  const bob = Math.sin(performance.now()/560)*1.2;
+  const cy = P.y + CARRY_Y + bob;                 // 气泡中心线
+  const cellW = 16, gap = 1;
+  const innerW = CARRY_CAP*cellW + (CARRY_CAP-1)*gap;
+  const bw = innerW + 10, bh = 22;
+  const bx = P.x - bw/2, by = cy - bh/2;
+  // 气泡本体
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,.22)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1.5;
+  rr(bx, by, bw, bh, 7, '#fff6ec', '#5a3340');
+  ctx.restore();
+  // 小尾巴
+  ctx.fillStyle = '#fff6ec'; ctx.strokeStyle = '#5a3340'; ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(P.x-4, by+bh-0.6); ctx.lineTo(P.x, by+bh+5); ctx.lineTo(P.x+4, by+bh-0.6);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(P.x-4, by+bh-0.4); ctx.lineTo(P.x, by+bh+5); ctx.lineTo(P.x+4, by+bh-0.4); ctx.stroke();
+  // 格位：有货=白底实格，空=虚线格
+  for(let i=0;i<CARRY_CAP;i++){
+    const cx2 = P.x + (i-(CARRY_CAP-1)/2)*CARRY_CELL;
+    const gx = cx2 - cellW/2, gy = cy - cellW/2;
+    if(i < n){
+      rr(gx, gy, cellW, cellW, 3.5, '#fff', '#e8cfc6');
+      drawItem(G.hands[i], cx2, cy, 16);           // 第37轮：头顶手上商品 16px
+    } else {
+      ctx.save();
+      ctx.setLineDash([2,2]);
+      rr(gx, gy, cellW, cellW, 3.5, null, '#d9b9ae');
+      ctx.restore();
+    }
+  }
+  // 拿满标记
+  if(n >= CARRY_CAP){
+    const mx = bx+bw-1, my = by-1;
+    ctx.font='bold 7px sans-serif'; ctx.textAlign='center';
+    rr(mx-7, my-6, 14, 11, 5.5, '#ff5a77', '#5a3340');
+    ctx.fillStyle='#fff'; ctx.fillText('满', mx, my);
+  }
+}
+function drawScan(){
+  const s=G.scan; if(!s) return;
+  const X=30,Y=140,Wd=284,H=76;
+  rr(X,Y,Wd,H,7,'rgba(255,250,252,.95)','#e87ba4');
+  ctx.font='bold 8.5px sans-serif'; ctx.fillStyle='#6b3a52'; ctx.textAlign='center';
+  ctx.fillText(s.done?'扫完啦！':'收银中 '+(s.i+1)+'/'+s.items.length+'　商品到绿区时按空格',X+Wd/2,Y+12);
+  s.items.forEach((k,i)=>{
+    drawItem(k,X+20+i*22,Y+28,16,i<s.i?.35:1);
+    if(i<s.i){ ctx.font='bold 9px sans-serif'; ctx.fillStyle='#5ac47a'; ctx.fillText('✔',X+20+i*22,Y+31); }
+  });
+  const tx=X+16,tw=Wd-32,ty=Y+52;
+  rr(tx,ty-9,tw,18,9,'#f3e6dc');
+  rr(tx+tw*ZONE[0],ty-9,tw*(ZONE[1]-ZONE[0]),18,3,s.flash?s.color:'#bfe8c8');
+  ctx.font='9px serif'; ctx.fillText('🔦',tx+tw*(ZONE[0]+ZONE[1])/2,ty-13);
+  if(!s.done) drawItem(s.items[s.i],tx+tw*s.pos,ty,18);
+  if(s.flash){ ctx.font='bold 9px sans-serif'; ctx.fillStyle=s.color; ctx.fillText(s.msg,tx+tw*.51,ty+17); }
+}
+/* 第35轮：补货纸箱常驻提示牌（呼吸描边 + 小箭头） */
+function drawCrateHint(){
+  const bob = Math.sin(performance.now()/400)*2;
+  const t = '📦 补货拿货 [J]';
+  ctx.font='bold 7px sans-serif'; ctx.textAlign='center';
+  const tw = ctx.measureText(t).width+10;
+  const x = CRATE.x, y = CRATE.y-30+bob;
+  rr(x-tw/2,y-7,tw,12,6,'rgba(255,250,240,.92)','rgba(230,150,60,'+(.5+.4*Math.sin(performance.now()/300))+')');
+  ctx.fillStyle='#a05a20'; ctx.fillText(t,x,y);
+  ctx.fillStyle='rgba(230,150,60,.85)';
+  ctx.beginPath(); ctx.moveTo(x-3,y+6); ctx.lineTo(x+3,y+6); ctx.lineTo(x,y+10); ctx.closePath(); ctx.fill();
+}
+function draw(){
+  ctx.setTransform(RS,0,0,RS,0,0);
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillStyle='#0a1420'; ctx.fillRect(0,0,W,W);
+  if(bgOk) ctx.drawImage(bg,0,0,688,688,0,0,W,W);
+  /* 第57轮：靠近的货位放大强调 + 提示，其余正常 */
+  const nr = G.mode==='play' ? nearest() : null;
+  const nearSlot = nr && nr.k==='slot' ? nr.s : null;
+  SLOTS.forEach(s=> drawSlot(s, s===nearSlot));
+  if(G.mode==='play') drawCrateHint();
+  const actors = G.custs.map(c=>({y:c.y,f:()=>drawCust(c)}));
+  actors.push({y:BOSS_AT.y,f:()=>{ if(bossOk) drawChar(boss,BOSS_AT.x,BOSS_AT.y,'right',0,false,1); }});
+  actors.push({y:G.P.y,f:drawPlayer});
+  actors.sort((a,b)=>a.y-b.y).forEach(e=>e.f());
+  G.toasts.forEach(t=>{
+    ctx.globalAlpha=Math.min(1,t.t*2); ctx.font='bold 8px sans-serif';
+    ctx.lineWidth=2; ctx.strokeStyle='#fff'; ctx.strokeText(t.text,t.x,t.y);
+    ctx.fillStyle=t.color; ctx.fillText(t.text,t.x,t.y); ctx.globalAlpha=1;
+  });
+  drawFx();                      // 第57轮：补货飞行 + 飘字（画在角色之上）
+  drawScan();
+}
+
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000); last=now;
+  update(dt); draw();
+  requestAnimationFrame(loop);
+}
+/* ===== 第111轮（A1955）：镜头拉远过渡 =====
+ * 小镇和打工是两张页面（location.href 跳转），所以「从小镇镜头拉远到全店」
+ * 落在这一页：进店时先从悠怡站的位置以 k0 倍近景开始，0.56 秒 easeInOut 拉到全店视图；
+ * 下班点「回店里」时反向推回主角身上再跳回小镇。
+ * 过渡期间锁输入（含清掉按住的键），结束后清干净内联 transform —— 静止时不吃缩放、不糊。 */
+const SHIFTCAM_CFG={
+  durIn:560, durOut:460,   // 毫秒
+  k0:1.18,                 // 起始近景倍率（1 = 全店视图）
+  store:344,               // 店铺图逻辑边长（job_store 坐标系）
+  clearKeys:true
+};
+const NekoShiftCam=(()=>{
+  const C=SHIFTCAM_CFG,
+        stage=document.getElementById('scStage'), wrap=document.getElementById('wrap'),
+        hud=document.getElementById('hud');
+  let busy=false, raf=0;
+  const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+  const reduced=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const side=()=>stage.clientWidth||stage.getBoundingClientRect().width||1;
+  /* 把店铺图上的逻辑点 (cu,cv) 摆到舞台正中，倍率 k（transform-origin:0 0 的平移量） */
+  function apply(k,cu,cv){
+    const s=side();
+    wrap.style.transform='translate('+(s/2-cu*s*k/C.store)+'px,'+(s/2-cv*s*k/C.store)+'px) scale('+k+')';
+  }
+  function clear(){ wrap.style.transform=''; }
+  function lock(on){
+    busy=!!on;
+    document.documentElement.classList.toggle('sc-lock',on);
+    if(on&&C.clearKeys) for(const k in keys) keys[k]=false;
+  }
+  function play(a,b,ms){
+    return new Promise(done=>{
+      if(ms<=0||reduced()){ apply(b.k,b.x,b.y); return done(); }
+      const t0=performance.now();
+      const step=n=>{
+        const u=Math.min(1,(n-t0)/ms), e=ease(u);
+        apply(a.k+(b.k-a.k)*e, a.x+(b.x-a.x)*e, a.y+(b.y-a.y)*e);
+        if(u<1) raf=requestAnimationFrame(step); else done();
+      };
+      cancelAnimationFrame(raf); raf=requestAnimationFrame(step);
+    });
+  }
+  async function enter(){                                  // 进店：主角近景 → 全店
+    const p=(typeof G!=='undefined'&&G&&G.P)?G.P:{x:C.store/2,y:C.store*0.85};
+    lock(true); hud.classList.remove('on');
+    apply(C.k0,p.x,p.y);                                   // 第一帧就摆好，不会先闪一下全店
+    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+    await play({k:C.k0,x:p.x,y:p.y},{k:1,x:C.store/2,y:C.store/2},C.durIn);
+    clear(); hud.classList.add('on'); lock(false);
+  }
+  async function exit(then){                               // 下班：推回主角，再交给 then 跳回小镇
+    if(busy) return;
+    const p=(G&&G.P)?G.P:{x:C.store/2,y:C.store*0.85};
+    lock(true); hud.classList.remove('on');
+    await play({k:1,x:C.store/2,y:C.store/2},{k:C.k0,x:p.x,y:p.y},C.durOut);
+    if(then) then();
+    lock(false);            // 正常情况 then 里已经 location.href 走人；这行是「跳转被拦下」时的保险
+  }
+  /* 卡住时在控制台敲 NekoShiftCam.abort()：解锁 + 清掉内联 transform */
+  function abort(){ cancelAnimationFrame(raf); clear(); lock(false); }
+  return {enter,exit,abort,busy:()=>busy,apply,clear,cfg:C};
+})();
+window.NekoShiftCam=NekoShiftCam;
+
+reset();
+NekoShiftCam.enter();          // 第111轮：进店拉远（约 0.56s）
+/* 第112轮：便利店打工小游戏播商店曲（与小镇商店场景同一首，跨页续播不断） */
+if(typeof NekoBgm!=='undefined') NekoBgm.setTrack('shop');
+requestAnimationFrame(loop);
+
+window.__jdbg = { get G(){return G;}, SLOTS, SLOT_OF, REG, CRATE, DOOR, qSpot, keys,
+  /* 第57轮（A1657）：摆货 / 气泡 / 飞行 调试 */
+  GOOD_SZ, GOOD_GAP, CARRY_CAP, CARRY_CELL, slotGoodPos, carryCellPos, flyItem, floatText,
+  fxProbe(){ return { flies:G.flies.length, floats:G.floats.length,
+    pop:SLOTS.filter(s=>s.popT>0).length,
+    out:SLOTS.filter(s=>s.stock===0).length,
+    low:SLOTS.filter(s=>s.stock>0&&s.stock/s.max<=0.34).length }; },
+  interact, openCrate, closeCrate, crateNav, crateConfirm, markCrate, spawn, startScan, scanHit, coin, endShift, earlyEnd,
+  /* 第111轮（A1951）：音效取证 —— 音效门面 / 拿货入口 / 客人一帧 / 关门离开 / 手动泵帧 */
+  SND, takeHand, updCust, leave, ZONE, update,
+  /* 第111轮（A1955）：镜头过渡 / 计时胶囊 */
+  NekoShiftCam, SHIFTCAM_CFG, get hudEl(){ return $('#hud'); },
+  paidFor, changeReset, cancelChange, afterScan, finishCheckout, ITEM_IS,
+  blocked, reset, ECO, ST:ST0, SHIFT, settleBtn:()=>$('#backBtn').click(),
+  resetSettle(){ settledOnce=false; },
+  get settled(){ return window.__settled; } };
+</script>
+</html>

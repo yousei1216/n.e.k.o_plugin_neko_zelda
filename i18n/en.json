@@ -1,0 +1,6 @@
+{
+  "plugin.name": "Legend of Lin Youyi",
+  "plugin.description": "Cozy pixel-art top-down action RPG demo: explore NEKO Town & Diner, play Meow-Gwent cards, clear the Tech Dungeon & Flower Ruins, play the harmonica, challenge Boss Hachi, and enter the Eternal Night Forest.",
+  "entries.game_info.name": "Game Version & Info",
+  "entries.game_info.description": "Returns the current version and static panel entry for Legend of Lin Youyi."
+}

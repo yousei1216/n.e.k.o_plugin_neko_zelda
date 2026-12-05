@@ -1,0 +1,38 @@
+/* ===== NekoGameOver（A1910 块A）：通用游戏结束演出 =====
+ * 第106轮接入。全 vh/vmin 单位，不依赖游戏 cqh。 */
+#ngo{--f:"NekoPixel","Press Start 2P","VT323","Zpix","Fusion Pixel 12px M latin","Cascadia Mono","Courier New","Microsoft YaHei","PingFang SC",monospace;
+ position:fixed;inset:0;z-index:99999;overflow:hidden;color:#fff;font-family:var(--f);
+ -webkit-font-smoothing:none;text-rendering:optimizeSpeed;user-select:none;-webkit-user-select:none}
+#ngo *{box-sizing:border-box}
+#ngo.black{background:#000}
+#ngo.out{opacity:0;pointer-events:none;transition:opacity .4s}
+.ngo-snap,.ngo-snow{position:fixed;transform-origin:50% 50%;pointer-events:none}
+.ngo-snow{image-rendering:pixelated;mix-blend-mode:screen}
+.ngo-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.ngo-dot{position:fixed;width:1.4vmin;height:1.4vmin;margin:-.7vmin 0 0 -.7vmin;border-radius:50%;background:#fff;opacity:0;pointer-events:none;
+ box-shadow:0 0 1.5vmin .6vmin #bfe3ff,0 0 5vmin 2vmin rgba(110,180,255,.6)}
+.ngo-mark{position:fixed;font-size:4.4vmin;font-weight:900;white-space:nowrap;letter-spacing:.08em;opacity:0;pointer-events:none;
+ text-shadow:.4vmin .4vmin 0 #2a3a66,0 0 1.2vmin #8fd0ff}
+.ngo-markcv{position:fixed;width:10vmin;height:7.5vmin;image-rendering:pixelated;opacity:0;pointer-events:none}
+.ngo-cg{position:absolute;inset:0;opacity:0;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#22304d,#05070d 75%)}
+.ngo-cg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 42%}
+.ngo-cg .fb{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:24vmin}
+.ngo-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(2,6,16,0) 38%,rgba(2,6,16,.82))}
+.ngo-scan{position:absolute;inset:0;opacity:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 1px,transparent 1px 3px)}
+.ngo-box{position:absolute;left:0;right:0;bottom:4.5vh;padding:0 4vw;text-align:center;pointer-events:none}
+.ngo-title{min-height:1.2em;font-size:min(9vh,8vw);line-height:1.2;letter-spacing:.16em;white-space:nowrap;
+ text-shadow:0 0 .8vh #bfe6ff,0 0 2.4vh #4aa8ff,0 0 5vh rgba(74,168,255,.55)}
+.ngo-cur{display:inline-block;width:.45em;height:.85em;margin-left:.1em;vertical-align:-.08em;background:#dff3ff;box-shadow:0 0 1vh #4aa8ff;animation:ngoBlink .8s steps(1) infinite}
+@keyframes ngoBlink{50%{opacity:0}}
+.ngo-quip,.ngo-pen,.ngo-hint,.ngo-menu{opacity:0;transition:opacity .45s}
+.ngo-box .on{opacity:1}
+.ngo-quip{margin-top:1.4vh;font-size:min(2.9vh,3.6vw);letter-spacing:.06em;color:#dff0ff;text-shadow:0 0 .8vh #4aa8ff}
+.ngo-pen{margin-top:.8vh;font-size:min(2.3vh,3vw);letter-spacing:.08em;color:#ffe9a8;text-shadow:0 0 .8vh rgba(255,200,80,.6)}
+.ngo-menu{margin-top:2.4vh;display:inline-flex;flex-direction:column;align-items:flex-start;gap:.7vh;pointer-events:auto}
+.ngo-menu.lock .ngo-item{opacity:.4}
+.ngo-item{font-size:min(3vh,4vw);letter-spacing:.12em;padding:.4vh 1.6vh;cursor:pointer;color:#9db6d0;border:.25vh solid transparent;border-radius:.6vh}
+.ngo-item::before{content:"▶";margin-right:.7em;visibility:hidden}
+.ngo-item.sel{color:#fff;border-color:rgba(143,208,255,.55);background:rgba(40,80,140,.35);text-shadow:0 0 1vh #4aa8ff}
+.ngo-item.sel::before{visibility:visible}
+.ngo-hint{margin-top:1.2vh;font-size:min(1.9vh,2.8vw);color:#8aa4c0}
+.ngo-skip{position:absolute;right:2vh;bottom:1.6vh;font-size:1.8vh;color:#8aa4c0}

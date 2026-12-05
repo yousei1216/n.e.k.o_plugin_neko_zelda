@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>林悠怡传说</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:grid;place-items:center;background:#000;overflow:hidden;
+  font-family:"PingFang SC","Microsoft YaHei",sans-serif;user-select:none}
+#title{--gold:#ffd66b;--gold2:#c9902e;--cyan:#5fe3ff;--navy:#0b1a4a;--green:#4fe08a;
+  position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;container-type:size;overflow:hidden;
+  background:linear-gradient(#060c2e 0%,#0f2160 38%,#1d4b86 62%,#2f7a8e 80%,#3c8f7a 100%)}
+/* 只把直接子元素设 absolute；面板内部一律 static。
+   （原样板 #title * 会把 h3/label/output 也命中，id 优先级压过 .panel h3 导致文字堆叠） */
+#title > *{position:absolute}
+#title .flow, #title .flow *{position:static}
+.panel *{position:static}
+
+/* sky */
+.moon{right:16cqw;top:9cqh;width:13cqh;height:13cqh;border-radius:50%;
+  background:radial-gradient(circle at 40% 40%,#fffbe8,#ffe9a8 60%,#f6cf6e);
+  box-shadow:0 0 6cqh #ffe9a8aa,0 0 20cqh #ffe9a855}
+.moon::after{content:"";position:absolute;inset:-30cqh;border-radius:50%;
+  background:radial-gradient(circle,#ffe9a822,#0000 60%)}
+canvas{inset:0;width:100%;height:100%}
+
+/* hills (parallax layers) */
+.layer{left:-4%;width:108%;bottom:0;transition:transform .6s ease-out}
+.layer svg{position:static;display:block;width:100%;height:auto}
+.mist{left:0;right:0;bottom:0;height:22cqh;
+  background:linear-gradient(#0000,#9fe3d244 60%,#cff3e866);animation:mist 9s ease-in-out infinite alternate}
+@keyframes mist{to{opacity:.55;transform:translateX(2cqw)}}
+
+/* logo */
+#logoWrap{left:50%;top:6cqh;width:74cqh;transform:translateX(-50%);animation:drop 1s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes drop{from{transform:translate(-50%,-60cqh) scale(.7);opacity:0}60%{opacity:1}}
+#logoFloat{position:relative !important;animation:bob 4s ease-in-out 1s infinite}
+@keyframes bob{50%{transform:translateY(-1.6cqh) rotate(-.6deg)}}
+#logo{position:relative !important;display:block;width:100%;filter:drop-shadow(0 1.4cqh 2cqh #0009)}
+#logoShine{inset:0;pointer-events:none;
+  -webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;
+  background:linear-gradient(110deg,#0000 40%,#fff9 50%,#0000 60%) -150% 0/300% 100% no-repeat;
+  animation:shine 5s 2s infinite}
+@keyframes shine{0%,70%{background-position:-150% 0}100%{background-position:150% 0}}
+#flash{inset:0;background:#fff;opacity:0;pointer-events:none;animation:flash .7s .75s ease-out}
+@keyframes flash{20%{opacity:.75}}
+/* text fallback logo */
+#logoText{position:relative !important;display:none;text-align:center;font-weight:900;font-size:15cqh;letter-spacing:.4cqh;
+  line-height:1.1;padding:4cqh 0;filter:drop-shadow(0 1cqh 0 #0b1a4a) drop-shadow(0 1.4cqh 2cqh #0009)}
+#logoText span{position:static;-webkit-text-stroke:.5cqh #3a2408;paint-order:stroke fill;
+  background:linear-gradient(#fff6c8,var(--gold) 45%,var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent}
+#logoText span.c{background-image:linear-gradient(#e8fcff,var(--cyan) 50%,#1f8fc9);-webkit-text-stroke-color:#0b2a4a}
+
+/* press any key */
+#press{left:50%;bottom:16cqh;transform:translateX(-50%);font-size:3.6cqh;color:#fff8dd;letter-spacing:.6cqh;
+  text-shadow:0 0 1.4cqh var(--gold),0 .3cqh 0 #0008;animation:blink 1.6s ease-in-out infinite;white-space:nowrap}
+@keyframes blink{50%{opacity:.25}}
+
+/* menu */
+#menu{left:50%;bottom:7cqh;transform:translateX(-50%);display:flex;flex-direction:column;gap:1.6cqh;align-items:center}
+#menu.hide{opacity:0;pointer-events:none}
+.mi{position:relative !important;width:38cqh;height:6.6cqh;display:grid;place-items:center;cursor:pointer;
+  font-size:3cqh;letter-spacing:.8cqh;color:#f4ead0;text-indent:.8cqh;overflow:hidden;
+  background:linear-gradient(#173070e6,#0b1a4ae6);border:.35cqh solid #c9902e99;border-radius:3.4cqh;
+  box-shadow:inset 0 .4cqh 0 #ffffff1a,0 .6cqh 1.4cqh #0006;
+  opacity:0;transform:translateY(2cqh);transition:transform .18s,background .18s,color .18s,border-color .18s}
+#menu.show .mi{animation:in .4s cubic-bezier(.3,1.4,.5,1) forwards}
+@keyframes in{to{opacity:1;transform:none}}
+.mi.sel{color:#fff;border-color:var(--gold);transform:scale(1.06) !important;
+  background:linear-gradient(#2d5bb0,#13307a);box-shadow:inset 0 .4cqh 0 #fff3,0 0 2.4cqh #ffd66b88,0 .6cqh 1.4cqh #0006}
+.mi.sel::before,.mi.sel::after{content:"🐾";position:absolute;top:50%;font-size:2.4cqh;transform:translateY(-50%);
+  text-indent:0;animation:paw .8s ease-in-out infinite alternate}
+.mi.sel::before{left:2.4cqh}
+.mi.sel::after{right:2.4cqh;transform:translateY(-50%) scaleX(-1)}
+@keyframes paw{to{margin-top:-.6cqh}}
+.mi .sh{position:absolute !important;inset:0;background:linear-gradient(110deg,#0000 35%,#fff4 50%,#0000 65%) -150% 0/300% 100% no-repeat;
+  opacity:0}
+.mi.sel .sh{opacity:1;animation:shine2 1.8s infinite}
+@keyframes shine2{to{background-position:150% 0}}
+.mi.off{color:#8b93ad;filter:saturate(.3);cursor:not-allowed}
+
+/* corner bits */
+#ver{right:2cqh;bottom:1.6cqh;font-size:1.8cqh;color:#ffffff88}
+#mute{right:2cqh;top:2cqh;width:6cqh;height:6cqh;border-radius:50%;display:grid;place-items:center;font-size:2.8cqh;
+  background:#0b1a4a99;border:.3cqh solid #c9902e88;cursor:pointer}
+#toast{left:50%;top:4cqh;transform:translateX(-50%);padding:1cqh 2.6cqh;border-radius:3cqh;font-size:2.3cqh;
+  background:#0b1a4ae6;color:#fff;border:.3cqh solid var(--gold2);opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1}
+
+/* panels */
+.panel{left:50%;top:50%;width:62cqh;transform:translate(-50%,-50%) scale(.92);opacity:0;pointer-events:none;transition:.22s;
+  padding:4cqh 4.4cqh 3.4cqh;border-radius:3cqh;color:#f4ead0;
+  background:linear-gradient(#173070f2,#0b1a4af2);border:.45cqh solid var(--gold);box-shadow:0 0 0 .6cqh #0b1a4a,0 3cqh 6cqh #000a}
+.panel.on{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
+.panel h3{position:static;margin:0 0 2.6cqh;text-align:center;font-size:3.6cqh;color:var(--gold);letter-spacing:.8cqh}
+.row{position:static !important;display:flex;align-items:center;gap:2cqh;margin:2cqh 0;font-size:2.5cqh}
+.row label{position:static;width:13cqh}
+.row input[type=range]{position:static;flex:1;accent-color:var(--gold)}
+.row output{position:static;width:6cqh;text-align:right;color:var(--cyan)}
+.row input[type=checkbox]{position:static;width:3cqh;height:3cqh;accent-color:var(--gold)}
+.back{position:static !important;display:block;margin:3cqh auto 0;font:inherit;font-size:2.4cqh;padding:1cqh 4cqh;border-radius:3cqh;
+  border:.3cqh solid var(--gold);background:#0b1a4a;color:var(--gold);cursor:pointer}
+.back:hover{background:#1d3c88}
+/* 存档栏位选择（第34轮） */
+#slots .slist{position:relative !important;max-height:38cqh;overflow-y:auto;scrollbar-width:thin}
+.srow{position:relative !important;display:flex;align-items:center;gap:2cqh;margin:1.2cqh 0;padding:1.4cqh 2cqh;
+  border-radius:1.6cqh;cursor:pointer;border:.3cqh solid #c9902e55;background:#0b1a4a88;transition:.15s}
+.srow:hover,.srow.sel{border-color:var(--gold);background:#1d3c88;box-shadow:0 0 1.6cqh #ffd66b55}
+.srow.empty{opacity:.45;cursor:not-allowed}
+.srow .sn{position:static;font-size:2.6cqh;color:var(--gold);width:12cqh;flex:none}
+.srow .sn i{position:static;font-style:normal;font-size:1.7cqh;color:var(--cyan)}
+.srow .sd{position:static;flex:1;font-size:2.1cqh;line-height:1.5}
+.srow .sd small{position:static;display:block;opacity:.55;font-size:1.7cqh}
+#credits .roll{position:relative !important;height:34cqh;overflow:hidden;
+  -webkit-mask:linear-gradient(#0000,#000 15%,#000 85%,#0000);mask:linear-gradient(#0000,#000 15%,#000 85%,#0000)}
+#credits .inner{left:0;right:0;text-align:center;line-height:2.1;font-size:2.4cqh}
+#credits .inner b{position:static;display:block;color:var(--cyan);font-size:2cqh;margin-top:1.6cqh}
+#credits.on .inner{animation:roll 14s linear infinite}
+@keyframes roll{from{transform:translateY(34cqh)}to{transform:translateY(-100%)}}
+
+/* iris transition */
+#iris{inset:0;background:#000;pointer-events:none;clip-path:circle(150% at 50% 50%);
+  -webkit-mask:none;opacity:0}
+#iris{background:radial-gradient(circle at 50% 50%,#0000 var(--r),#000 calc(var(--r) + .5cqh))}
+
+/* 第112轮（A1973）：新版主界面是独立全屏层 #nt-root（z-index 9000）。
+ * 原本的设置/存档/制作组面板要浮在它上面 —— 注意 #title 自己是个「容器查询容器」，
+ * 会形成层叠上下文，所以只给面板加 z-index 没用，必须把 #title 整个提到 9001，
+ * 同时：① 背景与旧装饰全藏（不然旧标题画面会盖住新主界面）；
+ * ② #title 本体 pointer-events:none，别挡新层的菜单点击，只让面板自己接鼠标。 */
+#title{z-index:9001;pointer-events:none}
+#title.nt-under{background:none}
+#title.nt-under > *:not(.panel):not(#iris){visibility:hidden}
+.panel{z-index:9100}
+.panel.on{pointer-events:auto}
+#toast{z-index:9100;pointer-events:none}
+#iris{z-index:9200}
+</style>
+</head>
+<body>
+<div id="title">
+  <div class="moon"></div>
+  <canvas id="sky"></canvas>
+
+  <div class="layer" data-depth="6" style="bottom:12cqh">
+    <svg viewBox="0 0 1600 300" preserveAspectRatio="none"><path fill="#1b3f6e" d="M0 300V170Q120 90 260 150T520 120T800 90T1080 140T1340 80T1600 130V300Z"/></svg>
+  </div>
+  <div class="layer" data-depth="14" style="bottom:4cqh">
+    <svg viewBox="0 0 1600 300" preserveAspectRatio="none"><path fill="#16485a" d="M0 300V190Q160 120 330 180T640 160T930 190T1230 140T1600 180V300Z"/>
+      <g fill="#123d4c"><path d="M120 190l26-70 26 70z"/><path d="M160 195l20-52 20 52z"/><path d="M1180 160l30-80 30 80z"/><path d="M1225 165l22-56 22 56z"/><path d="M700 175l24-62 24 62z"/></g></svg>
+  </div>
+  <div class="layer" data-depth="26" style="bottom:-2cqh">
+    <svg viewBox="0 0 1600 300" preserveAspectRatio="none"><path fill="#0d2f33" d="M0 300V210Q200 160 420 215T860 205T1240 225T1600 200V300Z"/>
+      <g fill="#0a2629"><path d="M40 230l40-120 40 120z"/><path d="M95 235l30-90 30 90z"/><path d="M1440 225l42-130 42 130z"/><path d="M1500 230l30-90 30 90z"/><path d="M1380 232l26-72 26 72z"/></g></svg>
+  </div>
+  <div class="mist"></div>
+  <canvas id="fx"></canvas>
+
+  <div id="logoWrap"><div id="logoFloat">
+    <img id="logo" alt="林悠怡传说">
+    <div id="logoText"><span>林悠怡</span><span class="c">传说</span></div>
+    <div id="logoShine"></div>
+  </div></div>
+  <div id="flash"></div>
+
+  <div id="press">— 按任意键开始 —</div>
+  <div id="menu" class="hide"></div>
+
+  <div id="settings" class="panel">
+    <h3>设 置</h3>
+    <div class="row"><label>音乐</label><input type="range" min="0" max="100" data-k="bgm"><output></output></div>
+    <div class="row"><label>音效</label><input type="range" min="0" max="100" data-k="sfx"><output></output></div>
+    <div class="row"><label>文字速度</label><input type="range" min="1" max="10" data-k="textSpeed"><output></output></div>
+    <div class="row"><label>全屏</label><input type="checkbox" data-k="fullscreen"></div>
+    <button class="back">返回</button>
+  </div>
+  <div id="slots" class="panel">
+    <h3>选择存档</h3>
+    <div class="slist"></div>
+    <button class="back">返回</button>
+  </div>
+  <div id="credits" class="panel">
+    <h3>制 作 组</h3>
+    <div class="roll"><div class="inner"></div></div>
+    <button class="back">返回</button>
+  </div>
+
+  <div id="mute" title="静音">🔊</div>
+  <div id="ver"></div>
+  <div id="toast"></div>
+  <div id="iris" style="--r:150cqw"></div>
+</div>
+
+<!-- 第107轮：主菜单 BGM -->
+<script src="../assets/neko_bgm.js"></script>
+<script>
+// ===== Config（第32轮：A1529 样板接入 N.E.K.O）=====
+const LOGO_SRC = '../assets/ui/logo_hd.webp';
+const VERSION  = 'v0.32 · 第32轮';
+const SAVE_KEY = 'neko_town_state_v1';        // 主城存档
+const SET_KEY  = 'neko_settings_v1';          // 与 city_town 的 SETTINGS 共用
+const FIREFLIES = 46, LEAVES = 10;
+const TEST = new URLSearchParams(location.search).has('test');
+/* ==== 第34轮：6 存档栏位（与 city_town 共用 neko_slot_v1_N / neko_save_meta_v1）==== */
+const SLOT_N = 6, SLOT_KEY = i => 'neko_slot_v1_' + i, SLOT_META_KEY = 'neko_save_meta_v1';
+function slotRead(i){ try{ const s = JSON.parse(localStorage.getItem(SLOT_KEY(i)) || 'null'); return (s && s.state) ? s : null; }catch(e){ return null; } }
+function slotActive(){ try{ const m = JSON.parse(localStorage.getItem(SLOT_META_KEY) || 'null'); return (m && m.active >= 1 && m.active <= SLOT_N) ? m.active|0 : 1; }catch(e){ return 1; } }
+function hasAnySave(){
+  if(localStorage.getItem(SAVE_KEY)) return true;
+  for(let i=1;i<=SLOT_N;i++) if(slotRead(i)) return true;
+  return false;
+}
+const SC_T = { town:'主城', map2:'街区', map3:'中央公园', store:'便利店', cafe:'咖啡店', cake:'蛋糕店', clinic:'医院', home1:'悠怡家1F', home2:'悠怡家2F' };
+const MENU = [
+  {id:'new',      text:'开始游戏'},
+  {id:'continue', text:'继续游戏', need:() => hasAnySave()},
+  {id:'settings', text:'设置'},
+  {id:'credits',  text:'制作组'},
+];
+const CREDITS = [
+  ['策划', '妖精桑'], ['AI 助手', '琉璃'], ['美术', '开发猫猫'],
+  ['程序', '妖精桑 & 琉璃'], ['特别感谢', 'N.E.K.O. 社区的大家'], ['', '感谢游玩 🐾'],
+];
+
+// Game integration：开始=清档重开；继续=选栏读档进城（mode 可为 'slot:N'）
+const HOOKS = {
+  start(mode){
+    if(TEST){ window.__started = mode; return; }
+    if(mode === 'new'){
+      // 只清"当前会话"键（设置与 6 个栏位快照保留，随时可从栏位读回）
+      /* 第99轮：补清 neko_pond_v1（夫诸/泉水进度）与 neko_return_v1（回程点）、
+       * neko_dungeon_ui_v1（地牢 UI 偏好）——原来新周目会继承上周目的夫诸缘分。 */
+      for(const k of ['neko_town_state_v1','neko_cards_v1','neko_inv_v1','neko_drops_v1','neko_dlg_v1','neko_dungeon_v1',
+                      'neko_pond_v1','neko_return_v1','neko_dungeon_ui_v1'])
+        localStorage.removeItem(k);   // 第90轮：新游戏也清地牢进度，不继承旧档
+      // active=0：新游戏在手动存栏前不自动覆盖任何已有栏位
+      localStorage.setItem(SLOT_META_KEY, JSON.stringify({ active:0 }));
+      location.href = 'city_town.html?fresh=1&intro=1';   // 第79轮：新游戏播开场动画
+    } else if(typeof mode === 'string' && mode.startsWith('slot:')){
+      const i = +mode.slice(5);
+      // 先把快照写回会话键，卡牌页/商店/打工都读这些键
+      const s = slotRead(i);
+      if(s){
+        const put = (k,v)=> v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v));
+        put('neko_town_state_v1', s.state); put('neko_cards_v1', s.eco);
+        put('neko_inv_v1', s.inv); put('neko_drops_v1', s.drops); put('neko_dlg_v1', s.dlg);
+        /* 第99轮：夫诸/泉水进度也随栏位写回（与本体 slotApply 同口径）；
+         * 旧栏位没有 pond → 清掉，防止读到上一周目的 neko_pond_v1 串档。 */
+        put('neko_pond_v1', s.pond);
+        localStorage.removeItem('neko_return_v1');   // 回程点是一次性会话数据，读栏不带
+        /* 第90轮：地牢进度随栏位；旧栏位没有 dun → 清掉。
+         * 兼容整包快照里存的是原始字符串的情况（先试 JSON.parse，坏了就当字符串原样写回） */
+        if(s.dun == null) localStorage.removeItem('neko_dungeon_v1');
+        else { let dv=s.dun; if(typeof dv==='string'){ try{ dv=JSON.parse(dv); }catch(e){} }
+          localStorage.setItem('neko_dungeon_v1', typeof dv==='string'?dv:JSON.stringify(dv)); }
+        localStorage.setItem(SLOT_META_KEY, JSON.stringify({ active:i }));
+      }
+      location.href = 'city_town.html?slot=' + i;
+    } else {
+      location.href = 'city_town.html';
+    }
+  },
+  settingsChanged(s){},
+  firstInput(){},
+};
+
+// ===== Helpers =====
+const $ = q => document.querySelector(q);
+const root = $('#title');
+let toastT;
+function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1600); }
+
+// ===== Settings =====
+const S = Object.assign({bgm:70, sfx:80, textSpeed:6, fullscreen:false, muted:false},
+  JSON.parse(localStorage.getItem(SET_KEY) || '{}'));
+function saveSettings(){ localStorage.setItem(SET_KEY, JSON.stringify(S)); HOOKS.settingsChanged(S); }
+document.querySelectorAll('#settings input').forEach(inp => {
+  const k = inp.dataset.k, out = inp.parentElement.querySelector('output');
+  if(inp.type === 'checkbox') inp.checked = S[k]; else { inp.value = S[k]; out.textContent = S[k]; }
+  inp.addEventListener('input', () => {
+    if(inp.type === 'checkbox'){
+      S[k] = inp.checked;
+      if(k === 'fullscreen'){
+        if(inp.checked) document.documentElement.requestFullscreen?.().catch(() => {});
+        else if(document.fullscreenElement) document.exitFullscreen();
+      }
+    } else { S[k] = +inp.value; out.textContent = inp.value; if(k === 'sfx') sfx('move');
+      if(k === 'bgm' && typeof NekoBgm !== 'undefined') NekoBgm.setVolume(S.muted ? 0 : S.bgm); }
+    saveSettings();
+  });
+});
+
+// ===== Sound（第107轮：换成品音效——选择/按键/攻击无效；静音开关仍吃 S.muted）=====
+let ac = null;
+const TSFX = {};
+for(const [k, f] of [['ok','select'],['move','key_press'],['no','hit_null'],['save','save_load']]){
+  const a = new Audio('../assets/sfx/' + f + '.mp3'); a.preload = 'auto'; TSFX[k] = a;
+}
+function sfx(kind){
+  if(S.muted || S.sfx <= 0) return;
+  const a = TSFX[kind] || TSFX.move;
+  try{ const c = a.cloneNode(); c.volume = Math.min(1, S.sfx/100 * (kind==='no'?.5:.4)); c.play().catch(()=>{}); }catch(e){}
+}
+/* 主菜单曲：落地就登记，首次按键/点击（firstInput）后真正出声 */
+if(typeof NekoBgm !== 'undefined'){
+  NekoBgm.setTrack('title');
+  if(S.muted) NekoBgm.setVolume(0);
+}
+$('#mute').textContent = S.muted ? '🔇' : '🔊';
+$('#mute').onclick = e => { e.stopPropagation(); S.muted = !S.muted;
+  $('#mute').textContent = S.muted ? '🔇' : '🔊'; saveSettings();
+  if(typeof NekoBgm !== 'undefined') NekoBgm.setVolume(S.muted ? 0 : S.bgm); };
+
+// ===== Logo (image, falls back to text) =====
+const logo = $('#logo');
+logo.onload = () => $('#logoShine').style.setProperty('--m', `url("${logo.src}")`);
+logo.onerror = () => { logo.style.display = 'none'; $('#logoText').style.display = 'block';
+  $('#logoShine').style.display = 'none'; };
+logo.src = LOGO_SRC;
+$('#ver').textContent = VERSION;
+
+// ===== Menu =====
+let sel = 0, phase = 'press', panel = null;
+const menu = $('#menu');
+function buildMenu(){
+  menu.innerHTML = '';
+  MENU.forEach((m, i) => {
+    const d = document.createElement('div');
+    d.className = 'mi' + (m.need && !m.need() ? ' off' : '') + (i === sel ? ' sel' : '');
+    d.innerHTML = `<span class="flow">${m.text}</span><i class="sh"></i>`;
+    d.style.animationDelay = (i * .08) + 's';
+    d.onpointerenter = () => { if(sel !== i){ sel = i; mark(); sfx('move'); } };
+    d.onclick = e => { e.stopPropagation(); sel = i; mark(); choose(); };
+    menu.append(d);
+  });
+}
+function mark(){ [...menu.children].forEach((d, i) => d.classList.toggle('sel', i === sel)); }
+function move(dir){ sel = (sel + dir + MENU.length) % MENU.length; mark(); sfx('move'); }
+function choose(){
+  const m = MENU[sel];
+  if(m.need && !m.need()){ sfx('no'); toast('还没有存档哦'); return; }
+  sfx('ok');
+  if(m.id === 'settings' || m.id === 'credits') return openPanel(m.id);
+  if(m.id === 'continue') return openSlotPanel();
+  leave(m.id);
+}
+/* ==== 存档栏位面板 ==== */
+let slotSel = -1;
+function buildSlots(){
+  const list = $('#slots .slist'); list.innerHTML = '';
+  const act = slotActive();
+  let first = -1;
+  for(let i=1;i<=SLOT_N;i++){
+    const s = slotRead(i);
+    if(s && first < 0) first = i;
+    const d = document.createElement('div');
+    d.className = 'srow' + (s ? '' : ' empty');
+    d.dataset.slot = i;
+    const clock = s ? String((s.clock/60)|0).padStart(2,'0') + ':' + String((s.clock%60)|0).padStart(2,'0') : '';
+    const dt = s ? new Date(s.at) : null;
+    const ts = dt ? (dt.getMonth()+1) + '/' + dt.getDate() + ' ' + String(dt.getHours()).padStart(2,'0') + ':' + String(dt.getMinutes()).padStart(2,'0') : '';
+    d.innerHTML = '<span class="sn">栏位 ' + i + (i===act?' <i>·自动</i>':'') + '</span>' +
+      '<span class="sd">' + (s
+        ? '第' + (s.day||1) + '天 ' + clock + ' · ' + (SC_T[s.scene]||s.scene||'?') + ' · ' + (s.coins!=null?s.coins:'?') + '金币 · ' + (s.cards||0) + '种卡<small>' + ts + '</small>'
+        : '空栏位') + '</span>';
+    if(s) d.onclick = e => { e.stopPropagation(); slotSel = i; markSlots(); sfx('save'); leave('slot:' + i); };
+    list.append(d);
+  }
+  slotSel = first; markSlots();
+}
+function markSlots(){ document.querySelectorAll('#slots .srow').forEach(d => d.classList.toggle('sel', +d.dataset.slot === slotSel)); }
+function openSlotPanel(){ buildSlots(); openPanel('slots'); }
+function openPanel(id){ panel = $('#' + id); panel.classList.add('on'); menu.classList.add('hide'); }
+function closePanel(){ if(!panel) return; panel.classList.remove('on'); panel = null;
+  menu.classList.remove('hide'); sfx('move'); }
+document.querySelectorAll('.back').forEach(b => b.onclick = e => { e.stopPropagation(); closePanel(); });
+$('#credits .inner').innerHTML = CREDITS.map(([r, n]) => (r ? `<b>${r}</b>` : '<br>') + n).join('');
+
+function showMenu(){
+  phase = 'menu'; $('#press').style.display = 'none';
+  buildMenu(); menu.classList.remove('hide'); menu.classList.add('show');
+}
+function leave(mode){
+  phase = 'leaving';
+  const iris = $('#iris'); iris.style.opacity = 1;
+  const t0 = performance.now(), D = TEST ? 120 : 900;
+  (function step(now){
+    const k = Math.min(1, (now - t0) / D);
+    iris.style.setProperty('--r', (150 * (1 - k * k)) + 'cqw');
+    if(k < 1) requestAnimationFrame(step);
+    else HOOKS.start(mode);
+  })(t0);
+}
+
+// ===== Input =====
+function firstInput(){
+  if(!ac){ ac = new (window.AudioContext || window.webkitAudioContext)(); HOOKS.firstInput(); }
+}
+addEventListener('keydown', e => {
+  firstInput();
+  const k = e.key.toLowerCase();
+  if(phase === 'press'){ sfx('ok'); showMenu(); return; }
+  if(phase !== 'menu') return;
+  if(panel){
+    if(k === 'escape' || k === 'backspace'){ closePanel(); return; }
+    if(panel.id === 'slots'){
+      const avail = [...document.querySelectorAll('#slots .srow:not(.empty)')].map(d => +d.dataset.slot);
+      if(!avail.length) return;
+      const idx = avail.indexOf(slotSel);
+      if(k === 'arrowup' || k === 'w'){ e.preventDefault(); slotSel = avail[(idx - 1 + avail.length) % avail.length]; markSlots(); sfx('move'); }
+      else if(k === 'arrowdown' || k === 's'){ e.preventDefault(); slotSel = avail[(idx + 1) % avail.length]; markSlots(); sfx('move'); }
+      else if((k === 'enter' || k === ' ' || k === 'e') && slotSel > 0){ e.preventDefault(); sfx('save'); leave('slot:' + slotSel); }
+    }
+    return;
+  }
+  if(k === 'arrowup' || k === 'w'){ e.preventDefault(); move(-1); }
+  else if(k === 'arrowdown' || k === 's'){ e.preventDefault(); move(1); }
+  else if(k === 'enter' || k === ' ' || k === 'e'){ e.preventDefault(); choose(); }
+});
+root.addEventListener('pointerdown', () => {
+  firstInput();
+  if(phase === 'press'){ sfx('ok'); showMenu(); }
+});
+
+// Parallax on mouse move
+root.addEventListener('pointermove', e => {
+  const r = root.getBoundingClientRect();
+  const dx = (e.clientX - r.left) / r.width - .5, dy = (e.clientY - r.top) / r.height - .5;
+  document.querySelectorAll('.layer').forEach(l => {
+    const d = +l.dataset.depth;
+    l.style.transform = `translate(${-dx * d}px,${-dy * d * .4}px)`;
+  });
+  $('#logoWrap').style.marginLeft = (dx * 10) + 'px';
+});
+
+// ===== Canvas: stars, fireflies, leaves =====
+const sky = $('#sky'), fx = $('#fx'), cs = sky.getContext('2d'), cf = fx.getContext('2d');
+let W, H, stars = [], flies = [], leaves = [];
+function resize(){
+  const r = root.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  W = r.width; H = r.height;
+  for(const c of [sky, fx]){ c.width = W * dpr; c.height = H * dpr; c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); }
+  stars = Array.from({length:Math.round(W * H / 5000)}, () => ({
+    x:Math.random() * W, y:Math.random() * H * .6, r:Math.random() * 1.3 + .3,
+    p:Math.random() * 6.28, s:.6 + Math.random() * 1.8}));
+}
+const rnd = (a, b) => a + Math.random() * (b - a);
+function newFly(init){
+  return {x:rnd(0, W), y:init ? rnd(H * .45, H) : H + 10, vy:rnd(8, 22), ph:rnd(0, 6.28),
+          amp:rnd(10, 30), r:rnd(1.4, 3), hue:rnd(70, 140), blink:rnd(1, 3)};
+}
+function newLeaf(init){
+  return {x:rnd(-W * .1, W), y:init ? rnd(-H, H) : -20, vx:rnd(15, 40), vy:rnd(25, 55),
+          rot:rnd(0, 6.28), vr:rnd(-2, 2), s:rnd(5, 9), ph:rnd(0, 6.28),
+          c:['#6fd68a', '#9be07a', '#4fbf88', '#ffd66b'][Math.random() * 4 | 0]};
+}
+resize(); addEventListener('resize', resize);
+flies = Array.from({length:FIREFLIES}, () => newFly(true));
+leaves = Array.from({length:LEAVES}, () => newLeaf(true));
+
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(.05, (now - last) / 1000), t = now / 1000; last = now;
+  cs.clearRect(0, 0, W, H);
+  for(const s of stars){
+    cs.globalAlpha = .35 + .65 * (.5 + .5 * Math.sin(t * s.s + s.p));
+    cs.fillStyle = '#fff'; cs.beginPath(); cs.arc(s.x, s.y, s.r, 0, 6.28); cs.fill();
+  }
+  cs.globalAlpha = 1;
+
+  cf.clearRect(0, 0, W, H);
+  cf.globalCompositeOperation = 'lighter';
+  for(const f of flies){
+    f.y -= f.vy * dt; f.ph += dt;
+    const x = f.x + Math.sin(f.ph) * f.amp;
+    const a = .35 + .65 * Math.max(0, Math.sin(t * f.blink + f.ph * 2));
+    const g = cf.createRadialGradient(x, f.y, 0, x, f.y, f.r * 6);
+    g.addColorStop(0, `hsla(${f.hue},100%,75%,${a})`); g.addColorStop(1, `hsla(${f.hue},100%,60%,0)`);
+    cf.fillStyle = g; cf.beginPath(); cf.arc(x, f.y, f.r * 6, 0, 6.28); cf.fill();
+    if(f.y < H * .25) Object.assign(f, newFly(false));
+  }
+  cf.globalCompositeOperation = 'source-over';
+  for(const l of leaves){
+    l.ph += dt * 2; l.x += (l.vx + Math.sin(l.ph) * 30) * dt; l.y += l.vy * dt; l.rot += l.vr * dt;
+    cf.save(); cf.translate(l.x, l.y); cf.rotate(l.rot); cf.scale(1, Math.abs(Math.sin(l.ph * .7)) * .7 + .3);
+    cf.fillStyle = l.c; cf.globalAlpha = .85;
+    cf.beginPath(); cf.ellipse(0, 0, l.s, l.s * .45, 0, 0, 6.28); cf.fill(); cf.restore();
+    if(l.y > H + 20 || l.x > W + 20) Object.assign(l, newLeaf(false));
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// 测试接口
+window.__tdbg = { get phase(){ return phase; }, get sel(){ return sel; }, set sel(v){ sel = v; mark(); },
+  S, MENU, showMenu, choose, move, openPanel, closePanel, leave, HOOKS,
+  slotRead, slotActive, buildSlots, openSlotPanel, get slotSel(){ return slotSel; }, set slotSel(v){ slotSel = v; markSlots(); },
+  get started(){ return window.__started; },
+  /* 第107轮取证：成品音效表 + 播放函数 */
+  TSFX, sfx };
+</script>
+
+<!-- ===================== 第112轮（A1973）：新版主界面 =====================
+ * 独立全屏层盖在旧标题画面上（不改旧 DOM）。本页的老函数（leave / openPanel /
+ * closePanel / hasAnySave / S / sfx）都是顶层声明，跨 script 可见，直接接上去。
+ * 老标题的按键监听会被新层在捕获阶段吞掉；面板打开期间 NT.modal=true 让路。
+ * ===================================================================== -->
+<script src="../assets/neko_title.js"></script>
+<script>
+(function(){
+  const NT = window.NekoTitle;
+  if(!NT){ console.error('[标题] neko_title.js 没加载成功'); return; }
+
+  NT.CFG.VERSION_TEXT = VERSION;
+  NT.CFG.autoShow = false;      /* 关掉自动启动，改在下面显式 show 一次（免得 DOMContentLoaded 又重演一遍进场） */
+
+  /* 音效：本页没装 NekoSFX，走标题页自己的 sfx()（选择/确认/拒绝） */
+  NT.sfx = k => sfx(k === 'confirm' ? 'ok' : k === 'deny' ? 'no' : 'move');
+
+  /* 存档判定：会话档或任一栏位有档 */
+  NT.HOOKS.hasSave = () => hasAnySave();
+
+  /* 音量键接本页的 S.muted（与标题页静音键同一份设置） */
+  NT.HOOKS.getMuted = () => !!S.muted;
+  NT.HOOKS.setMuted = m => {
+    S.muted = !!m; saveSettings();
+    const el = document.getElementById('mute'); if(el) el.textContent = S.muted ? '🔇' : '🔊';
+    if(typeof NekoBgm !== 'undefined') NekoBgm.setVolume(S.muted ? 0 : S.bgm);
+  };
+
+  /* 开始游戏：新层自己先播圈形收拢，收完直接走旧逻辑（清档 + 跳 city_town） */
+  NT.HOOKS.start = () => { HOOKS.start('new'); return true; };
+
+  /* 继续游戏 / 设置 / 制作组：都是 keepTitle——面板浮在新层上面，标题不关 */
+  NT.HOOKS.continue = () => openSlotPanel();   /* 必须走 buildSlots：直接 openPanel('slots') 会空列表 */
+  NT.HOOKS.settings = () => openPanel('settings');
+  NT.HOOKS.credits  = () => openPanel('credits');
+
+  /* 面板开着就把键盘还给面板（块 D 的拦截看 NT.modal） */
+  const _openPanel = openPanel, _closePanel = closePanel, _leave = leave;
+  window.openPanel = function(id){ NT.modal = true; return _openPanel(id); };
+  window.closePanel = function(){ NT.modal = false;
+    /* 关面板后把新层菜单状态刷一遍（存档状态可能刚变过） */
+    try{ NT.menu && NT.menu.refresh(); }catch(e){}
+    return _closePanel(); };
+  /* 出发（进游戏 / 读栏位）：先把新层收掉，再走旧标题的圈形转场 */
+  window.leave = function(mode){
+    NT.modal = false;
+    try{ NT.hide({ immediate: true }); }catch(e){}
+    return _leave(mode);
+  };
+
+  /* 存档栏位里点了「栏位 N」→ 旧代码调 leave('slot:N')，已被上面接管 */
+  NT.show();
+
+  /* 第112轮：旧标题一直在「按任意键」阶段（按键全被新层吞了），
+   * 面板需要键盘（ESC/上下/回车），所以把旧状态机直接推进到 menu 阶段。
+   * phase 是顶层 let，跨 script 可见；旧的 #menu DOM 留在新层底下不用管。 */
+  phase = 'menu';
+  const _press = document.getElementById('press'); if(_press) _press.style.display = 'none';
+  /* 旧标题的星空/logo/叶子全部藏掉（新层已经把它们盖住了），只留面板 + iris */
+  document.getElementById('title').classList.add('nt-under');
+})();
+</script>
+</body>
+</html>

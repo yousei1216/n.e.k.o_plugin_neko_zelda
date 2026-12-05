@@ -1,0 +1,6 @@
+{
+  "plugin.name": "林悠怡传说",
+  "plugin.description": "像素风俯视角箱庭 RPG 试玩版：探索 NEKO 小镇与小食堂、打喵特牌、闯电子地牢与花苑遗迹、吹奏口琴、挑战 Boss 小八并踏入永夜森林。点开插件面板直接游玩。",
+  "entries.game_info.name": "游戏版本与信息",
+  "entries.game_info.description": "返回《林悠怡传说》当前版本与静态面板入口信息。"
+}

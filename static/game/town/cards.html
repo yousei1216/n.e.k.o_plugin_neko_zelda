@@ -1,0 +1,4339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>街角斗牌</title>
+<style>
+  /* 第46轮：可爱圆体 —— 幼圆子集化 woff2（143KB，随项目走，任何电脑都能显示） */
+  @font-face{font-family:'NekoRound';src:url('../assets/fonts/youyuan-sub.woff2') format('woff2');
+    font-display:swap}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#08060a;color:#f3e6ea;
+    font-family:'NekoRound',-apple-system,"Segoe UI",system-ui,"Microsoft YaHei",sans-serif;user-select:none}
+  /* 卡面文字：幼圆 + 名字加粗提对比（实测方案 D 简化版） */
+  .card .nm{font-weight:900 !important;letter-spacing:.04em}
+  .card .cost,.card .atk,.card .hp2{font-weight:900 !important}
+  /* 第38轮：禁掉浏览器原生图片拖拽。
+     不能出牌 / 不能攻击时 pointerdown 会提前 return（不 preventDefault），
+     浏览器就接管成"拖图片"，于是拖出一张半透明小卡面。 */
+  img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+  .card,.card *,.avatar,.cardback{-webkit-user-drag:none}
+  .card{-webkit-user-select:none;user-select:none}
+
+  #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 50% 45%,#1a1118,#070508 70%)}
+  #app{position:relative;width:1280px;height:720px;flex:0 0 auto;
+    background:url('../assets/cards/bg2.webp') center/cover no-repeat;
+    transform-origin:center center;
+    box-shadow:0 0 80px rgba(0,0,0,.9)}
+  #app::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+    background:radial-gradient(ellipse at 50% 46%,rgba(0,0,0,0) 46%,rgba(6,4,10,.6) 100%)}
+
+  /* ---------- 顶部信息 ---------- */
+  .topbar{position:absolute;left:18px;top:12px;z-index:9;display:flex;align-items:center;gap:10px;
+    font-size:13px;color:#ffe3ec}
+  .coin{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;
+    background:rgba(40,20,30,.55);border:1px solid rgba(255,190,215,.28);letter-spacing:.04em}
+  .coin i{width:14px;height:14px;border-radius:50%;display:inline-block;
+    background:radial-gradient(circle at 38% 32%,#fff3c4,#ffc53d 65%,#b07c00)}
+  .mini{padding:6px 14px;border-radius:20px;cursor:pointer;font-size:12px;font-family:inherit;
+    background:rgba(40,20,30,.55);border:1px solid rgba(255,190,215,.28);color:#ffd9e8}
+  .mini:hover{background:rgba(70,34,48,.7)}
+
+  /* ---------- 血条 / 蓝条（四角，卡牌血条素材） ---------- */
+  .bar{position:absolute;width:114px;height:130px;z-index:7;pointer-events:none}
+  .bar.op-hp{left:18px;top:137px}
+  .bar.op-mp{left:1144px;top:144px}
+  .bar.me-hp{left:21px;top:370px}
+  .bar.me-mp{left:1144px;top:377px}
+  /* 液体内腔：bar_frame 的内腔是「上窄下带猫爪缺口」的异形，
+     所以液体铺满整框再用 clip-path 裁成内腔形状 —— 满值也不会溢出到左上/右上角。
+     高度用 clip 的可视窗口从底部往上开，液体本身始终是满的。 */
+  .bar .liqwrap{position:absolute;inset:0;z-index:1;overflow:hidden;
+    clip-path:polygon(25.75% 19.07%,17.40% 23.12%,11.14% 27.18%,10.90% 74.24%,
+      13.92% 78.30%,21.58% 83.16%,27.61% 84.79%,35.27% 84.79%,36.89% 80.73%,
+      44.08% 75.46%,55.68% 75.46%,58.93% 79.11%,64.50% 83.98%,64.50% 85.19%,
+      72.16% 84.79%,81.90% 80.73%,87.94% 76.67%,88.17% 27.59%,85.85% 24.34%,74.48% 19.47%)}
+  /* 液体底对齐内腔底(85.19%)，满值时高度 = 85.19-19.07 = 66.12%，
+     顶正好落在内腔顶(19.07%)，不会溢出也不会留空 */
+  .bar .liq{position:absolute;left:0;right:0;bottom:14.81%;height:0;
+    transition:height .38s cubic-bezier(.34,1.3,.64,1);
+    background:linear-gradient(180deg,#ff7396 0%,#e02f57 42%,#a31336 78%,#7a0d26 100%);
+    box-shadow:inset 0 7px 9px rgba(255,255,255,.34),inset 0 -10px 16px rgba(0,0,0,.3)}
+  .bar .liq::after{content:'';position:absolute;left:0;right:0;top:-5px;height:11px;
+    border-radius:50%;background:rgba(255,255,255,.36);filter:blur(1.5px)}
+  .bar .liq::before{content:'';position:absolute;inset:0;
+    background:radial-gradient(circle at 26% 78%,rgba(255,255,255,.5) 0 2px,transparent 3px),
+               radial-gradient(circle at 68% 56%,rgba(255,255,255,.4) 0 1.6px,transparent 3px),
+               radial-gradient(circle at 46% 30%,rgba(255,255,255,.32) 0 1.4px,transparent 3px)}
+  .bar.mp .liq{background:linear-gradient(180deg,#8ed4ff 0%,#3b91f0 44%,#1b5cc0 78%,#123e85 100%)}
+  .bar .bf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+  .bar .num{position:absolute;left:0;right:0;top:31%;text-align:center;z-index:3;
+    font-size:23px;font-weight:800;color:#fff;letter-spacing:.02em;line-height:1;
+    text-shadow:0 2px 0 rgba(122,20,52,.5),0 0 9px rgba(255,190,210,.95);
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+  .bar.mp .num{text-shadow:0 2px 0 rgba(12,50,110,.5),0 0 9px rgba(170,220,255,.95)}
+  .bar .num i{font-style:normal;font-size:12px;opacity:.82;margin-left:1px;font-weight:700}
+  .bar .lab{position:absolute;left:0;right:0;top:15%;text-align:center;z-index:3;
+    font-size:10px;letter-spacing:.16em;color:rgba(255,255,255,.92);
+    text-shadow:0 1px 4px rgba(110,20,45,.85)}
+  .bar.hit{animation:barhit .34s ease-out}
+  body.anim #app{pointer-events:none}
+
+  /* ---------- 角色头像（上下两个猫耳圆框） ----------
+     bg2 圆框内腔换算到舞台：上 (639.2, 61.6) 下 (639.2, 531.3)，半径约 48。
+     上框 = 对手，下框 = 我方。攻击英雄现在点头像，不再点血条。 */
+  .avatar{position:absolute;width:92px;height:92px;left:593px;z-index:6;
+    border-radius:50%;overflow:hidden;pointer-events:none;
+    transition:filter .16s,transform .16s}
+  .avatar.op{top:16px}
+  /* 下圆框中心在舞台 y531.3，但手牌从 y547 起会盖住下半张脸，
+     所以头像整体上移一点、尺寸略收，完整露在框里 */
+  .avatar.me{top:485px}
+  .avatar img{width:100%;height:100%;display:block;border-radius:50%}
+  .avatar.clickable{pointer-events:auto;cursor:pointer}
+  /* 第44轮：头像默认不吃指针事件（pointer-events:none），没武器时便当拖不到自己脸上。
+     拖目标型法术 / 待选目标期间强制可点，判定范围就是整个 92px 圆框 */
+  .avatar.spellmode{pointer-events:auto;cursor:pointer}
+  .avatar.spellmode:hover{transform:scale(1.06);
+    filter:drop-shadow(0 0 12px rgba(150,215,255,.95))}
+  .avatar.clickable:hover{transform:scale(1.06);
+    filter:drop-shadow(0 0 12px rgba(255,150,180,.95))}
+  .avatar.tgt{filter:drop-shadow(0 0 13px rgba(255,90,120,1))}
+  .avatar.hit{animation:avhit .36s ease-out}
+  @keyframes avhit{
+    0%{filter:brightness(2.6) saturate(.4)}
+    40%{filter:brightness(1.5)}
+    100%{filter:none}}
+
+  /* ---------- 打斗特效 ---------- */
+  .card.hitflash{animation:hitflash .3s ease-out}
+  @keyframes hitflash{
+    0%{filter:brightness(3.4) saturate(.35)}
+    45%{filter:brightness(1.6)}
+    100%{filter:none}}
+  .dmgnum{position:absolute;z-index:42;font-size:30px;font-weight:900;line-height:1;
+    color:#ff2f63;pointer-events:none;white-space:nowrap;
+    -webkit-text-stroke:3.5px #fff;paint-order:stroke fill;
+    text-shadow:0 4px 12px rgba(160,0,40,.5)}
+  .dmgnum.heal{color:#39d98a}
+  .dmgnum.crit{font-size:38px}
+  .spark{position:absolute;z-index:41;pointer-events:none;font-size:14px;line-height:1;
+    transform:translate(-50%,-50%)}
+  .dust{position:absolute;z-index:40;pointer-events:none;border-radius:50%;
+    background:rgba(255,244,232,.9);transform:translate(-50%,-50%)}
+  @keyframes barhit{
+    0%{filter:brightness(2.2) saturate(.6)}
+    40%{transform:translateX(-4px) scale(1.05)}
+    70%{transform:translateX(3px) scale(.99)}
+    100%{transform:none;filter:none}}
+
+
+  /* ---------- 卡面 ---------- */
+  .card{position:relative;width:var(--w);height:calc(var(--w) * 4 / 3);flex:0 0 auto;
+    transition:transform .13s,filter .13s;
+    filter:drop-shadow(0 6px 12px rgba(0,0,0,.5))}
+  .card .art{position:absolute;left:18.2%;top:18.3%;width:71%;height:42.4%;
+    border-radius:9%/8%;overflow:hidden;display:flex;align-items:center;justify-content:center;
+    font-weight:700;color:rgba(72,28,44,.82);
+    font-size:calc(var(--w) * .23);text-shadow:0 1px 0 rgba(255,255,255,.35)}
+  .card .art img{width:100%;height:100%;object-fit:cover;display:block}
+  /* 第38轮：幸运币卡面（无画稿，CSS 画金币） */
+  .card .art .coinart{width:74%;aspect-ratio:1;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:calc(var(--w) * .17);line-height:1;
+    background:radial-gradient(circle at 36% 30%,#fff6cf,#ffd45e 52%,#d99a1c 82%,#a56d05);
+    border:2px solid rgba(255,246,205,.9);
+    box-shadow:0 0 12px rgba(255,206,90,.85),inset 0 -3px 6px rgba(140,88,0,.45);
+    text-shadow:0 1px 1px rgba(255,255,255,.6)}
+  /* 第39轮：无画稿牌（便当 / 安眠曲 / 街角小宴）的 emoji 主视觉 */
+  .card .art .gart{font-size:calc(var(--w) * .26);line-height:1;
+    filter:drop-shadow(0 2px 3px rgba(80,40,20,.45))}
+  .card.lucky .art{background:radial-gradient(circle at 44% 34%,#6b4a86,#2d1c3e) !important}
+  .card.lucky{filter:drop-shadow(0 0 10px rgba(255,206,90,.6)) drop-shadow(0 6px 12px rgba(0,0,0,.5))}
+  .card .frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .card .cost,.card .atk,.card .hp2{position:absolute;
+    width:15.4%;height:11.6%;display:flex;align-items:center;justify-content:center;
+    font-size:calc(var(--w) * .105);font-weight:700;color:#7a3550;line-height:1}
+  .card .cost{left:14%;top:9.45%}
+  .card .atk{left:14%;top:80.8%}
+  .card .hp2{left:78.3%;top:80.8%}
+  /* 第39轮：武器右下是耐久，用蓝色区分于生命 */
+  .card .hp2.dur{color:#2f5b8f}
+  /* 衍生牌（便当）：淡金描边，和幸运币区分 */
+  .card.token{filter:drop-shadow(0 0 8px rgba(255,222,170,.55)) drop-shadow(0 6px 12px rgba(0,0,0,.5))}
+  /* 第46轮：名字条对齐牌匾实测中心 56.1%（牌匾本身在框上偏右），不再歪 */
+  .card .nm{position:absolute;left:30.1%;top:9.0%;width:52%;height:11.4%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:calc(var(--w) * .082);font-weight:600;color:#7c3a50;
+    white-space:nowrap;overflow:hidden}
+  /* 第46轮：描述区对齐文字牌匾实测中心 53.8%
+     第122轮：卡面短句按「本体 / 战吼 / 回合末」分行（carddata.cardText 里就带 \n），
+     这里改成 pre-line 让换行生效；字号整体抬一档、颜色压深，短句（big）再放大一档。
+     text-wrap:balance 让两行长度接近，不会出现「末尾一个字被挤到第二行」。 */
+  .card .txt{position:absolute;left:21.8%;top:62%;width:64%;height:16.5%;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    font-size:calc(var(--w) * .07);line-height:1.16;color:#7a3f52;padding:0 2%;
+    white-space:pre-line;text-wrap:balance;overflow:hidden;
+    text-shadow:0 1px 0 rgba(255,255,255,.45)}
+  /* 第40轮：传说金框 —— 数字托/名字条/插画窗/文字区坐标按 face_legend.webp 实测
+     第44轮：插画窗按 alpha 通道逐像素重测（洞左17.5% 右82.4% 上24% 下54.6%），
+     插画铺满整个洞再让框盖住边缘 —— 之前窗比洞小，周围一圈漏空 */
+  /* 第44轮修正：传说框透明洞实测 12.37%~87.37% × 17.58%~56.84%，art 外扩进框实体 ~1% 防缝隙 */
+  .card.leg .art{left:11.4%;top:16.6%;width:77%;height:41.2%;border-radius:4%/5%}
+  .card.leg .cost{left:8.8%;top:11.3%;width:14%;height:9.4%;font-size:calc(var(--w) * .1)}
+  .card.leg .atk{left:10.7%;top:79.8%;width:14%;height:9.4%;font-size:calc(var(--w) * .1)}
+  .card.leg .hp2{left:75.2%;top:79.8%;width:14%;height:9.4%;font-size:calc(var(--w) * .1)}
+  .card.leg .nm{left:23.6%;top:9.6%;width:54%;height:8.4%;font-size:calc(var(--w) * .075)}
+  .card.leg .txt{left:17%;top:64%;width:66%;height:16%;color:#7c4a58}
+  /* 文字超过两行时缩小字号，防止居中溢出被裁掉首行；短句反过来放大一档 */
+  .card .txt.big{font-size:calc(var(--w) * .08);line-height:1.1;font-weight:700}
+  .card .txt.tight{font-size:calc(var(--w) * .06);line-height:1.12}
+  .card .txt.tight2{font-size:calc(var(--w) * .046);line-height:1.1}
+  .card.leg{filter:drop-shadow(0 0 9px rgba(255,196,90,.5)) drop-shadow(0 6px 12px rgba(0,0,0,.5))}
+  /* 琉璃折扣牌：费用数字变绿提示 */
+  .card .cost.disc{color:#1f8a4c}
+  /* 第40轮：睡眠中的随从卡面盖一层夜色 */
+  .slot .card.sleepy{filter:saturate(.55) brightness(.82)}
+  .slot .card.sleepy::after{content:'💤';position:absolute;right:2%;top:2%;
+    font-size:calc(var(--w) * .14);z-index:3}
+  /* 第39轮：场上随从的状态短句可能有两行，用 pre-line 让 \n 真的换行 */
+  .slot .card .txt{white-space:pre-line}
+  /* 第122轮：刚解冻 —— 冰蓝字 + 一层淡淡的霜，和「冻结中」的强蓝光区分开 */
+  .slot .card.thawed{filter:saturate(.85) brightness(1.02)}
+  .slot .card.thawed .txt{color:#3f7fa8}
+  .slot .card.thawed .art{box-shadow:inset 0 0 16px rgba(150,215,255,.55)}
+
+  /* 手牌 */
+  .hand{position:absolute;left:0;right:0;bottom:0;height:172px;z-index:7;
+    display:flex;justify-content:center;align-items:flex-end;gap:8px}
+  .hand .card{--w:126px}
+  .hand .card:hover{transform:translateY(-16px) scale(1.02)}
+  .hand .card.sel{transform:translateY(-24px) scale(1.04);
+    filter:drop-shadow(0 0 14px rgba(255,170,205,1)) drop-shadow(0 10px 18px rgba(0,0,0,.6))}
+  .hand .card.dis{filter:grayscale(.35) brightness(.8)}
+  .hand .card.dis:hover{transform:none}
+
+  /* 对手手牌：整叠放在头像右侧，完整牌背、每张压住前一张一半，微微扇开。
+     不再切半张、不再分左右两翼。 */
+  .op-hand{position:absolute;left:706px;top:26px;width:280px;height:104px;
+    z-index:4;pointer-events:none}
+  .cardback{position:absolute;top:0;left:0;width:58px;height:83px;
+    background:url('../assets/cards/back.webp') center/100% 100% no-repeat;
+    filter:drop-shadow(0 4px 7px rgba(60,20,40,.42));
+    transform-origin:50% 118%;
+    transition:transform .22s cubic-bezier(.3,1.3,.6,1),left .22s ease-out}
+  /* 手牌张数小徽章：贴在叠牌右下角 */
+  .oh-count{position:absolute;right:-2px;bottom:-4px;z-index:9;
+    min-width:26px;height:22px;padding:0 7px;border-radius:11px;
+    display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(180deg,rgba(255,214,232,.96),rgba(255,168,200,.92));
+    border:1.5px solid rgba(255,255,255,.85);
+    font-size:12px;font-weight:800;color:#8d3355;line-height:1;
+    box-shadow:0 2px 6px rgba(90,30,55,.35)}
+
+  /* ---------- 战场 ---------- */
+  .board{position:absolute;left:50%;transform:translateX(-50%);
+    display:flex;align-items:center;gap:10px;z-index:5;
+    padding:6px 10px;border-radius:16px;
+    background:none;border:1px solid transparent;
+    transition:background .15s,border-color .15s}
+  .board.op{top:126px}
+  .board.me{bottom:222px}
+  .slot{--w:110px;position:relative;width:calc(var(--w) + 8px);
+    height:calc(var(--w) * 4 / 3 + 8px);border-radius:12px;
+    display:flex;align-items:center;justify-content:center}
+  .slot::before{content:'';position:absolute;inset:2px;border-radius:10px;
+    border:1px dashed rgba(190,150,160,.16);background:rgba(255,255,255,.10)}
+  .slot.filled::before{display:none}
+  .slot .card{--w:110px;cursor:pointer}
+  .slot .card .cost{color:rgba(150,110,130,.42)}
+  .slot .card.ready{filter:drop-shadow(0 0 10px rgba(90,240,180,.85)) drop-shadow(0 6px 12px rgba(0,0,0,.5))}
+  .slot .card.sick{filter:grayscale(.3) brightness(.9)}
+  .slot .card.sel{transform:translateY(-8px);
+    filter:drop-shadow(0 0 14px rgba(255,215,235,1)) drop-shadow(0 8px 14px rgba(0,0,0,.55))}
+  .slot .card.tgt{filter:drop-shadow(0 0 12px rgba(255,110,140,1)) drop-shadow(0 6px 12px rgba(0,0,0,.5))}
+  .slot .card .hp2.low{color:#b3243f}
+  .card.shielded::after{content:'';position:absolute;inset:-3px;border-radius:12px;
+    border:2px solid rgba(140,225,255,.9);box-shadow:0 0 14px rgba(140,225,255,.55);pointer-events:none}
+  .card.frozen{filter:drop-shadow(0 0 10px rgba(110,190,255,.95)) saturate(.55) brightness(1.1)}
+  .card.stealthy{opacity:.6;filter:drop-shadow(0 0 10px rgba(180,160,255,.85))}
+  .card.poisoned{filter:drop-shadow(0 0 10px rgba(150,230,110,.9))}
+  .card.taunty{filter:drop-shadow(0 0 9px rgba(255,170,190,.85))}
+
+  /* ---------- 控制区 ---------- */
+  .hint{position:absolute;left:50%;bottom:392px;transform:translateX(-50%);z-index:8;
+    font-size:12px;color:rgba(255,228,238,.86);letter-spacing:.05em;
+    background:rgba(38,18,28,.5);border:1px solid rgba(255,190,215,.24);
+    padding:5px 16px;border-radius:14px;white-space:nowrap;backdrop-filter:blur(3px);
+    transition:opacity .2s}
+  /* 结束回合：塞进右侧那根长条框里。
+     bg2 框内腔 x1467..1634 / y388..439 → 舞台中心 (1187.0, 316.6)，内腔 128.6×39.8 */
+  #endBtn{position:absolute;left:1127px;top:297px;width:120px;height:39px;z-index:8;
+    display:flex;align-items:center;justify-content:center;
+    background:none;border:0;cursor:pointer;font-family:inherit;
+    font-size:14px;font-weight:800;letter-spacing:.06em;color:#7c4a30;
+    text-shadow:0 1px 0 rgba(255,255,255,.75);padding:0;line-height:1;
+    transition:transform .12s,color .12s,filter .12s}
+  #endBtn:hover:not(:disabled){transform:scale(1.05);color:#9a3b1e}
+  #endBtn:active:not(:disabled){transform:scale(.97)}
+  #endBtn:disabled{color:#a98a79;filter:grayscale(.5);cursor:default}
+  #endBtn.ready{animation:endpulse 1.6s ease-in-out infinite}
+  @keyframes endpulse{0%,100%{filter:drop-shadow(0 0 0 rgba(255,190,120,0))}
+    50%{filter:drop-shadow(0 0 9px rgba(255,190,120,.85))}}
+  .btn{padding:10px 22px;border-radius:9px;font-size:13px;cursor:pointer;font-family:inherit;
+    background:linear-gradient(180deg,rgba(255,190,215,.24),rgba(255,150,190,.1));
+    border:1px solid rgba(255,180,210,.58);color:#ffd9e8;letter-spacing:.08em}
+  .btn:hover:not(:disabled){background:linear-gradient(180deg,rgba(255,190,215,.38),rgba(255,150,190,.2))}
+  .btn:disabled{opacity:.35;cursor:not-allowed}
+
+  .toast{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);
+    padding:9px 20px;border-radius:7px;background:rgba(20,10,16,.9);
+    border:1px solid rgba(255,170,200,.42);font-size:13px;color:#ffdbe6;
+    opacity:0;transition:.25s;pointer-events:none;z-index:10}
+  .turnban{position:absolute;left:50%;top:248px;width:352px;transform:translate(-50%,0);
+    opacity:0;pointer-events:none;z-index:13;
+    filter:drop-shadow(0 10px 18px rgba(110,30,55,.4))}
+  .turnban img{width:100%;display:block}
+
+  /* ---------- 拖动攻击：炉石式瞄准箭头 ---------- */
+  #aimSvg{position:absolute;left:0;top:0;width:1280px;height:720px;
+    pointer-events:none;z-index:55;display:none;overflow:visible}
+  #aimSvg.on{display:block}
+  /* 底线：给点状箭头一条连续的「轨道」，远看是一条完整弧线 */
+  #aimBase{fill:none;stroke:rgba(255,150,190,.42);stroke-width:9;stroke-linecap:round;
+    filter:drop-shadow(0 2px 3px rgba(90,20,45,.35))}
+  #aimSvg.hot #aimBase{stroke:rgba(255,60,100,.4);stroke-width:11}
+  #aimLine{fill:none;stroke:#ffd0e2;stroke-width:9;stroke-linecap:round;
+    stroke-dasharray:1 15;animation:aimflow .5s linear infinite}
+  #aimSvg.hot #aimLine{stroke:#fff0f4;stroke-width:10}
+  @keyframes aimflow{to{stroke-dashoffset:-16}}
+  /* 瞄准时把提示条挪到不挡箭头的角落 */
+  body.aiming-on .hint{bottom:auto;top:120px;left:auto;right:22px;transform:none;
+    background:rgba(48,16,30,.72);border-color:rgba(255,140,175,.5)}
+  /* 拖起攻击时源随从抬起 */
+  .slot .card.aiming{transform:translateY(-7px) scale(1.07);z-index:20;
+    filter:drop-shadow(0 0 13px rgba(120,245,190,.95)) drop-shadow(0 12px 20px rgba(0,0,0,.5))}
+  /* 准星：套在合法目标外面，脉动 */
+  .aimring{position:absolute;z-index:56;pointer-events:none;border-radius:14px;
+    border:3.5px solid #ff3d6e;box-shadow:0 0 16px rgba(255,60,110,.85),0 0 34px rgba(255,60,110,.4) inset;
+    animation:aimpulse .5s ease-in-out infinite alternate}
+  .aimring.hero{border-radius:50%}
+  @keyframes aimpulse{from{transform:scale(1);opacity:1}to{transform:scale(1.06);opacity:.55}}
+  /* 可以拖动攻击的随从：抓手光标 */
+  .slot .card.ready{cursor:grab;touch-action:none}
+  .slot .card.aiming{cursor:grabbing}
+
+  /* ---------- 拖动出牌 ---------- */
+  .hand .card{cursor:grab;touch-action:none}
+  .hand .card.dragging{cursor:grabbing}
+  /* 拖动中的牌：脱离手牌流，绝对定位跟手 */
+  .card.drag{position:absolute;z-index:60;pointer-events:none;margin:0;
+    filter:drop-shadow(0 16px 26px rgba(60,20,40,.55))}
+  /* 手牌里留的空位，松手后收拢 */
+  .hand .ph{width:126px;height:168px;flex:0 0 auto}
+  /* 场上随从让位 */
+  .slot .card{transition:transform .18s ease-out}
+  .board.instant .slot .card{transition:none}
+  .board.hover{background:linear-gradient(180deg,rgba(150,240,190,.18),rgba(150,240,190,.05));
+    border-color:rgba(150,240,190,.5);box-shadow:0 0 26px rgba(150,240,190,.22) inset}
+  .board.full{background:linear-gradient(180deg,rgba(255,110,140,.18),rgba(255,110,140,.05));
+    border-color:rgba(255,120,150,.55);box-shadow:0 0 26px rgba(255,110,140,.22) inset}
+  /* 让位时露出的落点提示 */
+  .dropline{position:absolute;top:6px;width:4px;height:calc(100% - 12px);z-index:6;
+    border-radius:4px;pointer-events:none;transform:translateX(-50%);
+    background:linear-gradient(180deg,rgba(180,255,215,.95),rgba(90,220,160,.7));
+    box-shadow:0 0 14px rgba(150,245,195,.9)}
+  .flycard{position:absolute;z-index:30;pointer-events:none;transform-origin:50% 50%}
+
+  .over{position:absolute;inset:0;background:rgba(10,6,12,.9);display:none;
+    align-items:center;justify-content:center;flex-direction:column;gap:14px;z-index:20}
+  .over.show{display:flex}
+  .over h1{font-size:40px;letter-spacing:.2em;font-weight:600}
+  .over .sub{font-size:13px;color:rgba(255,220,235,.66);letter-spacing:.1em}
+  .over .rew{font-size:14px;color:#ffd97a;letter-spacing:.08em}
+
+  /* ---------- 菜单 ---------- */
+  .menu{position:absolute;inset:0;z-index:40;display:none;align-items:center;justify-content:center;
+    background:rgba(8,4,10,.86);backdrop-filter:blur(3px)}
+  .menu.show{display:flex}
+  .mpanel{width:640px;padding:26px 30px 22px;border-radius:18px;
+    background:linear-gradient(180deg,rgba(52,24,36,.96),rgba(26,12,20,.96));
+    border:1px solid rgba(255,190,215,.34);box-shadow:0 24px 70px rgba(0,0,0,.7)}
+  .mpanel h1{font-size:26px;letter-spacing:.24em;color:#ffe6ef;text-align:center;
+    text-shadow:0 0 22px rgba(255,140,180,.6)}
+  .mpanel .sub{text-align:center;font-size:12px;letter-spacing:.14em;
+    color:rgba(255,220,235,.5);margin-top:6px}
+  /* ---------- 第38轮：开局面板（去掉 5 档难度行，改成"对手信息 + 规则"） ---------- */
+  .mpanel{width:600px}
+  .vs{display:grid;grid-template-columns:1fr 62px 1fr;align-items:center;gap:10px;margin:20px 0 14px}
+  .side{display:flex;flex-direction:column;align-items:center;gap:8px;
+    padding:14px 10px 12px;border-radius:14px;
+    background:rgba(255,190,215,.07);border:1px solid rgba(255,180,210,.22)}
+  .side .pic{width:82px;height:82px;border-radius:50%;overflow:hidden;
+    border:2px solid rgba(255,205,225,.6);box-shadow:0 0 18px rgba(255,150,190,.28)}
+  .side .pic img{width:100%;height:100%;display:block}
+  .side .who{font-size:15px;font-weight:700;color:#ffe6ef;letter-spacing:.06em}
+  .side .lv{font-size:11px;letter-spacing:.1em;color:rgba(255,215,232,.6)}
+  .side .rew{font-size:11.5px;color:#ffd97a;letter-spacing:.04em}
+  .vsmark{text-align:center;font-size:22px;font-weight:800;font-style:italic;
+    color:rgba(255,180,210,.75);text-shadow:0 0 16px rgba(255,120,170,.6)}
+  .ddesc{font-size:12px;color:rgba(255,225,238,.72);text-align:center;
+    min-height:18px;letter-spacing:.04em;margin-bottom:14px}
+  /* 先手抽签结果条 */
+  .firstrow{display:flex;align-items:center;justify-content:center;gap:9px;
+    padding:9px 12px;margin-bottom:14px;border-radius:11px;font-size:12.5px;
+    background:rgba(255,214,150,.10);border:1px solid rgba(255,205,140,.34);
+    color:#ffe9c4;letter-spacing:.04em}
+  .firstrow b{color:#ffd97a}
+  .firstrow .ic{font-size:15px}
+  .macts{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr 1fr;gap:8px}
+  .macts .btn{padding:11px 4px;font-size:12.5px;text-align:center;letter-spacing:.04em}
+  .macts .btn.p{background:linear-gradient(180deg,#ffe0ec,#ffb4cf);color:#4a1024;
+    border-color:#ffd0e2;font-weight:700;font-size:14px}
+  .mnote{margin-top:14px;font-size:11px;color:rgba(255,215,232,.42);text-align:center;
+    letter-spacing:.06em;line-height:1.7}
+
+  /* ---------- 第39轮：武器槽 / 场地槽 ----------
+     武器挂在英雄头像旁（我方左下、对手左上），场地摆在各自战场左端外侧。
+     两者都不占随从位。 */
+  .wslot{position:absolute;width:48px;height:64px;z-index:6;
+    border-radius:10px;display:flex;align-items:center;justify-content:center;
+    border:1.5px dashed rgba(190,150,160,.3);background:rgba(255,255,255,.10);
+    transition:box-shadow .16s,border-color .16s,background .16s}
+  .wslot.me{left:137px;top:344px}
+  .wslot.op{left:137px;top:158px}
+  .wslot .lab{position:absolute;left:0;right:0;top:-13px;text-align:center;
+    font-size:9.5px;font-weight:700;letter-spacing:.1em;color:rgba(130,72,96,.92);
+    text-shadow:0 1px 0 rgba(255,246,250,.9)}
+  .wslot.filled{border-style:solid;border-color:rgba(255,205,140,.75);
+    background:rgba(255,236,200,.35);box-shadow:0 0 12px rgba(255,196,120,.4)}
+  .wslot .wcard{position:relative;width:42px;height:56px;border-radius:8px;overflow:hidden;
+    cursor:pointer;filter:drop-shadow(0 3px 5px rgba(90,40,60,.35))}
+  .wslot .wcard img{width:100%;height:100%;object-fit:cover;display:block}
+  .wslot .wcard .wa,.wslot .wcard .wd{position:absolute;bottom:1px;
+    width:17px;height:15px;border-radius:5px;display:flex;align-items:center;justify-content:center;
+    font-size:10.5px;font-weight:800;line-height:1;color:#5a2438;
+    background:rgba(255,240,225,.94);border:1px solid rgba(190,130,150,.6)}
+  .wslot .wcard .wa{left:1px}
+  .wslot .wcard .wd{right:1px;color:#2a4a72;background:rgba(226,240,255,.94);
+    border-color:rgba(120,150,190,.6)}
+  .wslot.ready .wcard{box-shadow:0 0 11px rgba(90,240,180,.9);cursor:grab}
+  .wslot.tgt{border-color:rgba(255,110,140,.9);box-shadow:0 0 14px rgba(255,90,120,.6)}
+  /* 英雄本体获得攻击力时头像描边 */
+  .avatar.armed{box-shadow:0 0 0 3px rgba(255,206,120,.9),0 0 18px rgba(255,190,110,.7)}
+
+  .fslot{position:absolute;width:48px;height:64px;z-index:5;
+    border-radius:10px;display:flex;align-items:center;justify-content:center;
+    border:1.5px dashed rgba(160,190,170,.32);background:rgba(230,255,240,.12);
+    transition:box-shadow .16s,border-color .16s}
+  .fslot.me{left:137px;top:430px}
+  .fslot.op{left:137px;top:244px}
+  .fslot .lab{position:absolute;left:0;right:0;top:-13px;text-align:center;
+    font-size:9.5px;font-weight:700;letter-spacing:.1em;color:rgba(46,96,72,.92);
+    text-shadow:0 1px 0 rgba(244,255,248,.9)}
+  .fslot.filled{border-style:solid;border-color:rgba(150,230,190,.8);
+    background:rgba(220,255,235,.3);box-shadow:0 0 14px rgba(140,235,190,.45)}
+  .fslot .fcard{position:relative;width:42px;height:56px;border-radius:8px;overflow:hidden;
+    cursor:pointer;filter:drop-shadow(0 3px 5px rgba(40,80,60,.32))}
+  .fslot .fcard img{width:100%;height:100%;object-fit:cover;display:block}
+  .fslot .fcard .fn{position:absolute;left:0;right:0;bottom:0;padding:1px;
+    font-size:8px;text-align:center;line-height:1.1;color:#2c4a3a;
+    background:linear-gradient(180deg,rgba(240,255,246,.2),rgba(235,255,244,.95))}
+  /* 场地生效时的柔光呼吸 */
+  .fslot.filled{animation:fieldglow 3.2s ease-in-out infinite}
+  @keyframes fieldglow{
+    0%,100%{box-shadow:0 0 12px rgba(140,235,190,.35)}
+    50%{box-shadow:0 0 22px rgba(150,245,200,.7)}}
+
+  /* ---------- 第39轮：悬停详情浮窗 ---------- */
+  #tip{position:absolute;z-index:70;max-width:308px;min-width:190px;
+    padding:11px 13px 12px;border-radius:12px;pointer-events:none;
+    background:linear-gradient(180deg,rgba(46,22,34,.97),rgba(24,11,18,.97));
+    border:1px solid rgba(255,190,215,.42);
+    box-shadow:0 14px 36px rgba(0,0,0,.66);
+    opacity:0;transform:translateY(5px);transition:opacity .14s,transform .14s;
+    display:none}
+  #tip.on{display:block;opacity:1;transform:translateY(0)}
+  #tip .th{display:flex;align-items:baseline;gap:7px;margin-bottom:7px;
+    padding-bottom:6px;border-bottom:1px solid rgba(255,190,215,.2)}
+  #tip .tn{font-size:14.5px;font-weight:700;color:#ffe6ef;letter-spacing:.04em}
+  #tip .tc{font-size:11px;color:rgba(255,215,232,.62);letter-spacing:.04em}
+  #tip .tr{font-size:10.5px;padding:1px 6px;border-radius:8px;color:#2a1220;font-weight:700}
+  #tip .row{display:flex;gap:7px;margin-top:6px;align-items:flex-start}
+  #tip .tag{flex:0 0 auto;font-size:10.5px;font-weight:700;line-height:1.5;
+    padding:1px 6px;border-radius:7px;white-space:nowrap;
+    background:rgba(255,190,215,.2);border:1px solid rgba(255,180,210,.34);color:#ffd0e2}
+  #tip .tag.k{background:rgba(160,220,255,.18);border-color:rgba(150,210,255,.36);color:#bfe6ff}
+  #tip .tag.s{background:rgba(255,214,150,.18);border-color:rgba(255,205,140,.36);color:#ffe0ad}
+  #tip .tx{font-size:11.5px;line-height:1.55;color:rgba(255,232,242,.9);letter-spacing:.02em}
+  #tip .hintline{margin-top:8px;padding-top:6px;font-size:10.5px;
+    border-top:1px solid rgba(255,190,215,.16);color:rgba(255,215,232,.5);letter-spacing:.04em}
+  /* 需要指定目标的法术：手牌里给个提示描边 */
+  .hand .card.targeted{filter:drop-shadow(0 0 11px rgba(180,220,255,.9)) drop-shadow(0 6px 12px rgba(0,0,0,.5))}
+  /* 拖动法术时的合法目标高亮 */
+  .slot .card.spelltgt{filter:drop-shadow(0 0 13px rgba(150,215,255,1)) drop-shadow(0 6px 12px rgba(0,0,0,.5))}
+  .avatar.spelltgt{filter:drop-shadow(0 0 14px rgba(150,215,255,1))}
+
+  /* 第108轮（A1917 块A）：F8 音效试听面板 —— 调试用，正式版连同 neko_sfx.js
+     末尾那段面板代码一起删掉即可，不影响战斗音效。 */
+  #nsfx-panel{position:fixed;right:8px;top:8px;z-index:100000;width:270px;max-height:92vh;overflow:auto;padding:8px 10px;display:none;
+   background:rgba(14,18,32,.94);color:#dfe8ff;font:12px/1.5 "Microsoft YaHei",monospace;border:2px solid #6c8cff;border-radius:6px}
+  #nsfx-panel.on{display:block}
+  #nsfx-panel h4{margin:8px 0 4px;font-size:12px;color:#ffd98a}
+  #nsfx-panel .row{display:flex;gap:6px;align-items:center;margin:3px 0}
+  #nsfx-panel .row b{width:54px;font-weight:400}
+  #nsfx-panel .row input{flex:1;min-width:0}
+  #nsfx-panel .row i{width:34px;text-align:right;font-style:normal;color:#9fb4ff}
+  #nsfx-panel .btns{display:flex;flex-wrap:wrap;gap:4px}
+  #nsfx-panel button{font:inherit;color:#fff;background:#2a3566;border:1px solid #5a70c8;border-radius:3px;padding:2px 7px;cursor:pointer}
+  #nsfx-panel button:hover{background:#3b4a8a}
+</style>
+</head>
+
+<body>
+<div id="stage">
+  <div id="app">
+    <div class="topbar">
+      <div class="coin"><i></i><span id="coins">0</span></div>
+      <div class="coin" style="padding:6px 12px"><span id="diffChip">Lv.2 街头</span></div>
+      <button class="mini" id="shopBtn">商店 / 卡册</button>
+      <button class="mini" id="menuBtn">菜单</button>
+    </div>
+
+    <!-- 角色头像：上=对手（NPC 剪影），下=我方悠怡（按战况换表情）。攻击英雄点头像 -->
+    <div class="avatar op clickable" id="avOpp"><img id="avOppImg" src="../assets/cards/avatar/npc1.webp" alt=""></div>
+    <div class="avatar me" id="avMe"><img id="avMeImg" src="../assets/cards/avatar/yui_smile.webp" alt=""></div>
+
+    <!-- 血条 / 蓝条：左上=对手血，右上=对手蓝，左下=我血，右下=我蓝 -->
+    <div class="bar op-hp" id="barOppHp">
+      <div class="liqwrap"><div class="liq"></div></div>
+      <div class="lab">♥ 对手</div>
+      <div class="num"><b>30</b><i>/30</i></div>
+      <img class="bf" src="../assets/cards/bar_frame.webp" alt="">
+    </div>
+    <div class="bar op-mp mp" id="barOppMp">
+      <div class="liqwrap"><div class="liq"></div></div>
+      <div class="lab">✦ 法力</div>
+      <div class="num"><b>0</b><i>/0</i></div>
+      <img class="bf" src="../assets/cards/bar_frame.webp" alt="">
+    </div>
+    <div class="bar me-hp" id="barMyHp">
+      <div class="liqwrap"><div class="liq"></div></div>
+      <div class="lab">♥ 你</div>
+      <div class="num"><b>30</b><i>/30</i></div>
+      <img class="bf" src="../assets/cards/bar_frame.webp" alt="">
+    </div>
+    <div class="bar me-mp mp" id="barMyMp">
+      <div class="liqwrap"><div class="liq"></div></div>
+      <div class="lab">✦ 法力</div>
+      <div class="num"><b>0</b><i>/0</i></div>
+      <img class="bf" src="../assets/cards/bar_frame.webp" alt="">
+    </div>
+
+    <!-- 第39轮：武器槽（英雄旁）+ 场地槽（战场左端），各一方一个 -->
+    <div class="wslot op" id="wOp"><span class="lab">武器</span></div>
+    <div class="wslot me" id="wMe"><span class="lab">武器</span></div>
+    <div class="fslot op" id="fOp"><span class="lab">场地</span></div>
+    <div class="fslot me" id="fMe"><span class="lab">场地</span></div>
+
+    <div class="op-hand" id="aiHand"><div class="oh-count" id="aiHandN">0</div></div>
+    <div class="board op" id="aiBoard"></div>
+    <div class="board me" id="myBoard"></div>
+    <div class="hint" id="hint">拖手牌到场上出牌</div>
+    <button id="endBtn">结束回合</button>
+    <div class="hand" id="myHand"></div>
+    <div class="menu" id="menu">
+      <div class="mpanel">
+        <h1>街角斗牌</h1>
+        <div class="sub" id="msub">准备好就开局</div>
+        <div class="vs">
+          <div class="side">
+            <div class="pic"><img id="mPicMe" src="../assets/cards/avatar/yui_smile.webp" alt=""></div>
+            <div class="who">林悠怡</div>
+            <div class="lv" id="mDeckInfo">卡组 20 张</div>
+            <div class="rew">你的收藏</div>
+          </div>
+          <div class="vsmark">VS</div>
+          <div class="side">
+            <div class="pic"><img id="mPicOpp" src="../assets/cards/avatar/npc2.webp" alt=""></div>
+            <div class="who" id="mOppName">路人</div>
+            <div class="lv" id="mOppLv">Lv.2 街头</div>
+            <div class="rew" id="mOppRew">胜利 +50 金币</div>
+          </div>
+        </div>
+        <div class="ddesc" id="ddesc"></div>
+        <div class="firstrow" id="firstRow"><span class="ic">🎲</span><span id="firstTxt">先手随机决定</span></div>
+        <div class="macts">
+          <button class="btn p" id="startBtn">开始对局</button>
+          <button class="btn" id="contBtn">继续</button>
+          <button class="btn" id="deckBtn">卡组编辑</button>
+          <button class="btn" id="menuShopBtn">商店</button>
+          <button class="btn" id="menuHomeBtn">回主城</button>
+        </div>
+        <div class="mnote">先手随机抽签 · 后手补偿：多抽 1 张，并获得一张 0 费「幸运币」（用掉 +1 法力）<br>
+          想换对手，回主城找别人邀一局。</div>
+      </div>
+    </div>
+
+    <!-- 拖动攻击的瞄准箭头（舞台坐标系 1280×720） -->
+    <svg id="aimSvg" viewBox="0 0 1280 720" preserveAspectRatio="none">
+      <defs>
+        <marker id="aimHead" viewBox="0 0 10 10" refX="6" refY="5"
+                markerUnits="userSpaceOnUse" markerWidth="34" markerHeight="34" orient="auto">
+          <path d="M0,0 L10,5 L0,10 L2.6,5 z" fill="#ff2d55"/>
+        </marker>
+        <marker id="aimHeadCool" viewBox="0 0 10 10" refX="6" refY="5"
+                markerUnits="userSpaceOnUse" markerWidth="30" markerHeight="30" orient="auto">
+          <path d="M0,0 L10,5 L0,10 L2.6,5 z" fill="#ff9ec0"/>
+        </marker>
+      </defs>
+      <path id="aimBase"/>
+      <path id="aimLine" marker-end="url(#aimHeadCool)"/>
+    </svg>
+
+    <!-- 第39轮：悬停 1 秒的卡牌详情浮窗 -->
+    <div id="tip"></div>
+
+    <div class="toast" id="toast"></div>
+    <div class="turnban" id="turnban"><img id="turnImg" src="../assets/cards/turn_me.webp" alt=""></div>
+    <div class="over" id="over">
+      <h1 id="resTitle"></h1>
+      <div class="sub" id="resSub"></div>
+      <div class="rew" id="resRew"></div>
+      <div style="display:flex;gap:12px;margin-top:8px">
+        <button class="btn" id="againBtn">再来一局</button>
+        <button class="btn" id="shopBtn2">去商店</button>
+        <button class="btn" id="backBtn">回到主城</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/cards/carddata.js"></script>
+<!-- 第107轮的 BGM 管理器（成品 ogg），第108轮卡牌页也用上：菜单=town 曲，对局=wild 曲 -->
+<script src="../assets/neko_bgm.js"></script>
+<!-- 第108轮（A1917）：卡牌战斗音效 NekoSFX + F8 试听面板 -->
+<script src="../assets/neko_sfx.js"></script>
+<!-- 第122轮（A2023）：法术施放演出（亮牌 → 光球 → 命中 → 左侧出牌记录） -->
+<script src="../assets/neko_cast.js"></script>
+<!-- 第122轮（A2019）：卡牌稀有度美化（宝石徽章 / 外沿光晕 / 立绘内框 / 流光星星） -->
+<script src="../assets/neko_rarity.js"></script>
+<script>
+(function(){
+'use strict';
+
+const MAX_BOARD = 7, MAX_MANA = 8, HAND_MAX = 8, START_HAND = 4;   /* 第40轮：费用上限 6→8 */
+const SAVE = loadSave();
+let uid = 0;
+/* 第27轮：从主城 NPC 邀约进来时，对手等级锁定为该 NPC 的等级（不可主动调整） */
+const _q27 = new URLSearchParams(location.search);
+const OPP_LOCK = Math.max(1, Math.min(6, parseInt(_q27.get('opp') || '0', 10) || 0));
+const OPP_NAME = _q27.get('oppName') || '';
+/* 第73轮：邀约 NPC 的花名册编号（001~012），有则对手用真人头像 */
+const OPP_CAST = _q27.get('oppCast') || '';
+/* 第74轮：001~012 本人的名字卡——对手卡组保底带 1 张自己的牌 */
+/* 第81轮：补 013 拉斯蒂 */
+const CAST_SIGN = { '001':'ruri', '002':'minai', '003':'touyu', '004':'yousei',
+  '005':'nijine', '006':'sakura', '007':'yui2', '008':'whale', '009':'fuzhu',
+  '010':'rin', '011':'sophia', '012':'yiyi', '013':'lasty' };
+const OPP_SIGN = CAST_SIGN[OPP_CAST] || '';
+const LV_COIN = [30, 50, 70, 90, 120, 180];   // 等级1-6 胜利金币（第183轮新增 Lv.6 传说 +180）
+
+const G = {
+  turn:1, phase:'my', over:false, sel:null, pending:null, bcPending:null, playedThisTurn:0,
+  paused:true, diff: SAVE.diff || 2, started:false,
+  first:'my',                    // 第38轮：随机先手；后手方多抽 1 张 + 幸运币
+  my:{ hp:30, mana:0, maxMana:0, deck:[], hand:[], board:[], weapon:null, field:null, heroAtk:0, heroAttacksLeft:0, permSp:0 },
+  ai:{ hp:30, mana:0, maxMana:0, deck:[], hand:[], board:[], weapon:null, field:null, heroAtk:0, heroAttacksLeft:0, permSp:0 }
+};
+/* 第38轮：?first=my|ai 供测试固定先手；正常玩是随机 */
+const FIRST_FIX = /^(my|ai)$/.test(_q27.get('first') || '') ? _q27.get('first') : null;
+
+const $ = s => document.querySelector(s);
+const rnd = n => Math.floor(Math.random()*n);
+const shuffle = a => { for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
+const has = (u,k) => !!(u && u.kw && u.kw.indexOf(k) >= 0);
+const other = s => s === 'my' ? 'ai' : 'my';
+/* 第39轮：牌型统一走 cardKind（老数据只有 spell 字段） */
+const kindOf = c => cardKind(c);
+const isUnitCard = c => kindOf(c) === 'unit';
+
+/* 手牌必须有唯一 id（以前靠 undefined===undefined 找牌，会误删第一张） */
+let handSeq = 0;
+function pushHand(p, card){
+  if(!card || p.hand.length >= HAND_MAX) return false;
+  if(!card.uid) card = Object.assign({}, card, { uid:'h' + (handSeq++) });
+  p.hand.push(card);
+  return true;
+}
+
+/* ================= 舞台 ================= */
+let K = 1;
+function fitStage(){
+  K = Math.min(innerWidth/1280, innerHeight/720);
+  $('#app').style.transform = 'scale(' + K + ')';
+}
+addEventListener('resize', fitStage);
+
+/* ================= 动画层 =================
+ * 规则照旧瞬间算完，但只往队列里塞事件；表现层按顺序播，播完才重画 DOM、解锁输入。
+ */
+const ANIM = { q:[], playing:false, waiters:[], spd:1, instant:false };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const D = ms => Math.max(16, Math.round(ms * ANIM.spd));
+const APPEL = () => document.getElementById('app');
+
+/* ================= 第108轮（A1917）：战斗音效接线 =================
+ * 音效模块在 assets/neko_sfx.js（WebAudio 现场合成，22 个音）。
+ * 挂点原则：**跟着动画队列走**，不跟规则结算走 ——
+ * 规则是一瞬间算完的（一次 attack 里可能连扣好几个人的血），
+ * 但表现层是一个事件一个事件播的。音挂在 ACT 各事件里才和画面同步。
+ * ANIM.instant（批量模拟/取证）时整条队列被跳过 → 一声不响，不污染测试。
+ * 音量/静音走本体 neko_settings_v1.sfx，F8 有试听面板。 */
+const SFX = (typeof NekoSFX !== 'undefined') ? NekoSFX : null;
+/* sfx(名, 选项)：模块没加载/静音/未解锁都安静返回，绝不抛错影响牌局 */
+function sfx(n, o){
+  if(!SFX) return false;
+  let ok = false;
+  try{ ok = SFX.play(n, o); }catch(e){ ok = false; }
+  if(ok){ SFX_LOG[n] = (SFX_LOG[n] || 0) + 1; SFX_LAST.push(n); if(SFX_LAST.length > 80) SFX_LAST.shift(); }
+  return ok;
+}
+/* 伤害 → 力度：卡牌 5 点算重击（英雄 30 血、随从普遍 1~8 血） */
+function sfxStr(n){ return SFX ? SFX.strengthOf(n, 5) : 1; }
+/* 连抽错开：300ms 内连续抽第 n 张，延迟 n×0.09s（补丁块 E 的做法） */
+let _dn108 = 0, _dt108 = 0;
+function sfxDraw(){
+  const n = performance.now();
+  if(n - _dt108 > 300) _dn108 = 0;
+  _dt108 = n;
+  sfx('draw', { delay:(_dn108++) * 0.09 });
+}
+/* 拒绝提示统一走这里：toast 文案 + deny 音（「法力不够/不能指定/场上已满」等）。
+ * 只有玩家操作被拒才响；AI 自己的判定不出声。 */
+function deny(msg){ sfx('deny'); toast(msg); }
+/* BGM：复用第107轮的 NekoBgm（成品 ogg）。菜单/结算=小镇曲，对局中=野外曲。 */
+function bgm(n){ if(typeof NekoBgm !== 'undefined'){ try{ NekoBgm.setTrack(n); }catch(e){} } }
+/* 取证用：音效触发计数（名字 → 次数）+ 最近触发序列。
+ * 只在 sfx() 这一层记（真的发声了才记），F8 面板试听不计入。 */
+const SFX_LOG = {}, SFX_LAST = [];
+
+function stagePt(el){
+  const r = el.getBoundingClientRect(), a = APPEL().getBoundingClientRect();
+  const k = a.width / 1280 || 1;
+  return { x:(r.left + r.width/2 - a.left)/k, y:(r.top + r.height/2 - a.top)/k };
+}
+function uidEl(uid){ return document.querySelector('[data-uid="' + uid + '"]'); }
+function handEl(cuid){ return document.querySelector('[data-cuid="' + cuid + '"]'); }
+
+let EV = [];
+let FLY = null;                 // 拖动出牌时手上那张飞行体，交给 ACT.play 消费
+let FLY_SPELL = null;           // 第39轮：拖动法术时那张飞行体，交给 ACT.spell 消费
+function ev(e){ if(e) EV.push(e); }
+function commit(){
+  if(!EV.length) return;
+  const b = EV; EV = [];
+  ANIM.q.push.apply(ANIM.q, b);
+  if(!ANIM.playing) runQueue();
+}
+function whenIdle(fn){
+  if(ANIM.playing || EV.length){ ANIM.waiters.push(fn); return; }
+  fn();
+}
+
+async function runQueue(){
+  ANIM.playing = true;
+  document.body.classList.add('anim');
+  if(ANIM.instant){                       // 批量模拟用：跳过动画，状态本来就是算好的
+    ANIM.q.length = 0;
+    ANIM.playing = false;
+    ANIM.spd = 1;
+    document.body.classList.remove('anim');
+    renderNow(); updateHint();
+    const w = ANIM.waiters.splice(0);
+    for(const f of w){ try { f(); } catch(e){} }
+    return;
+  }
+  let guard = 0;
+  while(ANIM.q.length && guard++ < 500){
+    const e = ANIM.q.shift();
+    const h = ACT[e.t];
+    if(h){ try { await h(e); } catch(err){ console.warn('[anim]', e.t, err); } }
+  }
+  ANIM.q.length = 0;
+  ANIM.playing = false;
+  ANIM.spd = 1;
+  document.body.classList.remove('anim');
+  renderNow(); updateHint();
+  const ws = ANIM.waiters.splice(0);
+  for(const f of ws){ try { f(); } catch(e){} }
+}
+
+function shake(px){
+  const app = APPEL();
+  app.animate([
+    { transform:'translate(0,0) scale(' + K + ')' },
+    { transform:'translate(' + (-px) + 'px,' + (px * .7) + 'px) scale(' + K + ')' },
+    { transform:'translate(' + (px * .8) + 'px,' + (-px * .5) + 'px) scale(' + K + ')' },
+    { transform:'translate(' + (-px * .4) + 'px,0) scale(' + K + ')' },
+    { transform:'translate(0,0) scale(' + K + ')' }
+  ], { duration:D(190), easing:'ease-out' });
+}
+
+function sparks(x, y, n, ch){
+  const app = APPEL();
+  for(let i=0;i<n;i++){
+    const s = document.createElement('div');
+    s.className = 'spark';
+    s.textContent = ch || (i % 3 ? '\u2726' : '\uD83D\uDC3E');
+    s.style.left = x + 'px'; s.style.top = y + 'px';
+    app.appendChild(s);
+    const ang = Math.random() * Math.PI * 2, dist = 30 + Math.random() * 56;
+    s.animate([
+      { transform:'translate(-50%,-50%) scale(1)', opacity:1 },
+      { transform:'translate(calc(-50% + ' + (Math.cos(ang) * dist) + 'px), calc(-50% + ' +
+          (Math.sin(ang) * dist) + 'px)) scale(.2)', opacity:0 }
+    ], { duration:D(420) + Math.random() * D(240), easing:'cubic-bezier(.2,.8,.4,1)' })
+      .finished.then(()=> s.remove()).catch(()=> s.remove());
+  }
+}
+
+function dust(x, y, n){
+  const app = APPEL();
+  for(let i=0;i<(n || 9);i++){
+    const d = document.createElement('div');
+    d.className = 'dust';
+    const sz = 3 + Math.random() * 6;
+    d.style.width = d.style.height = sz + 'px';
+    d.style.left = (x + Math.random() * 46 - 23) + 'px';
+    d.style.top = (y + Math.random() * 8 - 4) + 'px';
+    app.appendChild(d);
+    const dx = Math.random() * 48 - 24, dy = -(6 + Math.random() * 16);
+    d.animate([
+      { transform:'translate(-50%,-50%) scale(.5)', opacity:.9 },
+      { transform:'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px)) scale(1.5)', opacity:0 }
+    ], { duration:D(400) + Math.random() * D(200), easing:'ease-out' })
+      .finished.then(()=> d.remove()).catch(()=> d.remove());
+  }
+}
+
+function dmgNum(x, y, text, cls){
+  const app = APPEL();
+  const d = document.createElement('div');
+  d.className = 'dmgnum' + (cls ? ' ' + cls : '');
+  d.textContent = text;
+  d.style.left = x + 'px'; d.style.top = y + 'px';
+  app.appendChild(d);
+  d.animate([
+    { transform:'translate(-50%,-50%) scale(.4)', opacity:0 },
+    { transform:'translate(-50%,-135%) scale(1.35)', opacity:1, offset:.28 },
+    { transform:'translate(-50%,-215%) scale(1)', opacity:0 }
+  ], { duration:D(720), easing:'cubic-bezier(.2,.9,.3,1)' })
+    .finished.then(()=> d.remove()).catch(()=> d.remove());
+}
+
+function impact(el, ux, uy){
+  el.animate([
+    { transform:'none', filter:'brightness(3)' },
+    { transform:'translate(' + (ux*13) + 'px,' + (uy*13) + 'px)', filter:'brightness(1.7)' },
+    { transform:'translate(' + (-ux*4) + 'px,' + (-uy*4) + 'px)' },
+    { transform:'none', filter:'none' }
+  ], { duration:D(260), easing:'ease-out' });
+  shake(4.5);
+  const c = stagePt(el);
+  sparks(c.x, c.y, 9);
+}
+
+// 内腔在整框里的纵向范围（clip-path 的上下界），液体只在这段里涨落
+const LIQ_TOP = 19.07, LIQ_BOT = 85.19;
+function paintBar(bar, cur, max){
+  if(!bar) return;
+  const liq = bar.querySelector('.liq');
+  const ratio = max > 0 ? Math.max(0, Math.min(1, cur/max)) : 0;
+  if(liq) liq.style.height = (ratio * (LIQ_BOT - LIQ_TOP)) + '%';
+  const b = bar.querySelector('.num b'), i = bar.querySelector('.num i');
+  if(b) b.textContent = Math.max(0, Math.round(cur));
+  if(i) i.textContent = '/' + Math.round(max);
+}
+
+/* ---- 头像：我方按血量/战况换表情，对手优先花名册真人头像 ----
+ * 第73轮：悠怡换新表情表（正常/开心/无语/生气/伤心/疑惑/震惊/害羞 8 张）；
+ * 对手带 oppCast=0xx 时用 cast_0xx.webp（001~012 花名册），不再用黑影剪影。 */
+const AV_PT = { ai:{ x:639.2, y:61.6 }, my:{ x:639.2, y:531.3 } };
+function myFace(){
+  const r = G.my.hp / 30;
+  if(G.over) return G.my.hp > 0 ? 'laugh' : 'sad';       // 赢了开心 / 输了伤心
+  if(r <= .3) return 'surprise';        // 血量告急，震惊
+  if(r <= .55) return 'angry';          // 吃紧了，生气
+  if(G.ai.hp <= 9) return 'laugh';      // 快赢了
+  if(G.my.board.length >= 4) return 'smile';   // 场面铺开了，得意微笑
+  if(r >= .95 && G.turn <= 2) return 'shy';    // 开局满血，害羞
+  if(G.ai.board.length >= 4) return 'confused'; // 对面铺开了，疑惑
+  return 'smile';
+}
+/* 对手头像：花名册编号优先（001~012），无编号回退难度剪影 */
+function oppFaceSrc(){
+  const c = OPP_CAST;
+  /* 第81轮：花名册扩到 013（拉斯蒂） */
+  if(c && /^0(0[1-9]|1[0-3])$/.test(c)) return '../assets/cards/avatar/cast_' + c + '.webp';
+  return '../assets/cards/avatar/npc' + Math.max(1, Math.min(6, G.diff)) + '.webp';
+}
+let MY_FACE = '';
+function paintAvatars(){
+  const f = myFace();
+  if(f !== MY_FACE){
+    MY_FACE = f;
+    const img = $('#avMeImg');
+    if(img){
+      img.src = '../assets/cards/avatar/yui_' + f + '.webp';
+      const av = $('#avMe');
+      if(av && !ANIM.instant){
+        av.animate([{ transform:'scale(.86)' }, { transform:'scale(1.06)' }, { transform:'scale(1)' }],
+          { duration:D(300), easing:'cubic-bezier(.3,1.5,.6,1)' });
+      }
+    }
+  }
+  const oi = $('#avOppImg');
+  const npc = oppFaceSrc();
+  if(oi && oi.getAttribute('src') !== npc) oi.src = npc;
+  // 选中我方随从时，对手头像亮成可攻击目标
+  const ao = $('#avOpp');
+  if(ao) ao.classList.toggle('tgt', !!(G.sel && G.sel.type === 'unit') && !G.over);
+}
+
+/* ---- 对手手牌：整叠在头像右侧，完整牌背、每张压前一张一半，微微扇开 ---- */
+const OH_W = 58, OH_STEP = 29;      // 牌宽 58，步进 29 = 叠一半
+function paintOpHand(){
+  const host = $('#aiHand');
+  if(!host) return;
+  const n = G.ai.hand.length;
+  // 复用已有牌背，只补差额，避免每次 render 重建导致 transition 失效
+  let backs = host.querySelectorAll('.cardback');
+  for(let i=backs.length;i<n;i++){
+    const b = document.createElement('div');
+    b.className = 'cardback';
+    b.style.left = (i * OH_STEP) + 'px';
+    b.style.transform = 'rotate(0deg)';
+    b.style.zIndex = i + 1;
+    host.insertBefore(b, $('#aiHandN'));
+  }
+  backs = host.querySelectorAll('.cardback');
+  for(let i=backs.length-1;i>=n;i--) backs[i].remove();
+  backs = host.querySelectorAll('.cardback');
+  const mid = (n - 1) / 2;
+  for(let i=0;i<n;i++){
+    const b = backs[i];
+    b.style.left = (i * OH_STEP) + 'px';
+    b.style.zIndex = i + 1;
+    // 以整叠中线为轴扇开，最多 ±7°；同时轻微下沉形成弧
+    const t = n > 1 ? (i - mid) / mid : 0;
+    b.style.transform = 'rotate(' + (t * 7).toFixed(2) + 'deg) translateY(' +
+      (Math.abs(t) * 4).toFixed(1) + 'px)';
+  }
+  const badge = $('#aiHandN');
+  if(badge){
+    badge.textContent = n;
+    badge.style.display = n ? 'flex' : 'none';
+    // 徽章跟着叠牌尾端走
+    badge.style.left = Math.max(0, (n - 1) * OH_STEP + OH_W - 12) + 'px';
+    badge.style.right = 'auto';
+    badge.style.top = '72px';
+    badge.style.bottom = 'auto';
+  }
+  host.style.width = Math.max(OH_W, (n - 1) * OH_STEP + OH_W + 14) + 'px';
+}
+
+/* ---- 每个事件的动画 ---- */
+const ACT = {
+  /* 出牌：从松手位置飞到落点上方 → 砸下 → 扬尘回弹。
+     拖动出牌时手上那张牌就是飞行体（FLY），飞到位再换成场上随从。 */
+  async play(e){
+    const fly = FLY; FLY = null;
+    renderNow();
+    const el = uidEl(e.uid);
+    if(!el) return;
+    const to = stagePt(el);
+    const from = e.from || { x:to.x, y:to.y + 130 };
+    /* 第108轮：出牌落桌音压在「砸下」那一刻（飞行 180ms / 抛物 200ms 后） */
+    sfx('play', { delay: (fly ? 0.18 : 0.2) * ANIM.spd });
+
+    if(fly && fly.el && fly.el.parentNode){
+      // 场上的随从先藏起来，等飞行体到位再显形
+      el.style.visibility = 'hidden';
+      const dx = to.x - from.x, dy = to.y - from.y - 18;
+      await fly.el.animate([
+        { transform:'rotate(' + (fly.tilt || 0) + 'deg) scale(1.1)' },
+        { transform:'translate(' + dx + 'px,' + dy + 'px) rotate(0deg) scale(1.2)' }
+      ], { duration:D(180), easing:'ease-out', fill:'forwards' }).finished.catch(()=>{});
+      fly.el.remove();
+      el.style.visibility = '';
+      await el.animate([
+        { transform:'translateY(-18px) scale(1.2)' },
+        { transform:'scale(.94,.9)' }
+      ], { duration:D(110), easing:'cubic-bezier(.6,0,1,1)' }).finished.catch(()=>{});
+      dust(to.x, to.y + 52, 11);
+      sparks(to.x, to.y + 40, 5, '\uD83D\uDC3E');
+      shake(3);
+      await el.animate([
+        { transform:'scale(.94,.9)' },
+        { transform:'scale(1)' }
+      ], { duration:D(180), easing:'cubic-bezier(.3,1.6,.6,1)' }).finished.catch(()=>{});
+      el.getAnimations().forEach(a=>{ try{ a.cancel(); }catch(_){} });
+      return;
+    }
+
+    const dx = from.x - to.x, dy = from.y - to.y;
+    el.animate([
+      { transform:'translate(' + dx + 'px,' + dy + 'px) scale(' + (e.scale || 1.06) + ')', opacity:1, offset:0 },
+      { transform:'translate(' + (dx*.2) + 'px,' + (dy*.2 - 34) + 'px) scale(1.13)', offset:.56 },
+      { transform:'translate(0,-6px) scale(1.05,1.03)', offset:.82 },
+      { transform:'translate(0,3px) scale(.93,.9)', offset:.9 },
+      { transform:'none', offset:1 }
+    ], { duration:D(400), easing:'cubic-bezier(.25,.9,.3,1)', fill:'both' })
+      .finished.catch(()=>{});
+    await sleep(D(200));
+    dust(to.x, to.y + 52);
+    shake(2.2);
+    await sleep(D(190));
+  },
+
+  /* 攻击：后撤蓄力 → 加速冲撞 → 顿帧 → 回弹 */
+  async attack(e){
+    const a = uidEl(e.uid);
+    if(!a) return;
+    // 打英雄就冲向中间那个猫耳圆框里的头像
+    let q;
+    if(e.target){
+      const t = uidEl(e.target);
+      if(!t) return;
+      q = stagePt(t);
+    } else {
+      q = AV_PT[e.side === 'ai' ? 'my' : 'ai'];
+    }
+    const p = stagePt(a);
+    const dx = q.x - p.x, dy = q.y - p.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const ux = dx / dist, uy = dy / dist;
+    const stop = e.target ? Math.min(70, dist * .6) : Math.min(150, dist * .62);
+    const back = 'translate(' + (-ux*22) + 'px,' + (-uy*22) + 'px) scale(1.08)';
+    const hit  = 'translate(' + (dx - ux*stop) + 'px,' + (dy - uy*stop) + 'px) scale(1.1)';
+    /* 第108轮：起手挥击风声压在「加速冲撞」段（后撤 150ms 之后），
+     * 真正的命中音由紧随其后的 damage / heroDmg 事件出，两者不重复。 */
+    sfx('draw', { delay:0.15 * ANIM.spd, volume:0.5, pitch:0.7 });
+    a.style.zIndex = 20;
+    await a.animate([{ transform:'none' }, { transform:back }],
+      { duration:D(150), easing:'ease-out', fill:'forwards' }).finished.catch(()=>{});
+    await a.animate([{ transform:back }, { transform:hit }],
+      { duration:D(150), easing:'cubic-bezier(.6,0,1,1)', fill:'forwards' }).finished.catch(()=>{});
+    if(e.target){
+      const t = uidEl(e.target);
+      if(t) impact(t, ux, uy);
+    } else {
+      const av = e.side === 'ai' ? $('#avMe') : $('#avOpp');
+      if(av){
+        av.classList.remove('hit'); void av.offsetWidth; av.classList.add('hit');
+        av.animate([
+          { transform:'none' },
+          { transform:'translate(' + (ux*9) + 'px,' + (uy*9) + 'px) scale(1.08)' },
+          { transform:'translate(' + (-ux*3) + 'px,' + (-uy*3) + 'px)' },
+          { transform:'none' }
+        ], { duration:D(280), easing:'ease-out' });
+      }
+      sparks(q.x, q.y + 20, 12, '\u2726');
+      shake(5);
+    }
+    await sleep(D(80));
+    await a.animate([{ transform:hit }, { transform:'none' }],
+      { duration:D(270), easing:'cubic-bezier(.3,1.5,.6,1)', fill:'forwards' }).finished.catch(()=>{});
+    a.getAnimations().forEach(x=>{ try{ x.cancel(); }catch(_){} });
+    a.style.zIndex = '';
+  },
+
+  /* 随从掉血：白闪 + 数字上飘 + 血数字弹一下 */
+  async damage(e){
+    const el = uidEl(e.uid);
+    if(!el) return;
+    const c = stagePt(el);
+    /* 第40轮：无敌 / 闪避 / 圣盾 / 复生 —— 0 伤害也给出可见反馈 */
+    if(e.immune || e.dodge || e.shield || e.reborn){
+      const label = e.immune ? '无敌' : e.dodge ? '闪避！' : e.shield ? '圣盾！' : '复生！';
+      /* 第108轮：伤害被完全吃掉 → 格挡金属音；圣盾被打掉再叠一层碎裂音 */
+      sfx('block');
+      if(e.shield) sfx('shatter', { delay:0.05 });
+      dmgNum(c.x, c.y, label, 'heal');
+      sparks(c.x, c.y, 8, e.dodge ? '\uD83D\uDCA8' : '\u2728');
+      el.animate([
+        { filter:'brightness(1)' },
+        { filter:'brightness(2.2)', transform:'scale(1.07)', offset:.4 },
+        { filter:'brightness(1)', transform:'scale(1)' }
+      ], { duration:D(320), easing:'ease-out' });
+      await sleep(D(240));
+      return;
+    }
+    /* 第108轮：随从挨打 —— 5 点以上算重击走 crit（低频轰），否则 hit，力度随伤害 */
+    sfx(e.amount >= 5 ? 'crit' : 'hit', { strength:sfxStr(e.amount) });
+    el.classList.add('hitflash');
+    setTimeout(()=> el.classList.remove('hitflash'), D(320));
+    const hp = el.querySelector('.hp2');
+    if(hp){
+      if(e.hpAfter != null) hp.textContent = Math.max(0, e.hpAfter);
+      hp.animate([{ transform:'scale(1.8)' }, { transform:'scale(1)' }],
+        { duration:D(240), easing:'ease-out' });
+    }
+    dmgNum(c.x, c.y, '-' + e.amount);
+    sparks(c.x, c.y, 4, '\u2726');
+    await sleep(D(220));
+  },
+
+  /* 第43轮：沉默 —— 灰紫波纹罩下 + 关键词像被吸走 */
+  async silence(e){
+    const el = uidEl(e.uid);
+    if(!el) return;
+    sfx('debuff');                       /* 第108轮：沉默=减益 */
+    const c = stagePt(el);
+    const ring = document.createElement('div');
+    ring.style.cssText = 'position:absolute;z-index:45;pointer-events:none;left:' + c.x + 'px;top:' + c.y +
+      'px;width:120px;height:120px;border-radius:50%;transform:translate(-50%,-50%);' +
+      'border:3px solid rgba(190,170,220,.9);box-shadow:0 0 22px rgba(160,140,200,.7) inset';
+    APPEL().appendChild(ring);
+    ring.animate([
+      { transform:'translate(-50%,-50%) scale(1.5)', opacity:0 },
+      { transform:'translate(-50%,-50%) scale(1)', opacity:1, offset:.35 },
+      { transform:'translate(-50%,-50%) scale(.2)', opacity:0 }
+    ], { duration:D(520), easing:'cubic-bezier(.5,0,.6,1)' })
+      .finished.then(()=>ring.remove()).catch(()=>ring.remove());
+    el.animate([
+      { filter:'saturate(1) brightness(1)' },
+      { filter:'saturate(.1) brightness(1.5)', transform:'scale(.94)', offset:.45 },
+      { filter:'saturate(.55) brightness(1)', transform:'scale(1)' }
+    ], { duration:D(520), easing:'ease-out' });
+    dmgNum(c.x, c.y - 8, '沉默…', 'heal');
+    sparks(c.x, c.y, 10, '\uD83E\uDD2B');
+    await sleep(D(360));
+  },
+
+  /* 第43轮：胜利倒数滴答 —— 金色数字脉冲 */
+  async tick(e){
+    sfx('select');                       /* 第108轮：胜利倒数滴答=选中音 */
+    const el = uidEl(e.uid);
+    if(el){
+      const c = stagePt(el);
+      dmgNum(c.x, c.y - 12, '\u23F3 ' + e.n, 'crit');
+      sparks(c.x, c.y, 10, '\u2728');
+      el.animate([
+        { filter:'brightness(1)' },
+        { filter:'brightness(1.7) drop-shadow(0 0 14px rgba(255,200,94,.9))', transform:'scale(1.08)', offset:.45 },
+        { filter:'brightness(1)', transform:'scale(1)' }
+      ], { duration:D(430), easing:'ease-out' });
+    }
+    await sleep(D(280));
+  },
+
+  /* 第43轮：黑化登场 —— 全屏暗紫冲击波 */
+  async doom(e){
+    sfx('crit', { strength:2 });          /* 第108轮：黑化登场=最重的一击 */
+    sfx('debuff', { delay:0.35 });
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:absolute;inset:0;z-index:46;pointer-events:none;' +
+      'background:radial-gradient(circle at 50% 55%,rgba(120,60,190,.55),rgba(20,4,34,.88) 75%)';
+    APPEL().appendChild(ov);
+    ov.animate([{ opacity:0 }, { opacity:1, offset:.3 }, { opacity:0 }],
+      { duration:D(900), easing:'ease-in-out' })
+      .finished.then(()=>ov.remove()).catch(()=>ov.remove());
+    const el = e.uid ? uidEl(e.uid) : null;
+    if(el){
+      const c = stagePt(el);
+      sparks(c.x, c.y, 20, '\uD83D\uDC9C');
+      el.animate([
+        { transform:'scale(1)' },
+        { transform:'scale(1.22)', filter:'brightness(2) saturate(1.6)', offset:.4 },
+        { transform:'scale(1)', filter:'brightness(1)' }
+      ], { duration:D(700), easing:'cubic-bezier(.3,1.3,.5,1)' });
+    }
+    shake(9);
+    await sleep(D(650));
+  },
+
+  /* 第43轮：跳费 —— 法力条金光 + 水晶粒子 */
+  async ramp(e){
+    sfx('energy');                       /* 第108轮：法力上限+1=费用恢复 */
+    const bar = $(e.side === 'my' ? '#barMyMp' : '#barOppMp');
+    if(bar){
+      const c = stagePt(bar);
+      bar.animate([
+        { filter:'brightness(1)' },
+        { filter:'brightness(2.2) drop-shadow(0 0 12px rgba(150,190,255,.9))', offset:.4 },
+        { filter:'brightness(1)' }
+      ], { duration:D(480), easing:'ease-out' });
+      sparks(c.x, c.y, 12, '\uD83D\uDD2E');
+      dmgNum(c.x, c.y - 16, '上限+1', 'heal');
+    }
+    await sleep(D(300));
+  },
+
+  /* 第40轮：眠奈睡醒 —— 全屏震一下再逐个炸敌人 */
+  async wake(e){
+    sfx('buff');                         /* 第108轮：眠奈睡醒=增益爆发 */
+    const el = uidEl(e.uid);
+    if(el){
+      const c = stagePt(el);
+      dmgNum(c.x, c.y - 10, '睡醒了！', 'crit');
+      sparks(c.x, c.y, 14, '\uD83D\uDCA5');
+      el.animate([
+        { transform:'scale(1)' },
+        { transform:'scale(1.18)', filter:'brightness(1.8)', offset:.4 },
+        { transform:'scale(1)', filter:'brightness(1)' }
+      ], { duration:D(420), easing:'cubic-bezier(.3,1.4,.5,1)' });
+    }
+    shake(6);
+    await sleep(D(320));
+  },
+
+  /* 死亡：灰掉 → 模糊缩小散开 */
+  async death(e){
+    const el = uidEl(e.uid);
+    if(!el) return;
+    sfx('enemyDown');                    /* 第108轮：随从倒下（敌我通用） */
+    const c = stagePt(el);
+    sparks(c.x, c.y, 12);
+    await el.animate([
+      { filter:'grayscale(0)', transform:'none', opacity:1 },
+      { filter:'grayscale(1) brightness(1.35)', transform:'scale(1.06)', opacity:1, offset:.34 },
+      { filter:'grayscale(1) blur(5px)', transform:'scale(.55) rotate(-9deg)', opacity:0 }
+    ], { duration:D(470), easing:'ease-in', fill:'forwards' }).finished.catch(()=>{});
+    el.style.visibility = 'hidden';
+  },
+
+  /* 英雄掉血 */
+  async heroDmg(e){
+    const bar = e.side === 'ai' ? $('#barOppHp') : $('#barMyHp');
+    if(!bar) return;
+    /* 第108轮：自己掉血=hurt（下滑锯齿），打对手脸=hit/crit（≥5 算重击） */
+    sfx(e.side === 'my' ? 'hurt' : (e.amount >= 5 ? 'crit' : 'hit'),
+        { strength:sfxStr(e.amount) });
+    paintBar(bar, e.hpAfter, e.max);
+    bar.classList.remove('hit'); void bar.offsetWidth; bar.classList.add('hit');
+    // 伤害数字飘在头像旁边，血条在角落只做液体变化
+    const c = AV_PT[e.side];
+    const av = e.side === 'ai' ? $('#avOpp') : $('#avMe');
+    if(av){ av.classList.remove('hit'); void av.offsetWidth; av.classList.add('hit'); }
+    dmgNum(c.x + 62, c.y, '-' + e.amount, e.amount >= 5 ? 'crit' : '');
+    sparks(c.x, c.y, 8, '\u2726');
+    shake(6);
+    await sleep(D(300));
+  },
+
+  /* 治疗 / 加蓝：数字往上飘绿的 */
+  async heal(e){
+    const bar = e.side === 'ai' ? $('#barOppHp') : $('#barMyHp');
+    if(!bar) return;
+    sfx('heal');                         /* 第108轮：英雄回血=上行琶音 */
+    paintBar(bar, e.hpAfter, e.max);
+    const c = AV_PT[e.side];
+    dmgNum(c.x + 62, c.y, '+' + e.amount, 'heal');
+    sparks(c.x, c.y, 6, '\u2728');
+    await sleep(D(240));
+  },
+
+  /* 法术：手牌飞到目标身上炸开 */
+  async spell(e){
+    const to = e.uid ? (uidEl(e.uid) ? stagePt(uidEl(e.uid)) : null)
+      : (e.side ? AV_PT[e.side] : null);
+    /* 第108轮：法术离手=出牌音；命中炸开那一下再补一记 crit（法伤味） */
+    sfx('play', { volume:0.8 });
+    sfx('crit', { delay:(FLY_SPELL ? 0.36 : 0.43) * ANIM.spd, strength:0.9, volume:0.75 });
+    /* 第39轮：拖动法术时手上那张就是飞行体 */
+    const drag = FLY_SPELL; FLY_SPELL = null;
+    if(drag && to){
+      const cx = parseFloat(drag.style.left) || e.from.x, cy = parseFloat(drag.style.top) || e.from.y;
+      await drag.animate([
+        { transform:'translate(-50%,-50%) scale(1.1) rotate(0deg)', opacity:1 },
+        { transform:'translate(calc(-50% + ' + (to.x-cx) + 'px), calc(-50% + ' + (to.y-cy) +
+            'px)) scale(.35) rotate(22deg)', opacity:0 }
+      ], { duration:D(360), easing:'cubic-bezier(.3,.1,.6,1)', fill:'forwards' })
+        .finished.catch(()=>{});
+      drag.remove();
+      sparks(to.x, to.y, 14, '\u2728'); shake(3);
+      await sleep(D(200));
+      return;
+    }
+    if(drag){ drag.remove(); }
+    if(e.from && to){
+      const f = document.createElement('div');
+      f.className = 'flycard';
+      f.style.left = e.from.x + 'px'; f.style.top = e.from.y + 'px';
+      f.style.width = (e.w || 126) + 'px'; f.style.height = (e.h || 168) + 'px';
+      f.innerHTML = e.html || '';
+      APPEL().appendChild(f);
+      f.animate([
+        { transform:'translate(-50%,-50%) scale(1) rotate(0deg)', opacity:.95 },
+        { transform:'translate(calc(-50% + ' + ((to.x-e.from.x)*.55) + 'px), calc(-50% + ' +
+            ((to.y-e.from.y)*.55 - 42) + 'px)) scale(.8) rotate(10deg)', opacity:1, offset:.55 },
+        { transform:'translate(calc(-50% + ' + (to.x-e.from.x) + 'px), calc(-50% + ' +
+            (to.y-e.from.y) + 'px)) scale(.35) rotate(24deg)', opacity:0 }
+      ], { duration:D(430), easing:'cubic-bezier(.3,.1,.6,1)' })
+        .finished.then(()=> f.remove()).catch(()=> f.remove());
+    }
+    if(to){ sparks(to.x, to.y, 14, '\u2728'); shake(3); }
+    await sleep(D(320));
+  },
+
+  /* ---- 第39轮新增事件 ---- */
+
+  /* 随从治疗：绿数字 + 血数字弹一下 */
+  async unitHeal(e){
+    const el = uidEl(e.uid);
+    if(!el) return;
+    sfx('heal');                         /* 第108轮：随从回血 */
+    const c = stagePt(el);
+    const hp = el.querySelector('.hp2');
+    if(hp){
+      hp.textContent = e.hpAfter;
+      hp.animate([{ transform:'scale(1.7)' }, { transform:'scale(1)' }],
+        { duration:D(240), easing:'ease-out' });
+    }
+    dmgNum(c.x, c.y, '+' + e.amount, 'heal');
+    sparks(c.x, c.y, 6, '\u2728');
+    await sleep(D(200));
+  },
+
+  /* 强化：+1攻 / +1/+1 之类 */
+  async unitBuff(e){
+    const el = uidEl(e.uid);
+    if(!el) return;
+    sfx('buff');                         /* 第108轮：强化/法伤成长=增益 */
+    const c = stagePt(el);
+    el.animate([
+      { filter:'brightness(1)' },
+      { filter:'brightness(1.9) saturate(1.4)', transform:'scale(1.08)', offset:.4 },
+      { filter:'brightness(1)', transform:'scale(1)' }
+    ], { duration:D(360), easing:'ease-out' });
+    dmgNum(c.x, c.y - 6, e.text || '+1', 'heal');
+    sparks(c.x, c.y, 8, '\u2b50');
+    await sleep(D(240));
+  },
+
+  /* 战吼给牌：一张小卡面从随从位置飘进手牌 */
+  async gain(e){
+    sfx('draw', { delay:0.1 });           /* 第108轮：战吼给牌=抽牌摩擦 */
+    if(e.side !== 'my'){ await sleep(D(120)); return; }
+    const hand = $('#myHand');
+    const to = stagePt(hand);
+    const art = artPath(e.id);
+    const f = document.createElement('div');
+    f.className = 'flycard';
+    f.style.cssText = 'left:' + to.x + 'px;top:' + (to.y - 120) + 'px;width:76px;height:101px;' +
+      'border-radius:8px;overflow:hidden;transform:translate(-50%,-50%)';
+    f.innerHTML = art ? '<img src="' + art + '" style="width:100%;height:100%;object-fit:cover" draggable="false">'
+                      : '<div style="width:100%;height:100%;background:linear-gradient(160deg,#ffd9a8,#c98b52)"></div>';
+    APPEL().appendChild(f);
+    f.animate([
+      { transform:'translate(-50%,-50%) scale(.5) rotate(-12deg)', opacity:0 },
+      { transform:'translate(-50%,-50%) scale(1.1) rotate(4deg)', opacity:1, offset:.45 },
+      { transform:'translate(-50%,10px) scale(.7) rotate(0deg)', opacity:0 }
+    ], { duration:D(520), easing:'cubic-bezier(.3,1.2,.6,1)' })
+      .finished.then(()=> f.remove()).catch(()=> f.remove());
+    sparks(to.x, to.y - 100, 8, '\u2728');
+    await sleep(D(320));
+  },
+
+  /* 手牌满了烧牌 */
+  async burn(e){
+    sfx('shatter');                      /* 第108轮：手牌满了烧牌=碎裂 */
+    if(e.side !== 'my') return;
+    const c = stagePt($('#myHand'));
+    dmgNum(c.x, c.y - 60, '烧掉', '');
+    await sleep(D(180));
+  },
+
+  /* 装备武器：武器槽亮一下 */
+  async equip(e){
+    sfx('block');                        /* 第108轮：装武器=金属音 */
+    const slot = $(e.side === 'my' ? '#wMe' : '#wOp');
+    if(slot){
+      slot.animate([
+        { transform:'scale(.7)', filter:'brightness(2.4)' },
+        { transform:'scale(1.12)', filter:'brightness(1.5)', offset:.5 },
+        { transform:'scale(1)', filter:'brightness(1)' }
+      ], { duration:D(420), easing:'cubic-bezier(.3,1.4,.6,1)' });
+      const c = stagePt(slot);
+      sparks(c.x, c.y, 10, '\u2726');
+    }
+    shake(2.5);
+    await sleep(D(300));
+  },
+
+  /* 武器碎裂 */
+  async weaponBreak(e){
+    sfx('shatter');                      /* 第108轮：武器耐久耗尽碎裂 */
+    const slot = $(e.side === 'my' ? '#wMe' : '#wOp');
+    if(slot){
+      const c = stagePt(slot);
+      dust(c.x, c.y, 10);
+      sparks(c.x, c.y, 8, '\u2726');
+    }
+    await sleep(D(220));
+  },
+
+  /* 展开场地 */
+  async fieldOn(e){
+    sfx('buff');                         /* 第108轮：展开场地=增益 */
+    const slot = $(e.side === 'my' ? '#fMe' : '#fOp');
+    if(slot){
+      slot.animate([
+        { transform:'scale(.6)', opacity:.2 },
+        { transform:'scale(1.1)', opacity:1, offset:.55 },
+        { transform:'scale(1)', opacity:1 }
+      ], { duration:D(460), easing:'cubic-bezier(.3,1.3,.6,1)' });
+      const c = stagePt(slot);
+      sparks(c.x, c.y, 14, '\uD83C\uDF38');
+    }
+    await sleep(D(320));
+  },
+
+  /* 场地回合末生效：整排随从闪一下柔光 */
+  async fieldPulse(e){
+    sfx('heal', { volume:0.7 });          /* 第108轮：场地回合末群疗（轻一点） */
+    const slot = $(e.side === 'my' ? '#fMe' : '#fOp');
+    if(slot){
+      const c = stagePt(slot);
+      sparks(c.x, c.y, 10, '\uD83C\uDF3F');
+    }
+    for(const u of G[e.side].board){
+      const el = uidEl(u.uid);
+      if(el) el.animate([{ filter:'brightness(1)' }, { filter:'brightness(1.5)' }, { filter:'brightness(1)' }],
+        { duration:D(340), easing:'ease-out' });
+    }
+    await sleep(D(280));
+  },
+
+  /* 英雄持武器亲自攻击 */
+  async heroAttack(e){
+    /* 第108轮：英雄持武器亲自砍 —— 刀光甩出那一下（0.23s）压一记挥击 */
+    sfx('draw', { delay:0.2 * ANIM.spd, volume:0.6, pitch:0.62 });
+    const av = $(e.side === 'my' ? '#avMe' : '#avOpp');
+    const from = AV_PT[e.side];
+    let q;
+    if(e.target){ const t = uidEl(e.target); if(!t) return; q = stagePt(t); }
+    else q = AV_PT[e.defSide];
+    const dx = q.x - from.x, dy = q.y - from.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const ux = dx/dist, uy = dy/dist;
+    if(av){
+      av.animate([
+        { transform:'none' },
+        { transform:'translate(' + (-ux*14) + 'px,' + (-uy*14) + 'px) scale(1.06)', offset:.3 },
+        { transform:'translate(' + (ux*46) + 'px,' + (uy*46) + 'px) scale(1.14)', offset:.62 },
+        { transform:'none' }
+      ], { duration:D(430), easing:'cubic-bezier(.4,0,.5,1)' });
+    }
+    /* 一道刀光 */
+    const sl = document.createElement('div');
+    sl.style.cssText = 'position:absolute;z-index:44;pointer-events:none;left:' + from.x + 'px;top:' + from.y +
+      'px;width:' + dist + 'px;height:5px;border-radius:3px;transform-origin:0 50%;' +
+      'background:linear-gradient(90deg,rgba(255,240,200,0),rgba(255,226,150,.95),rgba(255,180,110,.2));' +
+      'transform:rotate(' + (Math.atan2(dy,dx)*180/Math.PI) + 'deg)';
+    APPEL().appendChild(sl);
+    sl.animate([{ opacity:0, transform:sl.style.transform + ' scaleX(.2)' },
+                { opacity:1, transform:sl.style.transform + ' scaleX(1)', offset:.5 },
+                { opacity:0, transform:sl.style.transform + ' scaleX(1)' }],
+      { duration:D(340), easing:'ease-out' }).finished.then(()=> sl.remove()).catch(()=> sl.remove());
+    await sleep(D(230));
+    if(e.target){ const t = uidEl(e.target); if(t) impact(t, ux, uy); }
+    else {
+      const dv = $(e.defSide === 'my' ? '#avMe' : '#avOpp');
+      if(dv){ dv.classList.remove('hit'); void dv.offsetWidth; dv.classList.add('hit'); }
+      sparks(q.x, q.y, 12, '\u2726'); shake(5);
+    }
+    await sleep(D(200));
+  }
+};
+
+/* ================= 开局 ================= */
+
+
+function newGame(fixFirst){
+  uid = 0;
+  ANIM.q.length = 0; ANIM.playing = false; ANIM.spd = 1;
+  EV = [];
+  document.body.classList.remove('anim');
+  G.turn = 1; G.over = false; G.sel = null; G.pending = null; G.bcPending = null;
+  G.playedThisTurn = 0;
+  if(DRAG){ try{ DRAG.el.remove(); DRAG.ph.remove(); }catch(_){} DRAG = null; }
+  if(AIM){ try{ aimCleanup(AIM); }catch(_){} AIM = null; }
+  if(FLY_SPELL){ try{ FLY_SPELL.remove(); }catch(_){} }
+  FLY = null; FLY_SPELL = null; MY_FACE = '';
+  hideTip();
+  /* 第122轮：新一局把上一局的出牌记录清掉 */
+  if(typeof NekoCast !== 'undefined'){ try{ NekoCast.clearHist(); }catch(_){} }
+  G.my = { hp:30, mana:0, maxMana:0, deck:buildPlayerDeck(SAVE), hand:[], board:[],
+           weapon:null, field:null, heroAtk:0, heroAttacksLeft:0, permSp:0 };
+  G.ai = { hp:30, mana:0, maxMana:0, deck:aiDeckFor(G.diff, OPP_SIGN), hand:[], board:[],
+           weapon:null, field:null, heroAtk:0, heroAttacksLeft:0, permSp:0 };
+  /* 第38轮：抛硬币定先手。后手方起手多 1 张，并额外拿一张 0 费幸运币 */
+  const fix = /^(my|ai)$/.test(fixFirst || '') ? fixFirst : FIRST_FIX;
+  G.first = fix || (Math.random() < .5 ? 'my' : 'ai');
+  const second = other(G.first);
+  for(let i=0;i<START_HAND;i++){
+    if(G.my.deck.length) pushHand(G.my, G.my.deck.pop());
+    if(G.ai.deck.length) pushHand(G.ai, G.ai.deck.pop());
+  }
+  const sp = G[second];
+  if(sp.deck.length) pushHand(sp, sp.deck.pop());        // 后手多抽一张
+  pushHand(sp, Object.assign({}, LUCKY_COIN));           // 幸运币（token，不占牌库）
+  if(!G.ai.hand.some(c=> c.cost <= 1 && !c.token)){
+    const j = G.ai.deck.findIndex(c=> c.cost <= 1);
+    if(j >= 0){
+      const cands = G.ai.hand.map((c,i)=> c.token ? -1 : i).filter(i=> i >= 0);
+      if(cands.length){
+        const i = cands[rnd(cands.length)];
+        G.ai.deck.push(G.ai.hand[i]);
+        G.ai.hand[i] = G.ai.deck.splice(j, 1)[0];
+      }
+    }
+  }
+  $('#over').classList.remove('show');
+  $('#menu').classList.remove('show');
+  G.paused = false;
+  G.started = true;
+  $('#coins').textContent = SAVE.coins;
+  /* 第108轮：开局洗牌 + 起手抽牌一串错开的 swish（起手 4~6 张）。
+   * ANIM.instant（批量模拟）时不出声。 */
+  if(!ANIM.instant){
+    sfx('shuffle');
+    const n0 = G.my.hand.length;
+    for(let i=0;i<n0;i++) sfx('draw', { delay:0.34 + i*0.09 });
+  }
+  bgm('wild');   /* 对局曲（第107轮曲库里的 wild） */
+  toast(G.first === 'my' ? '你先手！' : '对手先手 · 你获得幸运币');
+  startTurn(G.first);
+}
+
+function startTurn(side){
+  const p = G[side];
+  G.phase = side;
+  G.playedThisTurn = 0;
+  p.maxMana = Math.min(MAX_MANA, p.maxMana + 1);
+  p.mana = p.maxMana;
+  /* 第39轮：武器刷新英雄攻击次数 */
+  p.heroAtk = p.weapon ? p.weapon.atk : 0;
+  p.heroAttacksLeft = (p.weapon && p.weapon.dur > 0) ? 1 : 0;
+  for(const u of p.board){
+    if(u.frozen){
+      u.frozen = false;
+      u.canAttack = false; u.attacksLeft = 0;
+      /* 第122轮：解冻那一回合不能攻击（规则如此），但以前完全没有提示 ——
+       * 蓝色冰冻光在回合开始时一消失，玩家就只看到「琳怎么又打不了」。
+       * 现在挂一个「刚解冻」状态，卡面写出来、点它也会说明原因。 */
+      u.thawed = true;
+      if(side === 'my') toast(u.name + ' 刚解冻 · 这一回合还不能攻击');
+    } else {
+      u.sick = false;
+      u.canAttack = true;
+      u.attacksLeft = has(u,'windfury') ? 2 : 1;
+      u.rushFaceLock = false;      // 第76轮：过了一回合，突袭随从可以正常打脸
+      u.thawed = false;
+    }
+    /* 第40轮：眠奈的睡眠 —— 自己的每个回合开始 -1，期间不能主动攻击；
+       睡醒那一刻对所有敌方角色造成 3 点伤害 */
+    if(u.sleepLeft > 0){
+      u.sleepLeft--;
+      if(u.sleepLeft === 0){
+        /* 睡醒：恢复正常攻击机会，然后对所有敌方角色 3 伤 */
+        if(!u.frozen){
+          u.sick = false; u.canAttack = true;
+          u.attacksLeft = has(u,'windfury') ? 2 : 1;
+        }
+        const foe = other(side);
+        toast(u.name + ' 睡醒了！对所有敌人 3 点伤害');
+        ev({ t:'wake', uid:u.uid, side });
+        for(const x of G[foe].board.slice()) damageUnit(x, foe, 3, null);
+        G[foe].hp -= 3;
+        ev({ t:'heroDmg', side:foe, amount:3, hpAfter:G[foe].hp, max:30 });
+      } else {
+        u.canAttack = false; u.attacksLeft = 0;
+      }
+    }
+  }
+  if(G.turn > 1){
+    if(p.deck.length){ pushHand(p, p.deck.pop()); if(!ANIM.instant) sfxDraw(); }
+    else {
+      p.fatigue = (p.fatigue || 0) + 1;      // 疲劳：牌库抽空后每回合递增掉血
+      const before = p.hp;
+      p.hp -= p.fatigue;
+      ev({ t:'heroDmg', side, amount:p.fatigue, hpAfter:p.hp, max:30 });
+      toast((side === 'my' ? '你' : '对手') + '疲劳 ' + p.fatigue + ' 点');
+    }
+  }
+  /* 第108轮：回合横幅配音 —— 我方明亮上行 + 0.4s 后费用恢复音；敌方低沉下行。
+   * 第 1 回合的 turnStart 让位给开局洗牌，只补一记费用音。 */
+  if(!ANIM.instant){
+    if(side === 'my'){
+      if(G.turn > 1) sfx('turnStart');
+      sfx('energy', { delay: G.turn > 1 ? 0.4 : 0.15 });
+    } else sfx('enemyTurn');
+  }
+  render();
+  commit();
+  checkWin();
+  showBan(side === 'my');
+  if(side === 'ai') setTimeout(aiTurn, 620);
+}
+
+let banT = 0;
+function showBan(isMe){
+  const el = $('#turnban'), img = $('#turnImg');
+  if(banT) clearTimeout(banT);
+  img.src = isMe ? '../assets/cards/turn_me.webp' : '../assets/cards/turn_opp.webp';
+  el.style.opacity = 1;
+  const a = el.animate([
+    { transform:'translate(-50%,14px) scale(.62)', opacity:0 },
+    { transform:'translate(-50%,0) scale(1.06)', opacity:1, offset:.26 },
+    { transform:'translate(-50%,0) scale(1)', opacity:1, offset:.4 },
+    { transform:'translate(-50%,0) scale(1)', opacity:1, offset:.78 },
+    { transform:'translate(-50%,-10px) scale(.97)', opacity:0 }
+  ], { duration:1450, easing:'cubic-bezier(.2,.9,.3,1)', fill:'forwards' });
+  banT = setTimeout(()=>{ el.style.opacity = 0; }, 1440);
+}
+
+/* ================= 随从 ================= */
+function mkUnit(card){
+  return {
+    uid:'u'+(uid++), id:card.id, name:card.name, cost:card.cost,
+    atk:card.atk, hp:card.hp, maxHp:card.hp, c:card.c,
+    baseAtk:card.atk, baseHp:card.hp, buffed:false,      // 第39轮：记录基础值，详情里说明强化量
+    kw: card.kw ? card.kw.slice() : [],
+    battlecry: card.battlecry || null,
+    deathrattle: card.deathrattle || null,
+    endTurn: card.endTurn || null,                      // 第39轮：回合结束触发
+    canAttack:false, sick:true, attacksLeft:0,
+    /* 第122轮：刚解冻那一回合（不能攻击的原因要能看见） */
+    thawed:false,
+    /* 第76轮：突袭的「不能打英雄」只在刚上场那一回合有效，
+       自己的下个回合开始就解除（此前是永久不能打脸，属于 bug） */
+    rushFaceLock:false,
+    shield: has(card,'shield'), stealth: has(card,'stealth'),
+    frozen:false, reborn: has(card,'reborn'), rebornUsed:false,
+    /* 第40轮：专属被动 */
+    sleepLeft: card.sleep || 0,                         // 眠奈：睡眠剩余回合
+    harvest: !!card.harvest,                            // 樱花：噬魂
+    hitGrow: !!card.hitGrow,                            // 结衣：受击成长
+    restealth: !!card.restealth,                        // 鲸鱼喵：攻击后回潜
+    noRetal: !!card.noRetal,                            // 琳：主动攻击不受伤害
+    dodge: !!card.dodge,                                // 依依：受击 50% 闪避
+    wipeAll: !!card.wipeAll,                            // 黑化开发猫猫：不吃毁灭
+    spellDmgBonus: 0,                                   // 索菲娅在场时累积（离场转入 permSp）
+    winCount: null                                      // 妖精桑：胜利倒数
+  };
+}
+
+/* 第39轮：给随从加 buff（同时抬生命上限），并标记已强化 */
+function buffUnit(u, a, h){
+  if(!u) return;
+  u.atk += a; u.hp += h; u.maxHp += h;
+  if(a || h) u.buffed = true;
+}
+/* 只加生命上限（修理工）：+1 上限并回 1 血 */
+function growHp(u, n){
+  if(!u) return;
+  u.maxHp += n; u.hp = Math.min(u.maxHp, u.hp + n);
+  u.buffed = true;
+}
+/* 治疗随从（不超上限） */
+function healUnit(u, n){
+  if(!u) return 0;
+  const before = u.hp;
+  u.hp = Math.min(u.maxHp, u.hp + n);
+  const gain = u.hp - before;
+  if(gain > 0) ev({ t:'unitHeal', uid:u.uid, amount:gain, hpAfter:u.hp });
+  return gain;
+}
+
+function summon(side, card, idx){
+  const p = G[side];
+  if(p.board.length >= MAX_BOARD) return null;
+  const u = mkUnit(card);
+  if(has(u,'charge') || has(u,'rush')){
+    u.sick = false; u.canAttack = true;
+    u.attacksLeft = has(u,'windfury') ? 2 : 1;   // 第40轮：琳（风怒+突袭）上场就能砍两刀
+    /* 第76轮：突袭只锁这一回合的脸；疾驰不受限 */
+    u.rushFaceLock = has(u,'rush') && !has(u,'charge');
+  }
+  // 默认插在中间，主动出牌可以指定左右（方便以后 AOE 站位）
+  const at = (idx == null) ? Math.ceil(p.board.length / 2)
+                           : Math.max(0, Math.min(p.board.length, idx));
+  p.board.splice(at, 0, u);
+  ev({ t:'play', uid:u.uid, side });
+  return u;
+}
+
+function healHero(side, n){
+  const before = G[side].hp;
+  G[side].hp = Math.min(30, G[side].hp + n);
+  if(G[side].hp !== before) ev({ t:'heal', side, amount:G[side].hp - before, hpAfter:G[side].hp, max:30 });
+}
+function spellPower(side){
+  const p = G[side];
+  let n = p.board.filter(u=> has(u,'spellDmg')).length + ((p.weapon && p.weapon.spellDmg) || 0);
+  /* 第40轮：索菲娅 —— 在场时累积的法伤 + 离场后保留的永久法伤 */
+  n += (p.permSp || 0);
+  for(const u of p.board) n += (u.spellDmgBonus || 0);
+  return n;
+}
+function tauntUnits(side){ return G[side].board.filter(u=> has(u,'taunt')); }
+/* 第40轮：w博士的超级嘲讽 —— 它在场时一切攻击只能打它 */
+function megaTauntUnit(side){ return G[side].board.find(u=> has(u,'megaTaunt')) || null; }
+function attSideOf(u){ return G.my.board.indexOf(u) >= 0 ? 'my' : 'ai'; }
+
+/* 伤害入口：统一处理无敌 / 闪避 / 圣盾 / 剧毒 / 受击成长 / 复生 / 亡语
+ * 第40轮：src 传 {combat:true} 表示随从交换/武器攻击（吃闪避、触发受击成长），
+ *         传 null 表示法术/效果伤害。 */
+function damageUnit(u, side, amount, src){
+  if(!u) return 0;
+  if(has(u,'invincible')){                       // 妖精桑：免疫一切伤害
+    ev({ t:'damage', uid:u.uid, amount:0, hpAfter:u.hp, immune:true });
+    return 0;
+  }
+  const combat = !!(src && src.combat);
+  if(combat && u.dodge && Math.random() < .5){   // 依依：受击 50% 闪避
+    ev({ t:'damage', uid:u.uid, amount:0, hpAfter:u.hp, dodge:true });
+    toast(u.name + ' 闪避了这次攻击');
+    return 0;
+  }
+  if(u.shield){
+    u.shield = false;
+    ev({ t:'damage', uid:u.uid, amount:0, hpAfter:u.hp, shield:true });
+    return 0;
+  }
+  let dmg = Math.max(0, amount);
+  const toxic = !!(src && has(src,'poison'));
+  if(toxic) dmg = Math.max(dmg, u.hp);
+  /* 结衣：受到攻击先 +1/+1（当前生命也 +1）再扣血，可能因此活下来 */
+  if(combat && u.hitGrow && dmg > 0){
+    u.atk += 1; u.maxHp += 1; u.hp += 1; u.buffed = true;
+    ev({ t:'unitBuff', uid:u.uid, text:'+1/+1' });
+    /* 第78轮：剧毒是「致死」而不是「打光当前血」——
+     * 上面先按旧血量算的毒伤，被结衣这 +1 血抵消就会剩 1 血苟活。
+     * 成长之后重算一次，保证剧毒碰一下就死（圣盾/无敌/闪避已在前面挡掉）。 */
+    if(toxic) dmg = Math.max(dmg, u.hp);
+  }
+  u.hp -= dmg;
+  ev({ t:'damage', uid:u.uid, amount:dmg, hpAfter:u.hp });
+  if(u.hp <= 0) killUnit(u, side);
+  return dmg;
+}
+
+function killUnit(u, side){
+  if(has(u,'invincible')) return;                // 无敌：消灭效果也不吃
+  if(u.reborn && !u.rebornUsed){
+    u.rebornUsed = true;
+    u.hp = 1; u.shield = false; u.frozen = false; u.stealth = false;
+    ev({ t:'damage', uid:u.uid, amount:0, hpAfter:1, reborn:true });
+    return;
+  }
+  const arr = G[side].board;
+  const i = arr.indexOf(u);
+  if(i >= 0) arr.splice(i, 1);
+  /* 第40轮：索菲娅离场 —— 累积的法伤转为永久 */
+  if(u.spellDmgBonus > 0){
+    G[side].permSp = (G[side].permSp || 0) + u.spellDmgBonus;
+    toast('索菲娅的法伤 +' + u.spellDmgBonus + ' 永久保留');
+  }
+  if(u.winCount != null){                        // 妖精桑离场 → 胜利倒数取消
+    toast(u.name + ' 离场，胜利倒数取消了');
+  }
+  ev({ t:'death', uid:u.uid, side });
+  if(u.deathrattle) triggerDeathrattle(side, u);
+}
+
+/* 第41轮：沉默 —— 剥掉所有关键词/战吼/亡语/回合末/专属被动，已强化的属性保留。
+ * 睡眠/胜利倒数/圣盾/潜行/冻结等状态一并清除；攻击机会按普通随从重算。 */
+function silenceUnit(u, side){
+  if(!u) return;
+  /* 第42轮：真·无敌不吃任何法术效果（含沉默）；扰魔同理 */
+  if(has(u,'invincible') || has(u,'spellImmune')) return;
+  const bonus = u.spellDmgBonus || 0;
+  if(bonus > 0){                       // 索菲娅被沉默：已累积的法伤按离场规则转永久
+    G[side].permSp = (G[side].permSp || 0) + bonus;
+  }
+  u.kw = [];
+  u.battlecry = null; u.deathrattle = null; u.endTurn = null;
+  u.shield = false; u.stealth = false; u.reborn = false;
+  u.frozen = false;
+  u.sleepLeft = 0; u.winCount = null;
+  u.rushFaceLock = false;          // 第76轮：沉默后关键词没了，打脸限制也一并解除
+  u.harvest = false; u.hitGrow = false; u.restealth = false;
+  u.noRetal = false; u.dodge = false; u.wipeAll = false;
+  u.spellDmgBonus = 0;
+  u.silenced = true;
+  /* 攻击机会重算：不再冻结/睡眠，已上场过就恢复 1 次（刚上场的仍然不能打） */
+  if(!u.sick){ u.canAttack = true; u.attacksLeft = Math.max(u.attacksLeft, 1); }
+  ev({ t:'silence', uid:u.uid });
+}
+
+function triggerDeathrattle(side, u){
+  const foe = other(side);
+  if(u.deathrattle === 'summon11'){
+    summon(side, SPRITE);
+  } else if(u.deathrattle === 'dmgFace1'){
+    G[foe].hp -= 1; checkWin();
+  } else if(u.deathrattle === 'draw1'){
+    drawCards(side, 1);
+  }
+}
+
+/* ================= 出牌 ================= */
+function canPlay(c){ return G.phase === 'my' && !G.over && c.cost <= G.my.mana; }
+
+/* 第39轮：需要指定目标的法术清单 */
+const TARGETED = { dmg1:'any', freeze:'enemy', heal4:'any', heal2:'any', buff11:'friendlyUnit', buff22:'friendlyUnit',
+                   /* 第41轮 */ destroyOne:'enemyUnit', silence:'unit' };
+function spellTargetKind(c){ return c.target || TARGETED[c.spell] || null; }
+
+/* 第44轮：需要选目标的战吼（打工人）—— 上场后进入 bcPending 点选
+ * 第76轮：主厨 heal6 —— 任意一个角色（敌我随从或英雄）回 6 */
+const BC_TARGETED = { dmg1:'enemy', heal6:'any' };
+function bcTargetKind(u){ return u && u.battlecry ? (BC_TARGETED[u.battlecry] || null) : null; }
+function canBcTarget(u, side, unit, caster){
+  /* caster 缺省 = 玩家（点选路径）；AI 自动选时传 'ai'，敌方就变成 'my' */
+  const me = caster || 'my';
+  const foe = other(me);
+  if(!u) return false;
+  const kind = bcTargetKind(u);
+  if(kind === 'any'){
+    /* 治疗类：敌我都能选；无敌/扰魔不吃任何指定，敌方潜行不能选（自家潜行可以） */
+    if(unit && (has(unit,'invincible') || has(unit,'spellImmune'))) return false;
+    if(unit && unit.stealth && side !== me) return false;
+    const mega = megaTauntUnit(side);
+    if(mega && unit !== mega) return false;      // 超级嘲讽锁本方目标
+    return true;
+  }
+  if(side !== foe) return false;                 // 打工人的 1 点伤害只打施法方的敌方
+  if(unit && (unit.stealth || has(unit,'invincible') || has(unit,'spellImmune'))) return false;
+  const mega = megaTauntUnit(foe);
+  if(mega && unit !== mega) return false;        // 超级嘲讽锁目标
+  return true;
+}
+/* 战吼伤害结算（玩家选完目标 / AI 自动选 都走这里） */
+function bcDmg1(u, target){
+  if(target.unit) damageUnit(target.unit, 'ai', 1, null);
+  else {
+    G.ai.hp -= 1;
+    ev({ t:'heroDmg', side:'ai', amount:1, hpAfter:G.ai.hp, max:30 });
+  }
+  G.bcPending = null;
+  render(); commit(); checkWin(); updateHint();
+}
+/* 第76轮：主厨战吼 —— 指定任意角色回 6（随从不超上限，英雄上限 30） */
+function bcHeal6(u, target){
+  if(target.unit) healUnit(target.unit, 6);
+  else healHero(target.side, 6);
+  G.bcPending = null;
+  render(); commit(); checkWin(); updateHint();
+}
+/* 自动选治疗目标（AI / 回合末自动触发）：优先奶缺口最大的自家角色 */
+function bcHealPick(u, side){
+  let best = null, bestGap = 0;
+  for(const x of G[side].board){
+    if(!canBcTarget(u, side, x, side)) continue;
+    const gap = Math.min(6, x.maxHp - x.hp);
+    if(gap > bestGap){ bestGap = gap; best = { side, unit:x }; }
+  }
+  const heroGap = Math.min(6, 30 - G[side].hp);
+  if(heroGap > bestGap){ bestGap = heroGap; best = { side, unit:null }; }
+  return best;
+}
+
+/* 这个目标能不能被这张法术指定
+ * 参数沿用第39轮：side = 目标所在方（my/ai），施法方永远是玩家 'my'。
+ * 第40轮：扰魔免疫一切法术；敌方 w博士的超级嘲讽锁死一切打向敌方的单体法术（伤害/治疗都算） */
+function canSpellTarget(c, side, unit){
+  const t = spellTargetKind(c);
+  if(!t) return false;
+  if(unit && has(unit,'spellImmune')) return false;
+  /* 第42轮：无敌是真的无敌 —— 一切单体法术（含沉默/冻结/治疗/强化）都不能指定它 */
+  if(unit && has(unit,'invincible')) return false;
+  if(side === 'ai'){
+    const mega = megaTauntUnit('ai');
+    if(mega && unit !== mega) return false;      // 打对面的法术只能选 w博士
+  }
+  if(t === 'any') return !unit || !unit.stealth || side === 'my';
+  if(t === 'enemy'){
+    if(side !== 'ai') return false;
+    return !unit || !unit.stealth;
+  }
+  if(t === 'friendlyUnit') return side === 'my' && !!unit;
+  /* 第41轮：橡皮擦（只消灭敌方随从，无敌不吃）；噤声贴纸（敌我随从都行） */
+  if(t === 'enemyUnit') return side === 'ai' && !!unit && !unit.stealth && !has(unit,'invincible');
+  if(t === 'unit') return !!unit && (side === 'my' || !unit.stealth);
+  return false;
+}
+
+/* 第39轮：把一张衍生牌塞进手牌（战吼给牌） */
+function giveCard(side, card){
+  const p = G[side];
+  if(!card) return false;
+  const ok = pushHand(p, Object.assign({}, card));
+  if(ok){
+    ev({ t:'gain', side, id:card.id, name:card.name });
+    if(side === 'my') toast('获得 ' + card.name);
+  } else if(side === 'my') toast('手牌已满，' + card.name + ' 被丢掉了');
+  return ok;
+}
+
+function playCard(c, opts){
+  opts = opts || {};
+  if(castBusy()) return false;               // 上一张法术还在演
+  /* 第44轮：战吼选目标必须先结算，不能再出别的牌 */
+  if(G.bcPending){ deny('先给 ' + G.bcPending.name + ' 的战吼选个目标'); return false; }
+  if(!canPlay(c)){ deny(G.phase !== 'my' ? '现在不是你的回合' : '法力不够'); return false; }
+  const i = G.my.hand.findIndex(x=>x.uid === c.uid);
+  if(i < 0) return false;
+  const kind = kindOf(c);
+
+  /* ---- 武器 / 场地 ---- */
+  if(kind === 'weapon' || kind === 'field'){
+    const src = handEl(c.uid);
+    const from = opts.from || (src ? stagePt(src) : null);
+    G.my.hand.splice(i,1); G.my.mana -= c.cost;
+    if(kind === 'weapon'){
+      const old = G.my.weapon;
+      G.my.weapon = { id:c.id, name:c.name, atk:c.weapon.atk, dur:c.weapon.dur,
+                      spellDmg:c.spellDmg || 0, c:c.c };
+      G.my.heroAtk = G.my.weapon.atk;
+      G.my.heroAttacksLeft = 1;                 // 装备当回合就能砍一刀
+      ev({ t:'equip', side:'my', id:c.id, from });
+      toast(old ? ('换下 ' + old.name + '，装备 ' + c.name) : ('装备 ' + c.name));
+      if(c.battlecry) doBattlecry('my', { battlecry:c.battlecry, uid:null, name:c.name });
+    } else {
+      const old = G.my.field;
+      G.my.field = { id:c.id, name:c.name, field:c.field, c:c.c };
+      ev({ t:'fieldOn', side:'my', id:c.id, from });
+      toast(old ? ('换下 ' + old.name + '，展开 ' + c.name) : ('展开场地 ' + c.name));
+    }
+    G.playedThisTurn++;
+    render(); commit(); updateHint();
+    notePlay('my', c, null, [ kind === 'weapon'
+      ? ('装备 ' + c.weapon.atk + '/' + c.weapon.dur + ' 的武器')
+      : '展开场地' ]);
+    return true;
+  }
+
+  if(kind === 'spell'){
+    /* 需要目标的：进入 pending（点选）等 resolveSpell；拖动路径由 dragEnd 直接调 resolveSpell */
+    if(spellTargetKind(c)){
+      if(opts.target){ resolveSpell(c, opts.target); return true; }
+      G.pending = c; G.sel = null; render(); updateHint();
+      sfx('select');   /* 第108轮：法术进入待选目标 */
+      return true;
+    }
+    const src = handEl(c.uid);
+    const from = opts.from || (src ? stagePt(src) : null);
+    const NC = (typeof NekoCast !== 'undefined' && !ANIM.instant) ? NekoCast : null;
+    const hc = histCard(c);
+    const pre = NC ? NC.snap() : null;
+    G.my.hand.splice(i,1); G.my.mana -= c.cost;
+    G.playedThisTurn++;
+    if(NC) handTakeOut(c.uid);
+    const run = ()=> applyPlainSpell(c, from);
+    if(NC && !NC.isQuiet(c)){
+      /* 有画面可演（群伤/群奶/群buff）→ 亮牌后结算；抽牌/幸运币这种不演，别拖节奏 */
+      NC.spell({ side:'me', card:hc, img:hc.img, kind:NC.kindOfSpell(c),
+                 html:faceHTML(faceOpt(c)), snap:pre, run });
+    } else {
+      run();
+      if(NC) NC.log('my', hc, pre, NC.kindOfSpell(c));
+    }
+    return true;
+  }
+
+  if(G.my.board.length >= MAX_BOARD){ deny('场上最多 ' + MAX_BOARD + ' 个随从'); return false; }
+  const preM = (typeof NekoCast !== 'undefined') ? NekoCast.snap() : null;
+  G.my.hand.splice(i,1); G.my.mana -= c.cost;
+  const u = summon('my', c, opts.idx);
+  if(!u) return false;
+  const last = EV[EV.length - 1];
+  if(last && last.t === 'play' && last.uid === u.uid){
+    if(opts.from) last.from = opts.from;
+    if(opts.scale) last.scale = opts.scale;
+  }
+
+  if(c.combo && G.playedThisTurn > 0){
+    buffUnit(u, c.combo.atk, c.combo.hp);
+    toast('连击！' + c.name + ' +' + c.combo.atk + '/+' + c.combo.hp);
+  }
+  if(u.battlecry) doBattlecry('my', u);
+
+  G.playedThisTurn++;
+  render(); commit();
+  /* 第123轮：随从也进出牌记录（不亮牌，只记一条 + 这一手带出来的死亡/掉血） */
+  notePlay('my', c, preM, ['上场 ' + u.atk + '/' + u.hp]);
+  return true;
+}
+
+/* 第123轮：无目标法术（群伤 / 群奶 / 群 buff）的结算体，亮牌之后才跑 */
+function applyPlainSpell(c, from){
+  /* 幸运币：本回合 +1 法力（可超出本回合上限，硬顶 MAX_MANA+1） */
+  if(c.spell === 'mana1'){
+    G.my.mana = Math.min(MAX_MANA + 1, G.my.mana + 1);
+    toast('幸运币 · 法力 +1');
+  }
+  if(c.spell === 'draw2') drawCards('my', 2);
+  if(c.spell === 'draw1') drawCards('my', 1);
+  if(c.spell === 'draw1spell'){
+    /* 月光书：抽 1，抽到非随从（法术/武器/场地）再抽 1 */
+    const before = G.my.hand.length;
+    drawCards('my', 1);
+    const got = G.my.hand.length > before ? G.my.hand[G.my.hand.length - 1] : null;
+    if(got && kindOf(got) !== 'unit'){
+      toast('月光书 · 抽到' + (kindOf(got) === 'spell' ? '法术' : kindOf(got) === 'weapon' ? '武器' : '场地') + '，再抽 1 张');
+      drawCards('my', 1);
+    }
+  }
+  if(c.spell === 'healAll2'){
+    healHero('my', 2);
+    for(const u of G.my.board) healUnit(u, 2);
+  }
+  if(c.spell === 'aoe1'){
+    const dmg = 1 + spellPower('my');
+    for(const u of G.ai.board.slice()){
+      if(has(u,'spellImmune')) continue;
+      damageUnit(u, 'ai', dmg, null);
+    }
+  }
+  if(c.spell === 'arcane1'){
+    /* 奥术爆发：敌方全体（含英雄）1 点法伤 */
+    const dmg = 1 + spellPower('my');
+    for(const u of G.ai.board.slice()){
+      if(has(u,'spellImmune')) continue;
+      damageUnit(u, 'ai', dmg, null);
+    }
+    G.ai.hp -= dmg;
+    ev({ t:'heroDmg', side:'ai', amount:dmg, hpAfter:G.ai.hp, max:30 });
+  }
+  if(c.spell === 'missiles3'){
+    /* 魔法连弹：3 发各 1 点，每发独立随机。
+     * 第123轮：随机池无视潜行（潜行只是不能被主动指定），扰魔仍旧免疫 */
+    const dmg = 1 + spellPower('my');
+    for(let k=0;k<3;k++){
+      const pool = G.ai.board.filter(u=> !has(u,'spellImmune'));
+      if(pool.length && rnd(pool.length + 1) < pool.length){
+        const t = pool[rnd(pool.length)];
+        damageUnit(t, 'ai', dmg, null);
+      } else {
+        G.ai.hp -= dmg;
+        ev({ t:'heroDmg', side:'ai', amount:dmg, hpAfter:G.ai.hp, max:30 });
+      }
+      if(G.ai.hp <= 0) break;
+    }
+  }
+  if(c.spell === 'destroyAll'){
+    /* 毁灭旋涡：全场随从摧毁（无敌 / 黑化开发猫猫不吃） */
+    let n = 0;
+    for(const s of ['my','ai']){
+      for(const u of G[s].board.slice()){
+        if(has(u,'invincible') || u.wipeAll) continue;
+        killUnit(u, s); n++;
+      }
+    }
+    toast('毁灭旋涡 · 摧毁了 ' + n + ' 个随从');
+  }
+  if(c.spell === 'freezeAll'){
+    for(const u of G.ai.board){
+      if(has(u,'spellImmune') || has(u,'invincible')) continue;
+      u.frozen = true;
+    }
+    toast('安眠曲 · 冻结全体敌方随从');
+  }
+  if(c.spell === 'buffAll11'){
+    for(const u of G.my.board){
+      buffUnit(u, 1, 1);
+      ev({ t:'unitBuff', uid:u.uid, text:'+1/+1' });
+    }
+  }
+  if(c.spell === 'buffAll12'){
+    for(const u of G.my.board){
+      buffUnit(u, 1, 2);
+      ev({ t:'unitBuff', uid:u.uid, text:'+1/+2' });
+    }
+    toast('街角小宴 · 全体 +1/+2');
+  }
+  /* 第41轮：墨雨（敌方随从全体 2 点法伤） */
+  if(c.spell === 'aoe2'){
+    const dmg = 2 + spellPower('my');
+    for(const u of G.ai.board.slice()){
+      if(has(u,'spellImmune')) continue;
+      damageUnit(u, 'ai', dmg, null);
+    }
+    toast('墨雨 · 敌方随从全体 ' + dmg + ' 点');
+  }
+  /* 第41轮：魔力蓄积 —— 法力上限 +1（顶 8）。第42轮：不再返还可用法力（2 费换 1 上限） */
+  if(c.spell === 'ramp'){
+    if(G.my.maxMana < MAX_MANA){
+      G.my.maxMana++;
+      toast('魔力蓄积 · 法力上限 ' + G.my.maxMana);
+      ev({ t:'ramp', side:'my' });
+    } else {
+      /* 上限已满：只返还 1 点本回合法力，不亏光费用 */
+      G.my.mana = Math.min(MAX_MANA + 1, G.my.mana + 1);
+      toast('魔力蓄积 · 上限已满，返还 1 点法力');
+    }
+  }
+  ev({ t:'spell', from, side:'my', w:126, h:168,
+       html: faceHTML({ id:c.id, name:c.name, cost:c.cost, c:c.c, kind:'spell', spell:c.spell, d:cardText(c), rarity:c.rarity }) });
+  render(); commit(); checkWin(); updateHint();
+}
+
+/* 第39轮：抽牌统一入口（牌库空了走疲劳，手牌满了丢弃） */
+function drawCards(side, n){
+  const p = G[side];
+  for(let k=0;k<n;k++){
+    if(p.deck.length){
+      const c = p.deck.pop();
+      if(!pushHand(p, c)){
+        ev({ t:'burn', side, name:c.name });
+        if(side === 'my') toast('手牌已满，' + c.name + ' 被烧掉了');
+      } else if(!ANIM.instant) sfxDraw();   /* 第108轮：连抽自动错开 0.09s */
+    } else {
+      p.fatigue = (p.fatigue || 0) + 1;
+      p.hp -= p.fatigue;
+      ev({ t:'heroDmg', side, amount:p.fatigue, hpAfter:p.hp, max:30 });
+      toast((side === 'my' ? '你' : '对手') + '疲劳 ' + p.fatigue + ' 点');
+    }
+  }
+}
+
+function doBattlecry(side, u){
+  const foe = other(side);
+  const bc = u.battlecry;
+  if(bc === 'dmg1'){
+    /* 第44轮：玩家的打工人手动选 1 个敌方目标（随从或英雄）；AI 仍自动挑。
+       潜行/无敌/扰魔不吃；敌方超级嘲讽锁目标。当场没有合法随从时直接打脸。 */
+    const opts = G[foe].board.filter(x=> canBcTarget(u, foe, x, side));
+    const mega = megaTauntUnit(foe);
+    if(side === 'my' && !ANIM.instant && (opts.length || canBcTarget(u, foe, null, side))){
+      /* 有合法目标才进点选；敌方空场且英雄也不可指定（全潜行等）→ 战吼落空 */
+      G.bcPending = u;
+      toast('打工人的战吼：点一个敌方目标（随从或英雄）');
+      return;
+    }
+    /* AI 自动选：能补刀的先补刀，其次攻击力最高的威胁 */
+    const t = mega || opts.slice().sort((a,b)=> ((b.hp<=1?1:0) - (a.hp<=1?1:0)) || b.atk - a.atk)[0];
+    if(t) damageUnit(t, foe, 1, null);
+    else if(canBcTarget(u, foe, null, side)){
+      G[foe].hp -= 1;
+      ev({ t:'heroDmg', side:foe, amount:1, hpAfter:G[foe].hp, max:30 });
+    }
+    /* 全潜行等无合法目标：战吼落空，不再白砸脸 */
+  } else if(bc === 'heal6'){
+    /* 第76轮：主厨 —— 玩家手选任意角色回 6；AI / 自动触发走缺口最大 */
+    if(side === 'my' && !ANIM.instant){
+      G.bcPending = u;
+      toast('主厨的战吼：点一个角色回复 6 点生命（敌我都行）');
+      return;
+    }
+    const t = bcHealPick(u, side);
+    if(t) bcHeal6(u, t);
+  } else if(bc === 'heal3'){
+    healHero(side, 3);
+  } else if(bc === 'heal2'){
+    healHero(side, 2);
+  } else if(bc === 'draw1'){
+    drawCards(side, 1);
+  } else if(bc === 'freeze'){
+    const ts = G[foe].board.filter(x=> !x.stealth && !has(x,'invincible'));
+    if(ts.length){ ts.sort((a,b)=> b.atk - a.atk); ts[0].frozen = true; }
+  } else if(bc === 'giveBento'){
+    giveCard(side, BENTO);
+  } else if(bc === 'giveCoffee'){
+    giveCard(side, CARD_BY_ID['coffee']);
+  } else if(bc === 'giveGoods'){
+    const id = GOODS_CARDS[rnd(GOODS_CARDS.length)];
+    giveCard(side, CARD_BY_ID[id]);
+  } else if(bc === 'buffAll11'){
+    for(const x of G[side].board){ if(x !== u) buffUnit(x, 1, 1); }
+    if(side === 'my') toast('全体友方随从 +1/+1');
+  } else if(bc === 'healAll2'){
+    healHero(side, 2);
+    for(const x of G[side].board) healUnit(x, 2);
+  } else if(bc === 'dmgAll1'){
+    for(const x of G[foe].board.slice()) damageUnit(x, foe, 1, null);
+  } else if(bc === 'giveGoodsAll'){
+    /* 琉璃：四种商品各一张，费用各 -1（这张牌的实例上减，不影响卡池） */
+    for(const id of GOODS_CARDS){
+      const c = Object.assign({}, CARD_BY_ID[id]);
+      c.cost = Math.max(0, c.cost - 1);
+      c.discount = 1;
+      giveCard(side, c);
+    }
+    if(side === 'my') toast('琉璃 · 全套商品入手，费用各 -1');
+  } else if(bc === 'healAll3'){
+    /* 第76轮：东裕 —— 所有我方单位（含英雄）各治疗 3，不再回满 */
+    for(const x of G[side].board) healUnit(x, 3);
+    healHero(side, 3);
+  } else if(bc === 'silenceRandom'){
+    /* 第122轮：拉斯蒂 —— 随机沉默一个敌方随从。
+     * 第123轮：随机抽取无视潜行（潜行只是「不能被主动指定」，抽签照抽）。
+     * 扰魔/无敌是真免疫，抽到了也沉默不动，所以仍然排除（silenceUnit 内部也挡）。
+     * → 对面只剩一个潜行随从时，100% 沉默它。 */
+    const ts = G[foe].board.filter(x=> !has(x,'invincible') && !has(x,'spellImmune'));
+    if(ts.length){
+      const t = ts[rnd(ts.length)];
+      silenceUnit(t, foe);
+      toast((side === 'my' ? '拉斯蒂' : '对手的拉斯蒂') + ' · 沉默 ' + t.name);
+    } else if(side === 'my'){
+      toast('拉斯蒂 · 对面没有可以沉默的随从');
+    }
+  } else if(bc === 'winIn3'){
+    /* 妖精桑：3 个回合结束后直接胜利（敌方回合计 1 次） */
+    if(u && u.uid){
+      u.winCount = 3;
+      toast('妖精桑 · 3 个回合后赢得对局！');
+    }
+  } else if(bc === 'apocalypse'){
+    /* 黑化开发猫猫：清场 + 弃光手牌 + 摧毁牌库 */
+    ev({ t:'doom', uid:u && u.uid });
+    for(const s of ['my','ai']){
+      for(const x of G[s].board.slice()){
+        if(x === u || has(x,'invincible')) continue;
+        killUnit(x, s);
+      }
+    }
+    const pl = G[side];
+    /* 打出的这张已经离手，这里弃的是剩下的全部手牌 */
+    const nHand = pl.hand.length, nDeck = pl.deck.length;
+    for(const c of pl.hand) ev({ t:'burn', side, name:c.name });
+    pl.hand.length = 0;
+    pl.deck.length = 0;
+    toast('黑化开发猫猫 · 毁灭了一切（弃 ' + nHand + ' 张手牌，摧毁 ' + nDeck + ' 张牌库）');
+  }
+  checkWin();
+}
+
+/* 第39轮：回合结束触发（流浪猫 / 修理工 / 护士 / 篮中兔 + 场地）
+ * 第40轮：虹音 / 依依 / 夫诸 / 索菲娅 / 开发猫猫 + 妖精桑胜利倒数（双方回合都计） */
+function endTurnTriggers(side){
+  const p = G[side];
+  const foe = other(side);
+  for(const u of p.board.slice()){
+    if(u.endTurn === 'selfAtk1'){
+      buffUnit(u, 1, 0);
+      ev({ t:'unitBuff', uid:u.uid, text:'+1攻' });
+    } else if(u.endTurn === 'randHp1'){
+      if(p.board.length){
+        const t = p.board[rnd(p.board.length)];
+        growHp(t, 1);
+        ev({ t:'unitBuff', uid:t.uid, text:'+1血' });
+      }
+    } else if(u.endTurn === 'healHero1'){
+      healHero(side, 1);
+    } else if(u.endTurn === 'healHurt1'){
+      /* 第41轮护士：随机一个受伤友方单位（随从或英雄）回 1 */
+      const hurt = p.board.filter(x=> x.hp < x.maxHp);
+      const heroHurt = p.hp < 30;
+      if(hurt.length && (!heroHurt || rnd(hurt.length + 1) < hurt.length)){
+        healUnit(hurt[rnd(hurt.length)], 1);
+      } else if(heroHurt){
+        healHero(side, 1);
+      }
+    } else if(u.endTurn === 'draw1'){
+      drawCards(side, 1);
+    } else if(u.endTurn === 'others111'){
+      /* 虹音：其他友方随从 +1/+1 并回 1 */
+      for(const x of p.board){
+        if(x === u) continue;
+        buffUnit(x, 1, 1); healUnit(x, 1);
+        ev({ t:'unitBuff', uid:x.uid, text:'+1/+1' });
+      }
+    } else if(u.endTurn === 'randHeal13'){
+      /* 依依：随机一个受伤友方单位回 1~3 */
+      const hurt = p.board.filter(x=> x.hp < x.maxHp);
+      const heroHurt = p.hp < 30;
+      const n = 1 + rnd(3);
+      if(hurt.length && (!heroHurt || rnd(hurt.length + 1) < hurt.length)){
+        const t = hurt[rnd(hurt.length)];
+        healUnit(t, n);
+      } else if(heroHurt){
+        healHero(side, n);
+      }
+    } else if(u.endTurn === 'randBattlecry'){
+      /* 夫诸：随机触发一个友方随从的战吼（以它的名义）
+       * 第41轮：传说随从的战吼不参与（防止白嫖妖精桑胜利倒数 / 误炸自己牌库） */
+      const cands = p.board.filter(x=> x.battlecry && BC_TEXT[x.battlecry] &&
+                                       (CARD_BY_ID[x.id] || {}).rarity !== 'legend');
+      if(cands.length){
+        const t = cands[rnd(cands.length)];
+        toast('夫诸触发了 ' + t.name + ' 的战吼');
+        /* 第44轮：回合末自动触发的战吼不进点选（避免回合末卡流程），走自动选目标 */
+        const keep = ANIM.instant; ANIM.instant = true;
+        doBattlecry(side, t);
+        ANIM.instant = keep;
+      }
+    } else if(u.endTurn === 'spellDmg2'){
+      /* 索菲娅：永久法伤 +2（记在她身上，离场转入 permSp） */
+      u.spellDmgBonus = (u.spellDmgBonus || 0) + 2;
+      ev({ t:'unitBuff', uid:u.uid, text:'法伤+2' });
+      toast('索菲娅 · 法术伤害永久 +2（当前 +' + spellPower(side) + '）');
+    } else if(u.endTurn === 'randBuff33'){
+      /* 开发猫猫：随机友方随从 +3/+3 */
+      if(p.board.length){
+        const t = p.board[rnd(p.board.length)];
+        buffUnit(t, 3, 3);
+        ev({ t:'unitBuff', uid:t.uid, text:'+3/+3' });
+        if(side === 'my') toast('开发猫猫 · ' + t.name + ' +3/+3');
+      }
+    }
+  }
+  /* 场地：花庭秘境 —— 全体友方回 1 */
+  if(p.field && p.field.field === 'garden'){
+    healHero(side, 1);
+    for(const u of p.board) healUnit(u, 1);
+    ev({ t:'fieldPulse', side });
+  }
+  /* 第40轮：妖精桑的胜利倒数 —— 敌我双方回合结束都计 1 次 */
+  for(const s of ['my','ai']){
+    for(const u of G[s].board){
+      if(u.winCount == null) continue;
+      u.winCount--;
+      if(u.winCount > 0){
+        toast('妖精桑 · 距离胜利还有 ' + u.winCount + ' 个回合');
+        ev({ t:'tick', uid:u.uid, n:u.winCount });
+      } else {
+        toast('妖精桑的约定实现了！');
+        G[other(s)].hp = 0;
+        ev({ t:'heroDmg', side:other(s), amount:0, hpAfter:0, max:30 });
+        checkWin();
+        return;
+      }
+    }
+  }
+}
+
+/* 第123轮：法术真正生效的那一段 —— 亮牌演出播完才跑（原来和收费写在一起） */
+function applySpell(c, target, from){
+  const power = spellPower('my');
+  const sp = c.spell;
+  if(sp === 'dmg1' || sp === 'dmg5'){
+    const dmg = (sp === 'dmg5' ? 5 : 1) + power;
+    if(target.unit) damageUnit(target.unit, target.side, dmg, null);
+    else {
+      G[target.side].hp -= dmg;
+      ev({ t:'heroDmg', side:target.side, amount:dmg, hpAfter:G[target.side].hp, max:30 });
+    }
+  } else if(sp === 'freeze'){
+    /* 已冻结 → 改为 4 点伤害（受法伤加成） */
+    if(target.unit){
+      if(target.unit.frozen){
+        damageUnit(target.unit, target.side, 4 + power, null);
+        toast('冰冻贴纸 · 已冻结，造成 ' + (4 + power) + ' 点伤害');
+      } else {
+        target.unit.frozen = true;
+        toast('冰冻贴纸 · 冻结 ' + target.unit.name);
+      }
+    } else {
+      /* 英雄没有冻结态，直接算「已冻结」→ 4 点伤害 */
+      const dmg = 4 + power;
+      G[target.side].hp -= dmg;
+      ev({ t:'heroDmg', side:target.side, amount:dmg, hpAfter:G[target.side].hp, max:30 });
+      toast('冰冻贴纸 · 对英雄 ' + dmg + ' 点伤害');
+    }
+  } else if(sp === 'heal4' || sp === 'heal2'){
+    const n = sp === 'heal4' ? 4 : 2;
+    if(target.unit){
+      const gain = healUnit(target.unit, n);
+      toast(target.unit.name + (gain ? ' 回复 ' + gain + ' 点' : ' 生命已满'));
+    } else healHero(target.side, n);
+  } else if(sp === 'buff11' || sp === 'buff22'){
+    const n = sp === 'buff11' ? 1 : 2;
+    if(target.unit){
+      buffUnit(target.unit, n, n);
+      ev({ t:'unitBuff', uid:target.unit.uid, text:'+' + n + '/+' + n });
+      toast(target.unit.name + ' +' + n + '/+' + n);
+    }
+  } else if(sp === 'destroyOne'){
+    /* 第41轮橡皮擦：消灭一个敌方随从（无敌不吃；复生照常复活一次） */
+    if(target.unit){
+      toast('橡皮擦 · 消灭 ' + target.unit.name);
+      killUnit(target.unit, target.side);
+    }
+  } else if(sp === 'silence'){
+    /* 第41轮噤声贴纸：敌我随从都能沉默。第42轮：无敌/扰魔不吃 */
+    if(target.unit){
+      if(has(target.unit,'invincible') || has(target.unit,'spellImmune')){
+        toast(target.unit.name + ' 免疫法术效果，沉默无效');
+      } else {
+        silenceUnit(target.unit, target.side);
+        toast('噤声贴纸 · ' + target.unit.name + ' 被沉默了');
+      }
+    }
+  }
+  ev({ t:'spell', from, uid:target.unit ? target.unit.uid : null,
+       side:target.unit ? null : target.side, w:126, h:168,
+       html: faceHTML({ id:c.id, name:c.name, cost:c.cost, c:c.c, kind:'spell', spell:c.spell, d:cardText(c), rarity:c.rarity }) });
+  render(); commit(); checkWin(); updateHint();
+}
+
+/* 第123轮：亮牌那半秒里，手牌和魔力先跟着变 —— 不然看起来像「手里还有一张」。
+ * 拖动路径的那张牌已经是飞行体（FLY_SPELL），不能摘。 */
+function handTakeOut(cuid){
+  const el = handEl(cuid);
+  if(!el){ /* 已经不在手牌 DOM 里（拖动路径被拿走当飞行体） */ }
+  else if(el === FLY_SPELL){
+    /* 拖动路径：这张牌已经是飞行体，先淡出，别和亮牌的画面里那张撞成「两张一样的牌」 */
+    el.style.transition = 'opacity .18s';
+    el.style.opacity = '0';
+  } else el.remove();
+  paintBar($('#barMyMp'), G.my.mana, Math.max(1, G.my.maxMana, G.my.mana));
+}
+
+/* 目标在舞台上的位置（单体法术的光球要飞向它） */
+function targetRectOf(target){
+  if(!target) return null;
+  const sel = target.unit ? '[data-uid="' + target.unit.uid + '"]'
+                          : (target.side === 'ai' ? '#barOppHp' : '#barMyHp');
+  const el = document.querySelector(sel);
+  return el ? el.getBoundingClientRect() : null;
+}
+
+/* 自己出法术：付费 → 亮牌（点一下可跳过）→ 结算 → 命中 → 出牌记录。
+ * 付费/离手/计数在亮牌「之前」同步做完，那半秒里不能把这张牌再出一次。 */
+function resolveSpell(c, target, fromPt){
+  const NC = (typeof NekoCast !== 'undefined' && !ANIM.instant) ? NekoCast : null;
+  const hc = histCard(c);
+  const src = handEl(c.uid);
+  const from = fromPt || (src ? stagePt(src) : null);
+  const targetRect = targetRectOf(target);
+  const pre = NC ? NC.snap() : null;
+  const i = G.my.hand.findIndex(x=>x.uid === c.uid);
+  if(i >= 0){ G.my.hand.splice(i,1); G.my.mana -= c.cost; }
+  G.playedThisTurn++;
+  G.pending = null; G.sel = null;
+  if(NC) handTakeOut(c.uid);
+  const run = ()=> applySpell(c, target, from);
+  if(NC && !NC.isQuiet(c)){
+    NC.spell({ side:'me', card:hc, img:hc.img, kind:NC.kindOfSpell(c),
+               html:faceHTML(faceOpt(c)), snap:pre, targetRect, run });
+  } else {
+    run();
+    if(NC) NC.log('my', hc, pre, NC.kindOfSpell(c));
+  }
+}
+
+/* ================= 战斗 ================= */
+/* 第122轮：随从打不了的时候，把真正的原因说出来。
+ * 之前一律是「这个随从这回合不能攻击」，冻结解冻、刚上场、攻击次数用完
+ * 三种情况长得一模一样，玩家只能猜是不是 bug。 */
+function whyNoAttack(u){
+  if(!u) return '没有这个随从';
+  if(u.frozen) return u.name + ' 被冻结了 · 跳过这次攻击机会';
+  if(u.thawed) return u.name + ' 刚解冻 · 这一回合不能攻击（下回合恢复）';
+  if(u.sleepLeft > 0) return u.name + ' 还在睡眠中（剩 ' + u.sleepLeft + ' 回合）';
+  if(G.over) return '对局已经结束了';
+  if(G.phase !== attSideOf(u)) return '现在不是它的回合';
+  if(u.sick && u.attacksLeft <= 0) return u.name + ' 刚上场 · 这一回合不能攻击（疾驰 / 突袭除外）';
+  if(u.attacksLeft <= 0) return (has(u,'windfury') ? u.name + ' 本回合的两次攻击都用完了'
+                                                    : u.name + ' 这一回合已经攻击过了');
+  return u.name + ' 这回合不能攻击';
+}
+
+function canAttackNow(u){
+  return !!(u && u.canAttack && !u.sick && u.attacksLeft > 0 && !u.frozen && !(u.sleepLeft > 0));
+}
+/* 第76轮：这个随从现在能不能打英雄。
+   突袭随从刚上场那一回合只能砍随从，自己的下个回合开始解禁。 */
+function rushFaceBlocked(u){
+  return !!(u && u.rushFaceLock && has(u,'rush') && !has(u,'charge'));
+}
+
+function attack(att, defSide, defUnit){
+  if(castBusy()) return false;               // 法术演出期间不接受攻击
+  if(!canAttackNow(att)) return false;
+  const attSide = attSideOf(att);
+
+  if(defUnit && defUnit.stealth){ deny('潜行中的随从无法被指定'); return false; }
+  /* 第40轮：超级嘲讽优先于普通守护 */
+  const mega = megaTauntUnit(defSide);
+  if(mega && defUnit !== mega){ deny('w博士在场：一切攻击只能打它'); return false; }
+  const taunts = tauntUnits(defSide);
+  if(!mega && taunts.length && (!defUnit || !has(defUnit,'taunt'))){
+    deny('必须先攻击守护随从'); return false;
+  }
+  if(!defUnit && rushFaceBlocked(att)){ deny('突袭刚上场这回合只能攻击随从'); return false; }
+
+  att.attacksLeft--;
+  if(att.attacksLeft <= 0) att.canAttack = false;
+  if(att.stealth){
+    att.stealth = false;
+    if(att.restealth) att.stealth = true;      // 鲸鱼喵：攻击后回潜
+  }
+
+  ev({ t:'attack', uid:att.uid, target:defUnit ? defUnit.uid : null, side:attSide });
+
+  if(defUnit){
+    const defAtk = defUnit.atk;
+    const defPoison = has(defUnit,'poison');
+    /* 樱花噬魂（第76轮重做）：
+     * 生命继承 =「猎物原血量 − 自己的攻击力」，剧毒多打的那部分不算，
+     * 否则剧毒秒杀永远继承 0 血，噬魂对樱花等于半废。
+     * 结算顺序：先吃反击（按交换前的身材判生死）→ 活下来才继承。
+     * 这样「反击 ≥ 自己当前血」必定同归，吸来的血只当后续成长的血池，
+     * 不会出现「越吸越打不死」的滚雪球。 */
+    const preyA = defUnit.atk, preyH = Math.max(0, defUnit.hp);
+    const rawAtk = att.atk;
+    const dealt = damageUnit(defUnit, defSide, att.atk, { kw: att.kw, combat:true });
+    const preyGone = G[defSide].board.indexOf(defUnit) < 0 || defUnit.rebornUsed;
+    if(has(att,'lifesteal') && dealt > 0) healHero(attSide, dealt);
+    // 反击：即使防守方已被打死，伤害照算（炉石规则）；琳不吃反击
+    if(!att.noRetal){
+      damageUnit(att, attSide, defAtk, defPoison ? { kw:['poison'], combat:true } : { combat:true });
+    }
+    if(att.harvest && preyGone && G[attSide].board.indexOf(att) >= 0){
+      const gainH = Math.max(0, preyH - rawAtk);
+      buffUnit(att, preyA, gainH);
+      ev({ t:'unitBuff', uid:att.uid, text:'+' + preyA + '/+' + gainH });
+      toast('樱花继承了 ' + defUnit.name + ' 的 +' + preyA + '/+' + gainH);
+    }
+  } else {
+    G[defSide].hp -= att.atk;
+    ev({ t:'heroDmg', side:defSide, amount:att.atk, hpAfter:G[defSide].hp, max:30 });
+    if(has(att,'lifesteal')) healHero(attSide, att.atk);
+  }
+  G.sel = null;
+  render(); commit(); checkWin(); updateHint();
+  return true;
+}
+
+/* ================= 第39轮：武器 / 英雄攻击 =================
+ * 装备武器后英雄本体有攻击力，每回合可亲自攻击一次，攻击消耗 1 耐久。
+ * 打随从会吃到反击（英雄掉血），打英雄不会。 */
+function heroCanAttack(side){
+  const p = G[side];
+  return !!(p.weapon && p.weapon.dur > 0 && p.heroAtk > 0 && p.heroAttacksLeft > 0 &&
+            G.phase === side && !G.over);
+}
+function heroAttack(side, defSide, defUnit){
+  if(!heroCanAttack(side)) return false;
+  const p = G[side];
+  if(defUnit && defUnit.stealth){ deny('潜行中的随从无法被指定'); return false; }
+  const mega = megaTauntUnit(defSide);
+  if(mega && defUnit !== mega){ deny('w博士在场：一切攻击只能打它'); return false; }
+  const taunts = tauntUnits(defSide);
+  if(!mega && taunts.length && (!defUnit || !has(defUnit,'taunt'))){ deny('必须先攻击守护随从'); return false; }
+
+  p.heroAttacksLeft--;
+  const dmg = p.heroAtk;
+  ev({ t:'heroAttack', side, target:defUnit ? defUnit.uid : null, defSide });
+  if(defUnit){
+    const back = defUnit.atk;
+    damageUnit(defUnit, defSide, dmg, { combat:true });
+    if(back > 0){
+      p.hp -= back;
+      ev({ t:'heroDmg', side, amount:back, hpAfter:p.hp, max:30 });
+    }
+  } else {
+    G[defSide].hp -= dmg;
+    ev({ t:'heroDmg', side:defSide, amount:dmg, hpAfter:G[defSide].hp, max:30 });
+  }
+  /* 耐久 -1，归零碎裂 */
+  p.weapon.dur--;
+  if(p.weapon.dur <= 0){
+    const nm = p.weapon.name;
+    p.weapon = null; p.heroAtk = 0; p.heroAttacksLeft = 0;
+    ev({ t:'weaponBreak', side });
+    toast(nm + ' 耐久耗尽，碎裂了');
+  }
+  G.sel = null;
+  render(); commit(); checkWin(); updateHint();
+  return true;
+}
+
+function checkWin(){
+  if(G.over) return;
+  if(G.ai.hp > 0 && G.my.hp > 0) return;
+  G.over = true; G.phase = 'over';
+  const win = G.ai.hp <= 0;
+  SAVE.plays = (SAVE.plays || 0) + 1;
+  const gain = win ? LV_COIN[Math.max(0, Math.min(LV_COIN.length - 1, G.diff - 1))] : LOSE_COIN;
+  if(win) SAVE.wins = (SAVE.wins || 0) + 1;
+  SAVE.coins += gain;
+  /* 第108轮：胜负 jingle + 金币入账音。
+   * 结算面板要等动画队列播完才盖上来（下面的 whenIdle），
+   * 所以 jingle 也排到那一刻，delay 0.5s 躲开最后一个「敌人倒下」。
+   * BGM 先淡出对局曲，jingle 唱完再回小镇曲（胜 2.2s / 负 2.8s）。 */
+  if(!ANIM.instant){
+    const fanfare = ()=>{
+      sfx(win ? 'win' : 'lose', { delay:0.5 });
+      if(gain > 0) sfx('coin', { delay:1.35 });
+      bgm(null);
+      setTimeout(()=> bgm('town'), win ? 2200 : 2800);
+    };
+    if(ANIM.playing || EV.length) whenIdle(fanfare); else fanfare();
+  }
+  writeSave(SAVE);
+  $('#coins').textContent = SAVE.coins;
+  $('#resTitle').textContent = win ? '你赢了' : '你输了';
+  $('#resTitle').style.color = win ? '#9dffd0' : '#ff9ab4';
+  $('#resSub').textContent = win ? '对手生命归零' : '你的生命归零';
+  $('#resRew').textContent = '+' + gain + ' 金币';
+  setTimeout(()=>{
+    const show = ()=> $('#over').classList.add('show');
+    if(ANIM.playing || EV.length) whenIdle(show); else show();
+  }, 420);
+  render();
+}
+
+/* ================= AI ================= */
+function aiCfg(){ return DIFFS[Math.max(0, Math.min(DIFFS.length - 1, G.diff - 1))]; }
+/* 第183轮：目标威胁评估（识别妖精桑/博士倒计时、索菲娅/夫诸/开发猫猫回合末发动机、剧毒/风怒/连击/法伤） */
+function aiThreatScore(u){
+  if(!u) return 0;
+  let sc = u.atk * 2 + u.hp;
+  if(u.winCount != null) sc += 28;
+  if(has(u,'megaTaunt')) sc += 18;
+  if(u.endTurn) sc += 9;
+  if(has(u,'windfury')) sc += 7;
+  if(has(u,'poison')) sc += 6;
+  if(u.noRetal || u.hitGrow || u.harvest || u.restealth) sc += 6;
+  if((u.spellDmgBonus || 0) > 0) sc += 5 * u.spellDmgBonus;
+  if(has(u,'taunt')) sc += 4;
+  if(u.shield || u.reborn) sc += 3;
+  return sc;
+}
+function aiBurnDmg(c){
+  const p = spellPower('ai');
+  if(c.spell === 'dmg5') return 5 + p;
+  if(c.spell === 'dmg1' || c.spell === 'arcane1') return 1 + p;
+  return 0;
+}
+
+/* 第77轮：这些法术即使"没别的可出"也别乱丢 —— 空放等于白扔一张牌。
+   毁灭旋涡会连自己场面一起炸；安眠曲空场没意义；
+   橡皮擦/噤声贴纸没目标时纯亏。 */
+const AI_SPELL_HOLD = {
+  destroyAll:true, freezeAll:true, destroyOne:true, silence:true
+};
+/* 第77轮：这几张"有目标才有意义"，没目标时宁可留着（但笨 AI 仍可能乱丢别的） */
+function aiSpellWorthless(c){
+  const sp = c.spell;
+  const mine = G.ai.board.length;
+  const foes = G.my.board.filter(u=> !has(u,'spellImmune') && !has(u,'invincible')).length;
+  if(sp === 'buff11' || sp === 'buff22') return mine === 0;
+  if(sp === 'buffAll11' || sp === 'buffAll12') return mine === 0;
+  if(sp === 'freeze') return foes === 0 && G.my.hp > 4 + spellPower('ai');
+  return false;
+}
+
+function aiTurn(){
+  if(G.over || G.phase !== 'ai') return;
+  ANIM.spd = 0.58;                       // 对手回合动画快一点，别让人干等
+
+  const step = ()=>{
+    if(G.over || G.phase !== 'ai') return;
+    if(G.paused){ setTimeout(step, 300); return; }
+    if(ANIM.playing){ setTimeout(step, 120); return; }   // 等这一手演完再想下一步
+    /* 第122轮：法术亮牌演出期间不出下一手（否则牌还在天上飞，下一张已经打出来了） */
+    if(typeof NekoCast !== 'undefined' && NekoCast.busy){ setTimeout(step, 150); return; }
+    const cfg = aiCfg();
+
+    /* 第38轮：AI 的幸运币 —— 手上正好差 1 费能出更贵的牌时才用，别白花 */
+    const coin = G.ai.hand.find(c=> c.spell === 'mana1');
+    if(coin){
+      const best = G.ai.hand.filter(c=> !c.token && isUnitCard(c) && c.cost <= G.ai.mana + 1)
+                            .sort((a,b)=> b.cost - a.cost)[0];
+      const nowBest = G.ai.hand.filter(c=> !c.token && isUnitCard(c) && c.cost <= G.ai.mana)
+                               .sort((a,b)=> b.cost - a.cost)[0];
+      const gain = best && (!nowBest || best.cost > nowBest.cost) &&
+                   G.ai.board.length < MAX_BOARD && G.ai.mana < MAX_MANA + 1;
+      if(gain && (Math.random() < .5 + cfg.smart * .5)){
+        G.ai.hand.splice(G.ai.hand.indexOf(coin), 1);
+        G.ai.mana = Math.min(MAX_MANA + 1, G.ai.mana + 1);
+        G.playedThisTurn++;
+        toast('对手用了幸运币');
+        notePlay('enemy', { name:'幸运币', cost:0, text:'本回合 +1 法力', rarity:'common' }, null, ['法力 +1']);
+        render(); commit(); setTimeout(step, 240); return;
+      }
+    }
+
+    /* 第39轮：AI 装武器 / 开场地（比随从优先度低一点，但没随从可出时先铺） */
+    const gear = G.ai.hand.filter(c=> (kindOf(c) === 'weapon' || kindOf(c) === 'field') &&
+                                     c.cost <= G.ai.mana &&
+                                     (kindOf(c) === 'weapon' ? !G.ai.weapon : !G.ai.field));
+    if(gear.length && (Math.random() < .35 + cfg.smart * .55)){
+      const g = gear.slice().sort((a,b)=> b.cost - a.cost)[0];
+      const preG = (typeof NekoCast !== 'undefined') ? NekoCast.snap() : null;
+      G.ai.hand.splice(G.ai.hand.indexOf(g), 1);
+      G.ai.mana -= g.cost;
+      if(kindOf(g) === 'weapon'){
+        G.ai.weapon = { id:g.id, name:g.name, atk:g.weapon.atk, dur:g.weapon.dur,
+                        spellDmg:g.spellDmg || 0, c:g.c };
+        G.ai.heroAtk = g.weapon.atk; G.ai.heroAttacksLeft = 1;
+        ev({ t:'equip', side:'ai', id:g.id });
+        toast('对手装备 ' + g.name);
+        if(g.battlecry) doBattlecry('ai', { battlecry:g.battlecry, uid:null, name:g.name });
+      } else {
+        G.ai.field = { id:g.id, name:g.name, field:g.field, c:g.c };
+        ev({ t:'fieldOn', side:'ai', id:g.id });
+        toast('对手展开场地 ' + g.name);
+      }
+      G.playedThisTurn++;
+      notePlay('enemy', g, preG, [ kindOf(g) === 'weapon'
+        ? ('装备 ' + g.weapon.atk + '/' + g.weapon.dur + ' 的武器') : '展开场地' ]);
+      render(); commit(); setTimeout(step, 260); return;
+    }
+
+    /* 第77轮：手牌见底就先把牌抽回来，别后期干站着。
+       以前只有"聪明判定"通过才丢抽牌法术，手牌空了照样空过一整回合。 */
+    const handLow = G.ai.hand.filter(c=> !c.token).length <= 2;
+    if(handLow && G.ai.deck.length && G.ai.hand.length < HAND_MAX){
+      const drawSp = G.ai.hand.filter(c=> c.cost <= G.ai.mana &&
+        (c.spell === 'draw2' || c.spell === 'draw1' || c.spell === 'draw1spell'))
+        .sort((a,b)=> b.cost - a.cost)[0];
+      if(drawSp){
+        G.ai.hand.splice(G.ai.hand.indexOf(drawSp), 1);
+        G.ai.mana -= drawSp.cost;
+        aiCast(drawSp, step, 240);
+        G.playedThisTurn++;
+        return;
+      }
+      /* 手里没抽牌法术，但有邮差猫（战吼抽 1）就先下它 */
+      if(G.ai.board.length < MAX_BOARD){
+        const pc = G.ai.hand.find(c=> c.id === 'postcat' && c.cost <= G.ai.mana);
+        if(pc){
+          const preP = (typeof NekoCast !== 'undefined') ? NekoCast.snap() : null;
+          G.ai.hand.splice(G.ai.hand.indexOf(pc), 1);
+          G.ai.mana -= pc.cost;
+          const u = summon('ai', pc);
+          if(u.battlecry) doBattlecry('ai', u);
+          G.playedThisTurn++;
+          if(u) notePlay('enemy', pc, preP, ['上场 ' + u.atk + '/' + u.hp]);
+          render(); commit(); setTimeout(step, 240); return;
+        }
+      }
+    }
+
+    /* 第183轮：聪明 AI 先判法术直伤斩杀 + 先置关键法术（跳费/清场/解大怪/沉默）再铺自己随从，
+     * 避免先下随从再丢毁灭旋涡自炸、或忽略陨石直伤斩杀。 */
+    if(cfg.smart >= 0.7){
+      const mega = megaTauntUnit('my');
+      // 0a) 直伤法术斩杀脸（无超级嘲讽）
+      if(!mega){
+        const burnKill = G.ai.hand.find(c=> kindOf(c) === 'spell' && c.cost <= G.ai.mana && aiBurnDmg(c) >= G.my.hp);
+        if(burnKill){
+          G.ai.hand.splice(G.ai.hand.indexOf(burnKill), 1);
+          G.ai.mana -= burnKill.cost;
+          aiCast(burnKill, step, 240);
+          G.playedThisTurn++;
+          return;
+        }
+      }
+      // 0b) 先置关键法术：跳费 > 清场(毁灭旋涡/墨雨) > 单解(橡皮擦) > 沉默(噤声贴纸)
+      const preOrder = ['ramp', 'destroyAll', 'aoe2', 'destroyOne', 'silence'];
+      for(const tag of preOrder){
+        const preSp = G.ai.hand.find(c=> kindOf(c) === 'spell' && c.spell === tag && c.cost <= G.ai.mana && canUseSpell(c));
+        if(preSp){
+          G.ai.hand.splice(G.ai.hand.indexOf(preSp), 1);
+          G.ai.mana -= preSp.cost;
+          aiCast(preSp, step, 260);
+          G.playedThisTurn++;
+          return;
+        }
+      }
+    }
+
+    // 1) 出随从：高难度挑最贵的，低难度会随手丢（聪明 AI 会先打非连击牌再出连击牌）
+    if(G.ai.board.length < MAX_BOARD){
+      let playable = G.ai.hand.filter(c=> isUnitCard(c) && !c.token && c.cost <= G.ai.mana);
+      /* 第40轮：黑化开发猫猫会弃光自己的手牌牌库 —— 聪明 AI 只在手里没别的可出
+         或场面明显落后时才砸；笨 AI 抽到就乱丢（符合人设） */
+      if(playable.some(c=> c.id === 'darkcat') && cfg.smart >= .6){
+        const others = playable.filter(c=> c.id !== 'darkcat');
+        const behind = G.my.board.length > G.ai.board.length + 1;
+        if(others.length && !behind) playable = others;
+      }
+      /* 第183轮：还没出过牌时若手里既有连击随从又有其他能配出连击的廉价随从，先出廉价随从触发连击 */
+      if(cfg.smart >= 0.7 && G.playedThisTurn === 0 && playable.some(c=> c.combo)){
+        const nonCombo = playable.filter(c=> !c.combo && playable.some(k=> k.combo && k.cost + c.cost <= G.ai.mana));
+        if(nonCombo.length) playable = nonCombo;
+      }
+      if(playable.length){
+        let m;
+        if(Math.random() < cfg.rand) m = playable[Math.floor(Math.random() * playable.length)];
+        else {
+          const rarBonus = c => c.rarity === 'legend' ? 0.6 : c.rarity === 'epic' ? 0.3 : 0;
+          m = playable.slice().sort((a,b)=> (b.cost + rarBonus(b)) - (a.cost + rarBonus(a)) || b.atk - a.atk)[0];
+        }
+        const preM = (typeof NekoCast !== 'undefined') ? NekoCast.snap() : null;
+        G.ai.hand.splice(G.ai.hand.indexOf(m), 1);
+        G.ai.mana -= m.cost;
+        const u = summon('ai', m);
+        if(m.combo && G.playedThisTurn > 0) buffUnit(u, m.combo.atk, m.combo.hp);
+        if(u.battlecry) doBattlecry('ai', u);
+        G.playedThisTurn++;
+        if(u) notePlay('enemy', m, preM, ['上场 ' + u.atk + '/' + u.hp]);
+        render(); commit(); setTimeout(step, 260); return;
+      }
+    }
+
+    // 2) 法术（第183轮修复：AI_SPELL_HOLD 只禁乱丢，canUseSpell(c) 满足时允许正常施放毁灭旋涡/橡皮擦/安眠曲/沉默！）
+    const nothingToPlay = !G.ai.hand.some(c=> isUnitCard(c) && !c.token && c.cost <= G.ai.mana);
+    const sp = G.ai.hand.find(c=> kindOf(c) === 'spell' && c.spell !== 'mana1' && c.cost <= G.ai.mana &&
+      (AI_SPELL_HOLD[c.spell] ? canUseSpell(c) : (Math.random() < cfg.smart ? canUseSpell(c) : true)));
+    const spLoose = sp ? null : (nothingToPlay && G.ai.mana > 0
+      ? G.ai.hand.find(c=> kindOf(c) === 'spell' && c.spell !== 'mana1' && c.cost <= G.ai.mana &&
+                           !AI_SPELL_HOLD[c.spell] && !aiSpellWorthless(c))
+      : null);
+    const spUse = sp || spLoose;
+    if(spUse){
+      G.ai.hand.splice(G.ai.hand.indexOf(spUse), 1);
+      G.ai.mana -= spUse.cost;
+      aiCast(spUse, step, 260);
+      G.playedThisTurn++;
+      return;
+    }
+
+    // 3) 进攻（第183轮升级：把风怒多次攻击/英雄武器/手里直伤纳入斩杀线，并用最省攻击手解高威胁发动机）
+    const ready = G.ai.board.filter(u=> canAttackNow(u));
+    if(ready.length){
+      const taunts = tauntUnits('my');
+      const foes = G.my.board.filter(x=> !x.stealth);
+      const mega = megaTauntUnit('my');
+      let u = ready[0];
+      let target = null;
+
+      if(mega){
+        // 超级嘲讽：优先用带剧毒/圣盾/先攻或最小溢出击杀的随从打
+        u = ready.slice().sort((a,b)=> (has(b,'poison')?1:0) - (has(a,'poison')?1:0) || b.atk - a.atk)[0];
+        target = mega;
+      } else if(taunts.length){
+        target = taunts.slice().sort((a,b)=> a.hp - b.hp || aiThreatScore(b) - aiThreatScore(a))[0];
+        // 优先挑能刚好打死且自己存活/最小溢出攻击者
+        const killers = ready.filter(x=> has(x,'poison') || x.atk >= target.hp);
+        if(killers.length){
+          u = killers.slice().sort((a,b)=>
+            ((b.hp > target.atk || b.shield || b.noRetal) ? 1 : 0) - ((a.hp > target.atk || a.shield || a.noRetal) ? 1 : 0) ||
+            a.atk - b.atk)[0];
+        }
+      } else if(cfg.smart >= 0.6){
+        // 算全额斩杀（含风怒剩余次数 + 英雄武器 + 手里直伤法术）
+        const boardFace = ready.reduce((a,x)=> a + (rushFaceBlocked(x) ? 0 : x.atk * (x.attacksLeft || 1)), 0);
+        const wpnFace = heroCanAttack('ai') ? (G.ai.heroAtk || 0) : 0;
+        let handBurn = 0, remMana = G.ai.mana;
+        for(const hc of G.ai.hand.filter(c=> kindOf(c) === 'spell' && aiBurnDmg(c) > 0).sort((a,b)=> a.cost - b.cost)){
+          if(hc.cost <= remMana){ handBurn += aiBurnDmg(hc); remMana -= hc.cost; }
+        }
+        if(boardFace + wpnFace + handBurn >= G.my.hp){
+          // 斩杀局：挑能打脸的随从直接走脸！
+          const facer = ready.find(x=> !rushFaceBlocked(x));
+          if(facer){ u = facer; target = null; }
+        } else {
+          // 按威胁分找最值得解的敌方随从（白吃 > 解高危发动机）
+          const rankedFoes = foes.slice().sort((a,b)=> aiThreatScore(b) - aiThreatScore(a));
+          // 先找全队任意随从能无损白吃的高威胁目标
+          for(const f of rankedFoes){
+            const freeEat = ready.filter(x=> (x.atk >= f.hp || has(x,'poison')) && (x.shield || x.noRetal || f.atk < x.hp))
+                                 .sort((a,b)=> a.atk - b.atk)[0];
+            if(freeEat){ u = freeEat; target = f; break; }
+          }
+          // 高水平：敌方有高危发动机（索菲娅/夫诸/妖精桑/风怒/剧毒/高攻）哪怕 1 换 1 也要换掉
+          if(!target && cfg.smart >= 0.9){
+            for(const f of rankedFoes){
+              if(aiThreatScore(f) < 12) continue;
+              const trader = ready.filter(x=> (x.atk >= f.hp || has(x,'poison')) && (x.atk + x.hp <= f.atk + f.hp + 2 || aiThreatScore(f) >= 16))
+                                  .sort((a,b)=> (a.atk + a.hp) - (b.atk + b.hp))[0];
+              if(trader){ u = trader; target = f; break; }
+            }
+          }
+          // 若还是没目标，且选中的随从是突袭不能打脸，帮它挑一个最合适的随从撞
+          if(!target && rushFaceBlocked(u) && rankedFoes.length){
+            target = rankedFoes[0];
+          }
+        }
+      } else {
+        // 低水平：一半概率闷头打脸，一半概率随便挑一个
+        target = (Math.random() < 0.5 || !foes.length) ? null : foes[Math.floor(Math.random() * foes.length)];
+      }
+
+      let done = false;
+      if(target) done = attack(u, 'my', target);
+      else if(!rushFaceBlocked(u)) done = attack(u, 'my', null);
+      if(!done){ u.attacksLeft = 0; u.canAttack = false; }   // 打不了就歇着，防死循环
+      checkWin(); render(); setTimeout(step, 300); return;
+    }
+
+    /* 第39轮：AI 用武器亲自砍一刀（有守护先砍守护，否则打脸） */
+    if(heroCanAttack('ai')){
+      const mega = megaTauntUnit('my');
+      const taunts = tauntUnits('my');
+      const foes = G.my.board.filter(x=> !x.stealth);
+      let t = null;
+      if(mega) t = mega;
+      else if(taunts.length) t = taunts.slice().sort((a,b)=> a.hp - b.hp)[0];
+      else if(cfg.smart >= .6){
+        t = foes.filter(x=> x.hp <= G.ai.heroAtk && x.atk < G.ai.hp)
+                .sort((a,b)=> (b.atk + b.hp) - (a.atk + a.hp))[0] || null;
+      }
+      if(!heroAttack('ai', 'my', t)){
+        /* 目标不合法（比如潜行）就跳过这次英雄攻击，别死循环 */
+        G.ai.heroAttacksLeft = 0;
+      }
+      checkWin(); render(); setTimeout(step, 300); return;
+    }
+
+    setTimeout(()=>{
+      if(G.over) return;
+      if(ANIM.playing){ setTimeout(step, 150); return; }
+      endTurnTriggers('ai');
+      G.turn++;
+      render(); commit();
+      whenIdle(()=>{ if(!G.over) startTurn('my'); });
+    }, 300);
+  };
+  setTimeout(step, 280);
+}
+
+/* 第122轮（A2023）：对手出法术 = 先亮牌、再结算、最后补命中与记录。
+ * · 有目标的法术（伤害/消灭/群伤/治疗/强化）走 NekoCast.spell：
+ *   亮牌 1.1 秒（点一下可跳过）→ 光球飞过去 → 结算 → 命中标记 → 左侧出牌记录。
+ * · 抽牌/跳费这类没有目标的法术不出演出，只记一条记录，别把节奏拖成幻灯片。
+ * · ANIM.instant（批量模拟/取证）时完全跳过演出，直接结算，跟以前一模一样。 */
+function histCard(c){
+  return { name:c.name, cost:c.cost, text:cardText(c), rarity:c.rarity,
+           img:(typeof artPath === 'function' ? artPath(c.id) : null) };
+}
+/* 第123轮：随从 / 武器 / 场地这类不演法术的牌，也记一条出牌记录。
+ * pre 传结算前的快照，能把这一手顺带打死的随从一起写进悬停提示。 */
+function notePlay(side, c, pre, lines){
+  if(typeof NekoCast === 'undefined') return;
+  try{ NekoCast.play(side, histCard(c), pre || null, lines); }catch(_){}
+}
+function aiCast(c, next, gapMs){
+  const fin = ()=>{
+    checkWin(); render(); commit();
+    if(!G.over && G.phase === 'ai') setTimeout(next, gapMs || 260);
+  };
+  const NC = (typeof NekoCast !== 'undefined') ? NekoCast : null;
+  if(!NC || ANIM.instant){ castAiSpell(c); fin(); return; }
+  const kind = NC.kindOfSpell(c);
+  if(NC.isQuiet(c)){                       // 抽牌 / 跳费：不出演出，只记一条
+    const pre = NC.snap();
+    castAiSpell(c);
+    NC.log('enemy', histCard(c), pre, kind);
+    fin();
+    return;
+  }
+  NC.spell({
+    side:'enemy', card:histCard(c), img:histCard(c).img, kind:kind,
+    html:faceHTML(faceOpt(c)), snap:NC.snap(),
+    run:()=>{ castAiSpell(c); }, then:fin
+  });
+}
+
+function castAiSpell(c){
+  const sp = c.spell;
+  const power = spellPower('ai');
+  /* 第40轮：扰魔不吃任何法术；我方 w博士在场时单体法术只能砸它。第42轮：无敌也不吃 */
+  /* foes：可以被「指定」的目标（潜行挡掉）；foeAoe：群体/随机吃的（潜行照吃，只有扰魔/无敌免疫） */
+  const foes = G.my.board.filter(u=> !u.stealth && !has(u,'spellImmune') && !has(u,'invincible'));
+  const foeAoe = G.my.board.filter(u=> !has(u,'spellImmune') && !has(u,'invincible'));
+  const mega = megaTauntUnit('my');
+  const mine = G.ai.board;
+  const faceDmg = n => { G.my.hp -= n; ev({ t:'heroDmg', side:'my', amount:n, hpAfter:G.my.hp, max:30 }); };
+  if(sp === 'mana1'){ G.ai.mana = Math.min(MAX_MANA + 1, G.ai.mana + 1); return; }
+  if(sp === 'draw2'){ drawCards('ai', 2); return; }
+  if(sp === 'draw1'){ drawCards('ai', 1); return; }
+  if(sp === 'draw1spell'){
+    const before = G.ai.hand.length;
+    drawCards('ai', 1);
+    const got = G.ai.hand.length > before ? G.ai.hand[G.ai.hand.length - 1] : null;
+    if(got && kindOf(got) !== 'unit') drawCards('ai', 1);
+    return;
+  }
+  if(sp === 'healAll2'){
+    healHero('ai', 2);
+    for(const u of mine) healUnit(u, 2);
+    return;
+  }
+  if(sp === 'aoe1'){
+    for(const u of foeAoe.slice()) damageUnit(u, 'my', 1 + power, null);
+    return;
+  }
+  /* 第41轮：墨雨 —— 敌方随从全体 2 点（不打英雄；群体伤害潜行也吃） */
+  if(sp === 'aoe2'){
+    for(const u of G.my.board.slice()){
+      if(has(u,'spellImmune')) continue;
+      damageUnit(u, 'my', 2 + power, null);
+    }
+    return;
+  }
+  /* 第41轮：魔力蓄积 —— 上限 +1（顶 8）。第42轮：不返还可用法力；满上限时只返 1 点 */
+  if(sp === 'ramp'){
+    if(G.ai.maxMana < MAX_MANA){ G.ai.maxMana++; ev({ t:'ramp', side:'ai' }); }
+    else G.ai.mana = Math.min(MAX_MANA + 1, G.ai.mana + 1);
+    return;
+  }
+  /* 第41/183轮：橡皮擦 —— 消灭威胁分最高的敌方随从（超级嘲讽锁定时只能擦它；无敌不吃） */
+  if(sp === 'destroyOne'){
+    if(mega){ killUnit(mega, 'my'); return; }
+    const killable = foes.filter(u=> !has(u,'invincible'));
+    const t = killable.sort((a,b)=> aiThreatScore(b) - aiThreatScore(a))[0];
+    if(t) killUnit(t, 'my');
+    return;
+  }
+  /* 第41轮：噤声贴纸 —— 优先剥掉最麻烦的关键词随从；没有就沉默最大威胁 */
+  if(sp === 'silence'){
+    const juicy = foes.filter(u=>
+      u.shield || u.reborn || has(u,'taunt') || has(u,'megaTaunt') ||
+      u.sleepLeft > 0 || u.winCount != null || u.hitGrow || u.dodge ||
+      u.restealth || u.noRetal || u.harvest || (u.spellDmgBonus || 0) > 0);
+    const t = (juicy.length ? juicy : foes).sort((a,b)=> (b.atk + b.hp) - (a.atk + a.hp))[0];
+    if(t) silenceUnit(t, 'my');
+    return;
+  }
+  if(sp === 'arcane1'){
+    for(const u of foeAoe.slice()) damageUnit(u, 'my', 1 + power, null);
+    faceDmg(1 + power);
+    return;
+  }
+  if(sp === 'missiles3'){
+    for(let k=0;k<3;k++){
+      /* 第123轮：随机无视潜行，扰魔照旧免疫 */
+      const pool = G.my.board.filter(u=> !has(u,'spellImmune'));
+      if(pool.length && rnd(pool.length + 1) < pool.length){
+        damageUnit(pool[rnd(pool.length)], 'my', 1 + power, null);
+      } else faceDmg(1 + power);
+      if(G.my.hp <= 0) break;
+    }
+    return;
+  }
+  if(sp === 'destroyAll'){
+    for(const s of ['my','ai']){
+      for(const u of G[s].board.slice()){
+        if(has(u,'invincible') || u.wipeAll) continue;
+        killUnit(u, s);
+      }
+    }
+    return;
+  }
+  if(sp === 'freezeAll'){
+    /* 第123轮：安眠曲是群体效果，潜行随从也吃（潜行只挡「被指定」） */
+    for(const u of foeAoe) u.frozen = true;
+    return;
+  }
+  if(sp === 'buffAll11' || sp === 'buffAll12'){
+    const h = sp === 'buffAll12' ? 2 : 1;
+    for(const u of mine){
+      buffUnit(u, 1, h);
+      ev({ t:'unitBuff', uid:u.uid, text:'+1/+' + h });
+    }
+    return;
+  }
+  if(sp === 'heal4' || sp === 'heal2'){
+    const n = sp === 'heal4' ? 4 : 2;
+    /* 优先救快死的自家随从，否则回自己脸 */
+    const hurt = mine.filter(u=> u.hp < u.maxHp).sort((a,b)=> (a.hp - a.maxHp) - (b.hp - b.maxHp))[0];
+    if(hurt && hurt.maxHp - hurt.hp >= 2) healUnit(hurt, n);
+    else healHero('ai', n);
+    return;
+  }
+  if(sp === 'buff11' || sp === 'buff22'){
+    const n = sp === 'buff11' ? 1 : 2;
+    const t = mine.slice().sort((a,b)=> (b.atk + b.hp) - (a.atk + a.hp))[0];
+    if(t){ buffUnit(t, n, n); ev({ t:'unitBuff', uid:t.uid, text:'+' + n + '/+' + n }); }
+    return;
+  }
+  if(sp === 'dmg1' || sp === 'dmg5'){
+    const n = (sp === 'dmg5' ? 5 : 1) + power;
+    if(mega){ damageUnit(mega, 'my', n, null); return; }
+    /* 第183轮：能直接斩杀玩家就果断打脸，不再傻砸随从！ */
+    if(G.my.hp <= n){ faceDmg(n); return; }
+    if(foes.length){
+      /* 优先击杀能打死的最高威胁随从，其次砸威胁分最高者 */
+      const killable = foes.filter(u=> u.hp <= n).sort((a,b)=> aiThreatScore(b) - aiThreatScore(a));
+      const t = killable[0] || foes.slice().sort((a,b)=> aiThreatScore(b) - aiThreatScore(a))[0];
+      damageUnit(t, 'my', n, null);
+    } else faceDmg(n);
+    return;
+  }
+  if(sp === 'freeze'){
+    if(mega){
+      if(mega.frozen) damageUnit(mega, 'my', 4 + power, null);
+      else mega.frozen = true;
+      return;
+    }
+    /* 已冻结的优先补刀（4 伤），否则冻威胁最大的 */
+    const already = foes.filter(u=> u.frozen).sort((a,b)=> b.atk - a.atk)[0];
+    if(already){ damageUnit(already, 'my', 4 + power, null); return; }
+    const t = foes.slice().sort((a,b)=> b.atk - a.atk)[0];
+    if(t){ t.frozen = true; return; }
+    faceDmg(4 + power);
+  }
+}
+
+function canUseSpell(c){
+  const sp = c.spell;
+  const foes = G.my.board.filter(u=> !has(u,'spellImmune') && !has(u,'invincible'));
+  if(sp === 'heal4') return G.ai.hp < 26 || G.ai.board.some(u=> u.maxHp - u.hp >= 2);
+  if(sp === 'heal2') return G.ai.hp < 29 || G.ai.board.some(u=> u.maxHp - u.hp >= 2);
+  if(sp === 'healAll2') return G.ai.hp < 28 || G.ai.board.some(u=> u.hp < u.maxHp);
+  if(sp === 'draw2' || sp === 'draw1' || sp === 'draw1spell') return G.ai.deck.length > 0 && G.ai.hand.length < HAND_MAX;
+  if(sp === 'buff11' || sp === 'buff22') return G.ai.board.length > 0;
+  if(sp === 'buffAll11' || sp === 'buffAll12') return G.ai.board.length >= 2;
+  if(sp === 'freezeAll') return foes.filter(u=> !u.frozen).length >= 2;   // 这里的 foes 已含潜行，只排除扰魔/无敌
+  if(sp === 'aoe1') return foes.length >= 2;
+  /* 第41轮 */
+  if(sp === 'aoe2'){
+    /* 墨雨是群体伤害：潜行也吃，只排除扰魔/无敌 */
+    const all = G.my.board.filter(u=> !has(u,'spellImmune') && !has(u,'invincible'));
+    return all.length >= 2 || all.some(u=> u.hp <= 2 + spellPower('ai') && u.atk >= 3);
+  }
+  if(sp === 'ramp') return G.ai.maxMana < MAX_MANA && G.turn <= 10;
+  if(sp === 'destroyOne'){
+    if(megaTauntUnit('my')) return true;
+    return foes.some(u=> !has(u,'invincible') && !u.stealth && u.atk + u.hp >= 8);
+  }
+  if(sp === 'silence'){
+    return foes.some(u=> !u.stealth &&
+      (u.shield || u.reborn || has(u,'taunt') || has(u,'megaTaunt') ||
+       u.sleepLeft > 0 || u.winCount != null || u.hitGrow || u.dodge ||
+       u.restealth || u.noRetal || u.harvest || (u.spellDmgBonus || 0) > 0));
+  }
+  if(sp === 'arcane1') return foes.length >= 1 || G.my.hp <= 1 + spellPower('ai');
+  if(sp === 'missiles3') return true;
+  if(sp === 'dmg5') return foes.length > 0 || G.my.hp <= 5 + spellPower('ai');
+  if(sp === 'destroyAll'){
+    /* 毁灭旋涡：对面场面比我大才值得炸（无敌/黑化不计数） */
+    const cnt = arr => arr.filter(u=> !has(u,'invincible') && !u.wipeAll).length;
+    return cnt(G.my.board) >= 2 && cnt(G.my.board) > cnt(G.ai.board);
+  }
+  if(sp === 'mana1') return false;      // 幸运币走专门分支
+  return true;
+}
+
+/* ================= 交互 ================= */
+/* 点手牌：法术直接放（需要指定目标的进入 pending）；随从提示用拖的 */
+function clickHand(c){
+  if(G.paused || ANIM.playing || DRAG || AIM) return;
+  if(G.over || G.phase !== 'my') return;
+  if(G.bcPending){ deny('先给 ' + G.bcPending.name + ' 的战吼选个目标'); return; }
+  if(G.pending){ G.pending = null; render(); }
+  if(!canPlay(c)){ deny(c.cost > G.my.mana ? '法力不够' : '现在不能出牌'); return; }
+  const kind = kindOf(c);
+  if(kind === 'spell'){ G.sel = { type:'hand', ref:c }; playCard(c); updateHint(); return; }
+  if(kind === 'weapon' || kind === 'field'){
+    G.sel = { type:'hand', ref:c }; playCard(c); updateHint(); return;
+  }
+  if(G.my.board.length >= MAX_BOARD){ deny('场上最多 ' + MAX_BOARD + ' 个随从'); return; }
+  sfx('select');   /* 第108轮：点中一张随从牌（提示用拖的） */
+  toast('按住往场上拖，松手放下');
+}
+
+/* ================= 拖动出牌 =================
+ * 拖动阶段纯表现，不动游戏状态；松手才走 playCard 结算，
+ * 结算产出的 play 事件交给和攻击动画同一个队列播。
+ */
+let DRAG = null;
+const HAND_W = 126, HAND_H = 168;
+// 让位时每边挪多少 =（场上槽宽 + 槽间距）/ 2，与 renderBoard 的布局保持一致
+const DRAG_HALF = (118 + 10) / 2;
+
+function dragStart(c, el, e){
+  if(G.paused || ANIM.playing || DRAG || AIM) return;
+  if(G.over || G.phase !== 'my') return;
+  if(G.bcPending){ deny('先给 ' + G.bcPending.name + ' 的战吼选个目标'); return; }
+  /* 第39轮：需要指定目标的法术也可以拖（拖到目标上松手）；
+     无目标法术 / 武器 / 场地 仍然点一下就走 */
+  const kind = kindOf(c);
+  const targeted = kind === 'spell' && !!spellTargetKind(c);
+  if(kind !== 'unit' && !targeted) return;
+  if(!canPlay(c)){ deny(c.cost > G.my.mana ? '法力不够' : '现在不能出牌'); return; }
+  sfx('select');   /* 第108轮：抓起来了 */
+  if(G.pending){ G.pending = null; render(); }
+  G.sel = null;
+  hideTip();
+
+  const app = APPEL();
+  const ar = app.getBoundingClientRect();
+  const k = ar.width / 1280 || 1;
+  const r = el.getBoundingClientRect();
+  // 抓住的点相对牌中心（舞台坐标）
+  const cx = (r.left + r.width/2 - ar.left)/k, cy = (r.top + r.height/2 - ar.top)/k;
+  const px = (e.clientX - ar.left)/k, py = (e.clientY - ar.top)/k;
+
+  // 手牌里留一个空位，牌本体搬到 #app 上跟手
+  const ph = document.createElement('div');
+  ph.className = 'ph';
+  el.replaceWith(ph);
+  app.appendChild(el);
+  el.classList.add('drag');
+  el.classList.remove('sel');
+  el.style.width = HAND_W + 'px';
+  el.style.height = HAND_H + 'px';
+
+  /* 第108轮：初始落点先算好，否则第一次 dragHover 会白响一声 hover */
+  const centers0 = boardCenters();
+  const hr0 = $('#myBoard').getBoundingClientRect();
+  const over0 = px > (hr0.left-ar.left)/k && px < (hr0.right-ar.left)/k &&
+                py > (hr0.top-ar.top)/k - 40 && py < (hr0.bottom-ar.top)/k + 40;
+  const idx0 = (over0 && G.my.board.length < MAX_BOARD)
+    ? centers0.filter(v=> v < px).length : -1;
+
+  DRAG = {
+    card:c, el, ph,
+    spell: targeted,                 // 第39轮：这张是拖向目标的法术
+    spellTgt: null,
+    gx: px - cx, gy: py - cy,
+    x: px, y: py, vx:0, tilt:0, index:idx0,
+    sx: px, sy: py, moved:false,     // 第44轮：没挪过 = 点击，不当失败的拖动
+    centers: centers0,
+    n: G.my.board.length
+  };
+  /* 第44轮：拖目标型法术期间，双方头像强制吃指针 —— 便当/热可可终于能拖到自己脸上 */
+  if(targeted){
+    $('#avMe').classList.add('spellmode');
+    $('#avOpp').classList.add('spellmode');
+  }
+  el.style.left = (cx - HAND_W/2) + 'px';
+  el.style.top = (cy - HAND_H/2) + 'px';
+  try{ el.setPointerCapture && el.setPointerCapture(e.pointerId); }catch(_){}
+  dragTick();
+  updateHint();
+}
+
+/* 场上已有随从的中心横坐标（舞台坐标），用来定插入下标 */
+function boardCenters(){
+  const host = $('#myBoard');
+  const arr = G.my.board;
+  const out = [];
+  for(const u of arr){
+    const el = uidEl(u.uid);
+    if(el) out.push(stagePt(el).x);
+  }
+  return out;
+}
+
+function dragTick(){
+  const d = DRAG;
+  if(!d) return;
+  d.vx *= .85;
+  const target = Math.max(-18, Math.min(18, d.vx * .8));
+  d.tilt += (target - d.tilt) * .25;
+  d.el.style.left = (d.x - d.gx - HAND_W/2) + 'px';
+  d.el.style.top = (d.y - d.gy - HAND_H/2) + 'px';
+  d.el.style.transform = 'rotate(' + d.tilt.toFixed(2) + 'deg) scale(1.1)';
+  requestAnimationFrame(dragTick);
+}
+
+function dragMove(e){
+  const d = DRAG;
+  if(!d) return;
+  const ar = APPEL().getBoundingClientRect();
+  const k = ar.width / 1280 || 1;
+  const px = (e.clientX - ar.left)/k, py = (e.clientY - ar.top)/k;
+  d.vx += px - d.x;
+  d.x = px; d.y = py;
+  if(Math.abs(px - d.sx) + Math.abs(py - d.sy) > 7) d.moved = true;
+  dragHover();
+}
+
+function dragHover(){
+  const d = DRAG;
+  if(!d) return;
+  /* 第39轮：目标型法术 —— 不走战场落点，而是拾取目标 */
+  if(d.spell){ spellHover(); return; }
+  const host = $('#myBoard');
+  const hr = host.getBoundingClientRect();
+  const ar = APPEL().getBoundingClientRect();
+  const k = ar.width / 1280 || 1;
+  const L = (hr.left - ar.left)/k, R = (hr.right - ar.left)/k;
+  const T = (hr.top - ar.top)/k, B = (hr.bottom - ar.top)/k;
+  const over = d.x > L && d.x < R && d.y > T - 40 && d.y < B + 40;
+  const full = d.n >= MAX_BOARD;
+  host.classList.toggle('hover', over && !full);
+  host.classList.toggle('full', over && full);
+
+  const idx = (over && !full) ? d.centers.filter(c=> c < d.x).length : -1;
+  if(idx === d.index) return;
+  d.index = idx;
+  if(idx >= 0) sfx('hover');   /* 第108轮：落点换格 = 一声很轻的滴答 */
+  // 已有随从左右让开
+  const arr = G.my.board;
+  for(let i=0;i<arr.length;i++){
+    const el = uidEl(arr[i].uid);
+    if(!el) continue;
+    el.style.transform = idx < 0 ? '' : 'translateX(' + (i < idx ? -DRAG_HALF : DRAG_HALF) + 'px)';
+  }
+  // 落点竖线
+  let line = host.querySelector('.dropline');
+  if(idx < 0){ if(line) line.remove(); return; }
+  if(!line){
+    line = document.createElement('div');
+    line.className = 'dropline';
+    host.appendChild(line);
+  }
+  const off = Math.floor((MAX_BOARD - d.n) / 2);
+  line.style.left = (SLOT_PAD + (off + idx) * (SLOT_W + SLOT_GAP) - SLOT_GAP/2) + 'px';
+}
+
+/* ---- 第39轮：目标型法术的拖动 ---- */
+function clearSpellTgt(){
+  document.querySelectorAll('.spelltgt').forEach(el=> el.classList.remove('spelltgt'));
+}
+/* 拾取当前指针下的合法目标（随从 / 英雄头像） */
+function spellPick(px, py){
+  const d = DRAG;
+  if(!d || !d.spell) return null;
+  const ar = APPEL().getBoundingClientRect();
+  const k = ar.width / 1280 || 1;
+  const el = document.elementFromPoint(ar.left + px*k, ar.top + py*k);
+  if(!el) return null;
+  const cardEl = el.closest ? el.closest('.card.onboard') : null;
+  if(cardEl){
+    const u = findUnit(cardEl.dataset.uid);
+    if(!u) return null;
+    const side = attSideOf(u);
+    if(!canSpellTarget(d.card, side, u)) return null;
+    return { side, unit:u };
+  }
+  const av = el.closest ? el.closest('.avatar') : null;
+  if(av){
+    const side = av.id === 'avOpp' ? 'ai' : 'my';
+    if(!canSpellTarget(d.card, side, null)) return null;
+    return { side, unit:null };
+  }
+  return null;
+}
+function findUnit(u){
+  return G.my.board.find(x=> x.uid === u) || G.ai.board.find(x=> x.uid === u) || null;
+}
+function spellHover(){
+  const d = DRAG;
+  if(!d) return;
+  clearSpellTgt();
+  const t = spellPick(d.x, d.y);
+  const old = d.spellTgt;
+  d.spellTgt = t;
+  /* 第108轮：拖法术时准星换到新目标身上才响一声（同一个目标不重复） */
+  const same = (!old && !t) || (old && t && old.side === t.side &&
+    ((old.unit && t.unit && old.unit.uid === t.unit.uid) || (!old.unit && !t.unit)));
+  if(t && !same) sfx('hover');
+  if(!t) return;
+  const el = t.unit ? uidEl(t.unit.uid) : $(t.side === 'ai' ? '#avOpp' : '#avMe');
+  if(el) el.classList.add('spelltgt');
+}
+
+function dragEnd(){
+  const d = DRAG;
+  if(!d) return;
+  DRAG = null;
+  /* 第44轮：收掉拖动期的头像强制可点，交回 render 按 pending 状态管理 */
+  if(d.spell){
+    $('#avMe').classList.remove('spellmode');
+    $('#avOpp').classList.remove('spellmode');
+  }
+  const host = $('#myBoard');
+  host.classList.remove('hover','full');
+  const line = host.querySelector('.dropline');
+  if(line) line.remove();
+
+  /* 第39轮：目标型法术松手 → 命中就结算，否则弹回手牌 */
+  if(d.spell){
+    clearSpellTgt();
+    const t = d.spellTgt;
+    if(t && canPlay(d.card)){
+      d.ph.animate([{ width:HAND_W + 'px' }, { width:'0px' }],
+        { duration:D(220), easing:'ease-out' }).finished.then(()=> d.ph.remove()).catch(()=> d.ph.remove());
+      const from = { x: d.x - d.gx, y: d.y - d.gy };
+      /* 把拖着的牌交给 ACT.spell 当飞行体 */
+      d.el.classList.remove('drag');
+      d.el.classList.add('flycard');
+      d.el.style.left = from.x + 'px'; d.el.style.top = from.y + 'px';
+      d.el.style.transform = 'translate(-50%,-50%)';
+      FLY_SPELL = d.el;
+      resolveSpell(d.card, t, from);
+      return;
+    }
+    /* 第44轮：按下抬起没挪过 = 点击 → 进入点选（pending），别当失败的拖动。
+       之前 preventDefault 把合成 click 吃了，目标型法术点选路径整个失效 */
+    if(!d.moved && canPlay(d.card)){
+      d.el.remove();
+      if(d.ph.parentNode) d.ph.remove();
+      G.pending = d.card; G.sel = null;
+      render(); updateHint();
+      sfx('select');   /* 第108轮：按下抬起没挪过 = 点选法术 */
+      return;
+    }
+    if(d.spellTgt === null) toast('拖到目标身上松手，或点一下牌再点目标');
+    returnToHand(d);
+    updateHint();
+    return;
+  }
+
+  if(d.index >= 0 && canPlay(d.card) && G.my.board.length < MAX_BOARD){
+    const from = { x: d.x - d.gx, y: d.y - d.gy };
+    const tilt = d.tilt;
+    // 让位偏移先清掉（插入后的真实布局正好等于让位后的位置），关掉过渡避免跳
+    host.classList.add('instant');
+    for(const u of G.my.board){
+      const el = uidEl(u.uid);
+      if(el) el.style.transform = '';
+    }
+    void host.offsetWidth;
+    host.classList.remove('instant');
+    // 手牌空位收拢
+    d.ph.animate([{ width:HAND_W + 'px' }, { width:'0px' }],
+      { duration:D(240), easing:'ease-out' }).finished.then(()=> d.ph.remove()).catch(()=> d.ph.remove());
+    // 结算：改状态 + 塞 play 事件；拖着的牌当飞行体交给 ACT.play
+    FLY = { el:d.el, from, tilt, w:HAND_W, h:HAND_H };
+    G.sel = { type:'hand', ref:d.card };
+    const ok = playCard(d.card, { idx:d.index, from, scale:1.1 });
+    if(!ok){ FLY = null; returnToHand(d); }
+  } else {
+    for(const u of G.my.board){
+      const el = uidEl(u.uid);
+      if(el) el.style.transform = '';
+    }
+    if(d.index >= 0) deny('场上最多 ' + MAX_BOARD + ' 个随从');
+    returnToHand(d);
+  }
+  updateHint();
+}
+
+/* 拖到场外 / 不合法：弹回手牌原位 */
+function returnToHand(d){
+  const to = stagePt(d.ph);
+  const cx = parseFloat(d.el.style.left) + HAND_W/2;
+  const cy = parseFloat(d.el.style.top) + HAND_H/2;
+  const dx = to.x - cx, dy = to.y - cy;
+  d.el.animate([
+    { transform:'rotate(' + d.tilt + 'deg) scale(1.1)' },
+    { transform:'translate(' + dx + 'px,' + dy + 'px) rotate(0deg) scale(1)' }
+  ], { duration:D(220), easing:'cubic-bezier(.3,1.3,.6,1)', fill:'forwards' })
+    .finished.catch(()=>{}).then(()=>{
+      d.el.getAnimations().forEach(a=>{ try{ a.cancel(); }catch(_){} });
+      d.el.remove();
+      if(d.ph.parentNode) d.ph.remove();
+      renderNow();
+    });
+}
+
+/* ================= 拖动攻击（炉石式瞄准箭头） =================
+ * 按住我方绿框随从往外拖 → 弧线箭头跟手 → 指到敌方随从/头像出红准星 →
+ * 松手才走 attack() 结算，产出的 attack 事件仍交给同一个动画队列播。
+ * 拖动阶段完全不改状态；拖到空白处松手 = 取消。
+ * 点击攻击保留：按下抬起没超过阈值就当点击，走原来的 clickMyUnit。
+ */
+let AIM = null;
+let AIM_JUST_ENDED = false;  // pointerup 刚处理过，紧随其后的合成 click 要忽略
+const AIM_SLOP = 7;          // 舞台像素：超过这个位移才算「拖」，否则算点击
+
+/* 规则钩子：这个目标现在能不能打（和 attack() 里的判定保持一致） */
+function canAimAt(att, side, unit){
+  if(!att || side !== 'ai' || G.over) return false;
+  const mega = megaTauntUnit('ai');
+  if(mega && unit !== mega) return false;      // 超级嘲讽：只能打 w博士
+  if(unit){
+    if(unit.stealth) return false;
+    const taunts = tauntUnits('ai');
+    if(!mega && taunts.length && !has(unit,'taunt')) return false;
+    return true;
+  }
+  if(rushFaceBlocked(att)) return false;
+  if(tauntUnits('ai').length) return false;
+  return true;
+}
+
+function aimStart(u, el, e){
+  if(G.paused || ANIM.playing || DRAG || AIM) return;
+  if(G.over || G.phase !== 'my') return;
+  if(G.pending || G.bcPending) return;      // 正在选法术/战吼目标，别抢
+  const hero = !!u.hero;                    // 第39轮：英雄持武器亲自攻击
+  if(hero){ if(!heroCanAttack('my')) return; }
+  else if(!canAttackNow(u)){
+    deny(whyNoAttack(u));
+    return;
+  }
+  const ar = APPEL().getBoundingClientRect();
+  const k = ar.width / 1280 || 1;
+  const c = hero ? AV_PT.my : stagePt(el);
+  AIM = {
+    u, el, hero, sx:c.x, sy:c.y,
+    x:(e.clientX - ar.left)/k, y:(e.clientY - ar.top)/k,
+    moved:false, target:null, ring:null, pid:e.pointerId
+  };
+  try{ el.setPointerCapture && el.setPointerCapture(e.pointerId); }catch(_){}
+}
+
+/* 真正进入瞄准态（位移超过阈值才亮箭头，避免点击也闪一下） */
+function aimEngage(){
+  const a = AIM;
+  if(!a || a.moved) return;
+  a.moved = true;
+  G.sel = { type:'unit', ref:a.u };
+  sfx('select');   /* 第108轮：拖出攻击箭头 */
+  a.el.classList.add('aiming');
+  $('#aimSvg').classList.add('on');
+  document.body.classList.add('aiming-on');
+  // 敌方随从亮成可选目标
+  for(const t of G.ai.board){
+    const te = uidEl(t.uid);
+    if(te) te.classList.toggle('tgt', canAimAt(a.u, 'ai', t));
+  }
+  $('#avOpp').classList.toggle('tgt', canAimAt(a.u, 'ai', null));
+  updateHint();
+}
+
+function aimMove(e){
+  const a = AIM;
+  if(!a) return;
+  const ar = APPEL().getBoundingClientRect();
+  const k = ar.width / 1280 || 1;
+  const px = (e.clientX - ar.left)/k, py = (e.clientY - ar.top)/k;
+  if(!a.moved && Math.hypot(px - a.sx, py - a.sy) > AIM_SLOP) aimEngage();
+  a.x = px; a.y = py;
+  if(!a.moved) return;
+  aimDraw();
+  aimPick(px, py);
+}
+
+/* 往上拱的弧线，和样板一致 */
+function aimDraw(){
+  const a = AIM;
+  const cx = (a.sx + a.x)/2, cy = (a.sy + a.y)/2 - Math.abs(a.x - a.sx)*.3 - 40;
+  const d = 'M' + a.sx.toFixed(1) + ' ' + a.sy.toFixed(1) +
+    ' Q' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ' ' + a.x.toFixed(1) + ' ' + a.y.toFixed(1);
+  $('#aimBase').setAttribute('d', d);
+  $('#aimLine').setAttribute('d', d);
+}
+
+/* 命中判定：先用 elementFromPoint，落到随从/头像上再验规则 */
+function aimPick(px, py){
+  const a = AIM;
+  const ar = APPEL().getBoundingClientRect();
+  const k = ar.width / 1280 || 1;
+  const el = document.elementFromPoint(ar.left + px*k, ar.top + py*k);
+  let side = null, unit = null, box = null;
+  const uc = el && el.closest ? el.closest('.card.onboard') : null;
+  const av = el && el.closest ? el.closest('#avOpp') : null;
+  if(uc){
+    const uid = uc.dataset.uid;
+    const t = G.ai.board.find(x=> String(x.uid) === String(uid));
+    if(t){ side = 'ai'; unit = t; box = uc; }
+  } else if(av){
+    side = 'ai'; unit = null; box = av;
+  }
+  const ok = side && canAimAt(a.u, side, unit);
+  const key = ok ? (unit ? 'u' + unit.uid : 'hero') : null;
+  a.target = ok ? { side, unit } : null;
+  if(a.tkey === key){ updateHint(); return; }
+  a.tkey = key;
+  $('#aimSvg').classList.toggle('hot', !!ok);
+  $('#aimLine').setAttribute('marker-end', ok ? 'url(#aimHead)' : 'url(#aimHeadCool)');
+  if(a.ring){ a.ring.remove(); a.ring = null; }
+  if(ok && box){
+    const r = box.getBoundingClientRect();
+    const ring = document.createElement('div');
+    ring.className = 'aimring' + (unit ? '' : ' hero');
+    const pad = unit ? 7 : 5;
+    ring.style.left = ((r.left - ar.left)/k - pad) + 'px';
+    ring.style.top = ((r.top - ar.top)/k - pad) + 'px';
+    ring.style.width = (r.width/k + pad*2) + 'px';
+    ring.style.height = (r.height/k + pad*2) + 'px';
+    APPEL().appendChild(ring);
+    a.ring = ring;
+  }
+  updateHint();
+}
+
+/* 收尾：不依赖全局 AIM（调用方可能已经把它置 null），
+   并且把场上所有准星 / aiming / tgt 一并扫干净，避免残留。 */
+function aimCleanup(a){
+  a = a || AIM;
+  if(a){
+    if(a.el) a.el.classList.remove('aiming');
+    if(a.ring) a.ring.remove();
+  }
+  document.querySelectorAll('.aimring').forEach(r=> r.remove());
+  document.querySelectorAll('.card.aiming').forEach(e=> e.classList.remove('aiming'));
+  document.body.classList.remove('aiming-on');
+  const svg = $('#aimSvg');
+  if(svg){
+    svg.classList.remove('on','hot');
+    const ln = $('#aimLine');
+    if(ln) ln.setAttribute('marker-end','url(#aimHeadCool)');
+  }
+  document.querySelectorAll('#aiBoard .card.tgt').forEach(e=> e.classList.remove('tgt'));
+  const ao = $('#avOpp');
+  if(ao) ao.classList.remove('tgt');
+}
+
+/* Esc / 右键 / pointercancel：直接放弃这次瞄准，不当点击 */
+function aimCancel(){
+  const a = AIM;
+  if(!a) return;
+  AIM = null;
+  aimCleanup(a);
+  G.sel = null;
+  render(); updateHint();
+}
+
+function aimEnd(){
+  const a = AIM;
+  if(!a) return;
+  AIM = null;
+  // 抬起后浏览器还会补一个 click，别让它在 render 重建 DOM 后又触发一次
+  AIM_JUST_ENDED = true;
+  setTimeout(()=>{ AIM_JUST_ENDED = false; }, 0);
+  const dragged = a.moved, tgt = a.target;
+  aimCleanup(a);
+  if(!dragged){                       // 没拖动 → 当点击处理（选中/取消选中）
+    if(a.hero){ clickMyHero(); return; }
+    clickMyUnit(a.u);
+    return;
+  }
+  if(!tgt){                           // 空白处松手 = 取消
+    G.sel = null;
+    render(); updateHint();
+    return;
+  }
+  if(a.hero) heroAttack('my', tgt.side, tgt.unit);
+  else attack(a.u, tgt.side, tgt.unit);
+}
+
+/* 第39轮：点我方武器 = 选中英雄攻击，再点敌方目标 */
+function clickMyHero(){
+  if(G.paused || ANIM.playing || DRAG || AIM) return;
+  if(G.over || G.phase !== 'my') return;
+  if(G.pending){ deny('请选择一个目标'); return; }
+  if(!heroCanAttack('my')){ deny('本回合英雄已经攻击过了'); return; }
+  if(G.sel && G.sel.type === 'hero'){ G.sel = null; render(); updateHint(); return; }
+  G.sel = { type:'hero' };
+  sfx('select');   /* 第108轮：选中英雄攻击 */
+  render(); updateHint();
+}
+
+function clickMyUnit(u){
+  if(G.paused || ANIM.playing || DRAG || AIM) return;
+  if(G.over) return;
+  if(G.bcPending){
+    /* 第76轮：主厨的治疗战吼可以点自家随从 */
+    if(bcTargetKind(G.bcPending) === 'any'){
+      if(!canBcTarget(G.bcPending, 'my', u)){ deny('战吼不能指定这个目标'); return; }
+      bcHeal6(G.bcPending, { side:'my', unit:u }); return;
+    }
+    deny('战吼只能指定敌方目标'); return;
+  }
+  if(G.pending){ clickMyUnitTarget(u); return; }
+  if(G.phase !== 'my') return;
+  if(G.sel && G.sel.ref === u){ G.sel = null; render(); updateHint(); return; }
+  if(!canAttackNow(u)){ deny(whyNoAttack(u)); return; }
+  G.sel = { type:'unit', ref:u };
+  sfx('select');   /* 第108轮：选中随从准备攻击 */
+  render(); updateHint();
+}
+
+function clickEnemyUnit(u){
+  if(G.paused || ANIM.playing || DRAG || AIM) return;
+  if(G.over) return;
+  /* 第44轮：打工人战吼选目标；第76轮：主厨治疗战吼敌我都行 */
+  if(G.bcPending){
+    if(!canBcTarget(G.bcPending, 'ai', u)){ deny('战吼不能指定这个目标'); return; }
+    if(bcTargetKind(G.bcPending) === 'any') bcHeal6(G.bcPending, { side:'ai', unit:u });
+    else bcDmg1(G.bcPending, { side:'ai', unit:u });
+    return;
+  }
+  if(G.pending){
+    if(!canSpellTarget(G.pending, 'ai', u)){ deny('这张牌不能指定这个目标'); return; }
+    resolveSpell(G.pending, { side:'ai', unit:u }); return;
+  }
+  if(u.stealth){ deny('潜行中的随从无法被指定'); return; }
+  if(G.sel && (G.sel.type === 'hero' || G.sel.type === 'unit')){
+    /*  attack()/heroAttack() 内部统一判超级嘲讽与守护，这里不再重复拦 */
+    if(G.sel.type === 'hero') heroAttack('my', 'ai', u);
+    else attack(G.sel.ref, 'ai', u);
+  }
+}
+
+function clickEnemyHero(){
+  if(G.paused || ANIM.playing || DRAG || AIM) return;
+  if(G.over) return;
+  /* 第44轮：打工人战吼也可以直接砸脸；第76轮：主厨也能奶对面英雄 */
+  if(G.bcPending){
+    if(!canBcTarget(G.bcPending, 'ai', null)){ deny('战吼不能指定英雄'); return; }
+    if(bcTargetKind(G.bcPending) === 'any') bcHeal6(G.bcPending, { side:'ai', unit:null });
+    else bcDmg1(G.bcPending, { side:'ai', unit:null });
+    return;
+  }
+  if(G.pending){
+    if(!canSpellTarget(G.pending, 'ai', null)){ deny('这张牌不能指定英雄'); return; }
+    resolveSpell(G.pending, { side:'ai' }); return;
+  }
+  if(G.sel && G.sel.type === 'hero'){
+    heroAttack('my', 'ai', null); return;
+  }
+  if(G.sel && G.sel.type === 'unit'){
+    if(rushFaceBlocked(G.sel.ref)){ deny('突袭刚上场这回合只能攻击随从'); return; }
+    attack(G.sel.ref, 'ai', null);
+  }
+}
+
+/* 第39轮：点我方随从 —— 待选法术时先当目标处理（便当 / 热可可 / 星星糖） */
+function clickMyUnitTarget(u){
+  if(!G.pending) return false;
+  if(!canSpellTarget(G.pending, 'my', u)){ deny('这张牌不能指定这个目标'); return true; }
+  resolveSpell(G.pending, { side:'my', unit:u });
+  return true;
+}
+/* 点我方头像：待选法术时可以给自己回血；否则等于点武器发起攻击 */
+function clickMyAvatar(){
+  if(G.paused || ANIM.playing || DRAG || AIM) return;
+  if(G.over) return;
+  if(G.bcPending){
+    /* 第76轮：主厨可以给自己英雄回 6 */
+    if(bcTargetKind(G.bcPending) === 'any'){
+      if(!canBcTarget(G.bcPending, 'my', null)){ deny('战吼不能指定英雄'); return; }
+      bcHeal6(G.bcPending, { side:'my', unit:null }); return;
+    }
+    deny('战吼只能指定敌方目标'); return;
+  }
+  if(G.pending){
+    if(!canSpellTarget(G.pending, 'my', null)){ deny('这张牌不能指定英雄'); return; }
+    resolveSpell(G.pending, { side:'my' }); return;
+  }
+  clickMyHero();
+}
+
+/* 第123轮：亮牌 / 光球还在这半秒里演，先别让玩家再动一手（避免连着出两张） */
+function castBusy(){ return typeof NekoCast !== 'undefined' && NekoCast.busy; }
+
+function endTurn(){
+  if(G.paused) return;
+  if(castBusy()) return;                     // 法术还在演，等它演完
+  if(G.over || G.phase !== 'my') return;
+  if(G.bcPending){ deny('先给 ' + G.bcPending.name + ' 的战吼选个目标'); return; }
+  if(DRAG || AIM) return;                                            // 手里还捏着牌 / 正在瞄准
+  if(ANIM.playing || EV.length){ whenIdle(()=> endTurn()); return; }   // 动画没播完就等一下
+  G.sel = null; G.pending = null;
+  hideTip();
+  /* 第39轮：先结算我方回合结束效果（流浪猫 +1攻 / 修理工 +1血 / 场地回血），再交给对手 */
+  endTurnTriggers('my');
+  render(); commit(); checkWin();
+  whenIdle(()=>{ if(!G.over) startTurn('ai'); });
+}
+
+/* ================= 渲染 ================= */
+function shade(hex){
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.min(255, ((n>>16)&255) * .72) | 0;
+  const g = Math.min(255, ((n>>8)&255) * .72) | 0;
+  const b = Math.min(255, (n&255) * .72) | 0;
+  return 'rgb(' + r + ',' + g + ',' + b + ')';
+}
+
+function faceHTML(o){
+  const kind = o.kind || (o.spell ? 'spell' : 'unit');
+  const noArt = kind !== 'unit';
+  /* 第40轮：传说卡专属金框（数字托 / 名字条 / 插画窗位置都和普通框不同） */
+  const legend = o.rarity === 'legend';
+  const artStyle = kind === 'spell'
+    ? 'background:linear-gradient(160deg,#9a72c4,#3d2a52);color:#f7e9ff'
+    : kind === 'weapon'
+    ? 'background:linear-gradient(160deg,#c9a6e8,#4a3358);color:#fff0d8'
+    : kind === 'field'
+    ? 'background:linear-gradient(160deg,#a8dcc0,#2f5443);color:#f0fff4'
+    : 'background:radial-gradient(circle at 42% 32%,' + o.c + ',' + shade(o.c) + ' 85%)';
+  const art = artPath(o.id);
+  /* 第38轮：幸运币没有画稿，用 CSS 画一枚金币，别落到"首字兜底"
+     第39轮：便当 / 安眠曲 / 街角小宴同样没稿，走 CARD_GLYPH 的 emoji 主视觉 */
+  const gl = CARD_GLYPH[o.id];
+  const glyph = art ? '<img src="' + art + '" alt="" draggable="false">'
+                    : (o.id === 'luckycoin' ? '<span class="coinart">🐾</span>'
+                    : (gl ? '<span class="gart">' + gl.e + '</span>'
+                    : (noArt ? '\u2726' : o.name[0])));
+  const bgStyle = (!art && gl) ? ('background:' + gl.bg) : artStyle;
+  /* 武器：左下攻击力 / 右下耐久；场地：不显示数值 */
+  let nums = '';
+  if(kind === 'unit'){
+    nums = '<div class="atk">' + o.atk + '</div>' +
+           '<div class="hp2' + (o.low ? ' low' : '') + '">' + o.hp + '</div>';
+  } else if(kind === 'weapon'){
+    nums = '<div class="atk">' + o.watk + '</div>' +
+           '<div class="hp2 dur">' + o.wdur + '</div>';
+  }
+  return '<div class="art" style="' + bgStyle + '">' + glyph + '</div>' +
+    '<img class="frame" src="' + (legend ? '../assets/cards/face_legend.webp' : '../assets/cards/face.webp') + '" alt="" draggable="false">' +
+    '<div class="cost' + (o.discount ? ' disc' : '') + '">' + o.cost + '</div>' +
+    '<div class="nm">' + o.name + '</div>' +
+    '<div class="txt">' + (o.d || '') + '</div>' + nums;
+}
+
+/* 手牌 / 通用卡面参数 */
+function faceOpt(c){
+  const kind = kindOf(c);
+  return {
+    id:c.id, name:c.name, cost:c.cost, atk:c.atk, hp:c.hp, c:c.c,
+    kind, spell:c.spell, d:cardText(c), rarity:c.rarity, discount:c.discount || 0,
+    watk: c.weapon ? c.weapon.atk : 0, wdur: c.weapon ? c.weapon.dur : 0
+  };
+}
+
+function cardEl(c){
+  const el = document.createElement('div');
+  el.className = 'card';
+  el.dataset.cuid = c.uid;
+  if(c.rarity) el.dataset.rarity = c.rarity;      // 第122轮：稀有度美化用
+  const kind = kindOf(c);
+  if(c.id === 'luckycoin') el.classList.add('lucky');
+  if(c.token && c.id !== 'luckycoin') el.classList.add('token');
+  if(c.rarity === 'legend') el.classList.add('leg');
+  el.classList.add('k-' + kind);
+  if(!canPlay(c)) el.classList.add('dis');
+  if(G.sel && G.sel.ref === c) el.classList.add('sel');
+  if(G.pending === c) el.classList.add('targeted');
+  el.innerHTML = faceHTML(faceOpt(c));
+  el.addEventListener('click', e=>{ e.stopPropagation(); clickHand(c); });
+  bindTip(el, ()=> ({ card:c }));
+  // 随从 + 目标型法术：按住拖动（Pointer Events，触屏也能拖）
+  if(kind === 'unit' || (kind === 'spell' && spellTargetKind(c))){
+    el.addEventListener('pointerdown', e=>{
+      if(e.button != null && e.button !== 0) return;
+      // 第38轮：无论能不能出牌都先吃掉默认行为，否则浏览器接管成原生图片拖拽
+      e.preventDefault(); e.stopPropagation();
+      dragStart(c, el, e);
+    });
+  }
+  return el;
+}
+
+function unitEl(u, side){
+  const el = document.createElement('div');
+  el.className = 'card onboard';
+  el.dataset.uid = u.uid;
+  el.dataset.rarity = (CARD_BY_ID[u.id] || {}).rarity || 'common';   // 第122轮
+  if(side === 'my' && canAttackNow(u)) el.classList.add('ready');
+  if(side === 'ai' && G.sel && G.sel.type === 'unit') el.classList.add('tgt');
+  if(G.sel && G.sel.ref === u) el.classList.add('sel');
+  if(u.sick) el.classList.add('sick');
+  if(u.shield) el.classList.add('shielded');
+  if(u.frozen) el.classList.add('frozen');
+  if(u.stealth) el.classList.add('stealthy');
+  if(has(u,'poison')) el.classList.add('poisoned');
+  if(has(u,'taunt') || has(u,'megaTaunt')) el.classList.add('taunty');
+  if(u.sleepLeft > 0) el.classList.add('sleepy');
+  if(u.thawed) el.classList.add('thawed');
+  if((CARD_BY_ID[u.id] || {}).rarity === 'legend') el.classList.add('leg');
+
+  const segs = (u.kw || []).map(k=> KW[k] ? KW[k].short : k);
+  /* 第41轮：被沉默的随从挂个标记 */
+  if(u.silenced) segs.unshift('已沉默');
+  /* 第40轮：专属被动 / 倒数状态也进候选（短标签） */
+  if(u.sleepLeft > 0) segs.unshift('睡眠' + u.sleepLeft);
+  if(u.winCount != null) segs.unshift('倒数' + u.winCount);
+  if(u.restealth) segs.push('回潜');
+  if(u.noRetal) segs.push('无伤');
+  if(u.dodge) segs.push('闪避');
+  if(u.hitGrow) segs.push('受击成长');
+  if(u.harvest) segs.push('噬魂');
+  if(u.endTurn && ET_TEXT[u.endTurn]){
+    segs.push(u.endTurn === 'selfAtk1' ? '回合末+1攻'
+            : u.endTurn === 'randHp1' ? '回合末+1血'
+            : u.endTurn === 'healHero1' ? '回合末回1'
+            : u.endTurn === 'healHurt1' ? '回合末治疗'
+            : u.endTurn === 'draw1' ? '回合末抽1'
+            : u.endTurn === 'others111' ? '回合末强化'
+            : u.endTurn === 'randHeal13' ? '回合末治疗'
+            : u.endTurn === 'randBattlecry' ? '回合末战吼'
+            : u.endTurn === 'spellDmg2' ? '回合末法伤'
+            : '回合末+3/+3');
+  }
+  /* 文字区实测一行 68 舞台像素、字号 12px（中文最小字号锁 12px，缩不下去），
+     一行最多约 5 个汉字；两行需要 29px 但只有 24px，一定被裁半截。
+     所以卡面只放最重要的一条短标签，完整说明全交给悬停浮窗。
+     优先级：冻结（当前状态） > 第一个关键词 > 回合末效果。 */
+  const shortLabel = s => s === '回合末+1攻' ? '末+1攻'
+                        : s === '回合末+1血' ? '末+1血'
+                        : s === '回合末回1' ? '末回血'
+                        : s === '回合末抽1' ? '末抽牌'
+                        : s === '回合末强化' ? '末强化'
+                        : s === '回合末治疗' ? '末治疗'
+                        : s === '回合末战吼' ? '末战吼'
+                        : s === '回合末法伤' ? '末法伤'
+                        : s === '回合末+3/+3' ? '末+3/+3'
+                        : s === '超级嘲讽' ? '超嘲讽'
+                        : s === '受击成长' ? '受击长'
+                        : s;
+  let kwTxt = '';
+  if(u.frozen){
+    const k = segs.length ? shortLabel(segs[0]) : '';
+    kwTxt = (k && k.length <= 2) ? k + '·冻结' : '冻结';
+  } else if(u.thawed){
+    kwTxt = '刚解冻';                        // 第122轮：这回合打不了，写清楚
+  } else if(segs.length){
+    kwTxt = shortLabel(segs[0]);
+  }
+  el.innerHTML = faceHTML({
+    id:u.id, name:u.name, cost:u.cost, atk:u.atk, hp:u.hp, c:u.c,
+    kind:'unit', d: kwTxt,
+    rarity:(CARD_BY_ID[u.id] || {}).rarity,
+    low: u.hp < u.maxHp
+  });
+  bindTip(el, ()=> ({ card:CARD_BY_ID[u.id] || u, unit:u }));
+  el.addEventListener('click', e=>{
+    e.stopPropagation();
+    if(side === 'ai'){ clickEnemyUnit(u); return; }
+    // 真实指针操作由 aimEnd 统一处理（区分拖动 / 点击）。
+    // 这里只兜底「没有指针过程的合成 click」（键盘 / 无障碍 / 脚本），避免重复触发。
+    if(AIM || AIM_JUST_ENDED) return;
+    clickMyUnit(u);
+  });
+  // 我方随从：按住往外拖 = 瞄准攻击
+  if(side === 'my'){
+    el.addEventListener('pointerdown', e=>{
+      if(e.button != null && e.button !== 0) return;
+      // 第38轮：不能攻击也要 preventDefault，不然拖出原生图片小图；提示留给 click
+      e.preventDefault();
+      if(G.pending || G.bcPending) return; // 正在选法术/战吼目标，留给 click 当目标
+      if(!canAttackNow(u)) return;         // 不 stopPropagation，让 click 正常冒泡
+      e.stopPropagation();
+      aimStart(u, el, e);
+    });
+  }
+  return el;
+}
+
+/* ================= 第39轮：悬停 1 秒详情浮窗 =================
+ * 鼠标停在某张牌上满 1 秒 → 弹出该牌所有关键词 / 战吼 / 亡语 / 回合末效果的完整说明。
+ * 场上随从还会附带当前状态（冻结、复生已用、被强化了多少）。
+ * 拖动 / 瞄准 / 动画播放期间不弹，避免挡视线。 */
+const TIP_DELAY = 1000;
+let tipTimer = 0, tipHost = null;
+
+function hideTip(){
+  if(tipTimer){ clearTimeout(tipTimer); tipTimer = 0; }
+  tipHost = null;
+  const el = $('#tip');
+  if(el) el.classList.remove('on');
+}
+
+function tipHTML(data){
+  const c = data.card, u = data.unit;
+  if(!c) return '';
+  const kind = kindOf(c);
+  const rows = cardDetail(c);
+  const state = u ? unitStateDetail(u) : [];
+  const rar = RARITY[c.rarity] || RARITY.common;
+  const kindName = kind === 'spell' ? '法术' : kind === 'weapon' ? '武器' : kind === 'field' ? '场地' : '随从';
+  const stat = kind === 'unit' ? (u ? (u.atk + '/' + u.hp) : (c.atk + '/' + c.hp))
+             : kind === 'weapon' ? (c.weapon.atk + ' 攻 · ' + (u ? u.dur : c.weapon.dur) + ' 耐久')
+             : '';
+  let h = '<div class="th"><span class="tn">' + c.name + '</span>' +
+    '<span class="tc">' + c.cost + ' 费 · ' + kindName + (stat ? ' · ' + stat : '') + '</span>' +
+    '<span class="tr" style="background:' + rar.color + '">' + rar.name + '</span></div>';
+  for(const r of rows){
+    h += '<div class="row"><span class="tag">' + r.tag + '</span><span class="tx">' + r.text + '</span></div>';
+  }
+  if(state.length){
+    for(const r of state){
+      h += '<div class="row"><span class="tag s">' + r.tag + '</span><span class="tx">' + r.text + '</span></div>';
+    }
+  }
+  if(data.weapon){
+    h += '<div class="row"><span class="tag s">当前耐久</span><span class="tx">还能攻击 ' +
+      data.weapon.dur + ' 次' + (G.my.heroAttacksLeft > 0 && G.phase === 'my' ? '，本回合可攻击' : '，本回合已攻击过') + '</span></div>';
+  }
+  if(kind === 'spell' && spellTargetKind(c)){
+    const t = spellTargetKind(c);
+    const tn = t === 'any' ? '任意随从或英雄（敌我皆可）'
+             : t === 'enemy' ? '敌方随从或敌方英雄'
+             : '友方随从';
+    h += '<div class="hintline">目标：' + tn + ' · 按住拖到目标上松手，或点一下牌再点目标</div>';
+  } else if(kind === 'unit'){
+    h += '<div class="hintline">按住往我方战场拖，松手放下</div>';
+  }
+  return h;
+}
+
+function showTip(host, data){
+  const el = $('#tip');
+  if(!el || !host || !host.isConnected) return;
+  el.innerHTML = tipHTML(data);
+  el.classList.add('on');
+  /* 定位：默认放在牌的上方；顶部空间不够就放下方；左右夹在舞台内 */
+  const ar = APPEL().getBoundingClientRect();
+  const k = ar.width / 1280 || 1;
+  const r = host.getBoundingClientRect();
+  const hx = (r.left + r.width/2 - ar.left)/k;
+  const hy = (r.top - ar.top)/k;
+  const hb = (r.bottom - ar.top)/k;
+  const tw = el.offsetWidth, th = el.offsetHeight;
+  let x = hx - tw/2;
+  x = Math.max(10, Math.min(1280 - tw - 10, x));
+  let y = hy - th - 10;
+  if(y < 8) y = Math.min(720 - th - 8, hb + 10);
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+}
+
+/* 给一个元素挂上「悬停 1 秒出详情」 */
+function bindTip(el, getData){
+  el.addEventListener('pointerenter', e=>{
+    if(e.pointerType === 'touch') return;
+    if(DRAG || AIM || ANIM.playing) return;
+    /* 第108轮：鼠标移到新牌上的一声轻滴答（vol .10，gap .07 自带防刷） */
+    sfx('hover');
+    if(tipTimer) clearTimeout(tipTimer);
+    tipHost = el;
+    tipTimer = setTimeout(()=>{
+      tipTimer = 0;
+      if(tipHost !== el || !el.isConnected) return;
+      if(DRAG || AIM || ANIM.playing) return;
+      showTip(el, getData());
+    }, TIP_DELAY);
+  });
+  el.addEventListener('pointerleave', ()=>{ if(tipHost === el) hideTip(); });
+  el.addEventListener('pointerdown', ()=> hideTip());
+}
+
+/* ================= 第39轮：武器槽 / 场地槽渲染 ================= */
+function renderWeapon(side){
+  const host = $(side === 'my' ? '#wMe' : '#wOp');
+  if(!host) return;
+  const w = G[side].weapon;
+  host.innerHTML = '<span class="lab">武器</span>';
+  host.classList.toggle('filled', !!w);
+  host.classList.toggle('ready', !!(side === 'my' && heroCanAttack('my')));
+  host.classList.toggle('tgt', !!(side === 'ai' && G.sel && G.sel.type === 'unit'));
+  if(!w) return;
+  const box = document.createElement('div');
+  box.className = 'wcard';
+  const art = artPath(w.id);
+  box.innerHTML = (art ? '<img src="' + art + '" alt="" draggable="false">'
+                       : '<div style="width:100%;height:100%;background:linear-gradient(160deg,#c9a6e8,#4a3358)"></div>') +
+    '<span class="wa">' + w.atk + '</span><span class="wd">' + w.dur + '</span>';
+  bindTip(box, ()=> ({ card:CARD_BY_ID[w.id], weapon:w }));
+  if(side === 'my'){
+    box.addEventListener('pointerdown', e=>{
+      if(e.button != null && e.button !== 0) return;
+      e.preventDefault();
+      if(!heroCanAttack('my')){ deny(G.phase !== 'my' ? '现在不是你的回合' : '本回合英雄已经攻击过了'); return; }
+      e.stopPropagation();
+      hideTip();
+      aimStart({ hero:true, side:'my', uid:'heroMy', atk:G.my.heroAtk, kw:[] }, box, e);
+    });
+  }
+  host.appendChild(box);
+}
+
+function renderField(side){
+  const host = $(side === 'my' ? '#fMe' : '#fOp');
+  if(!host) return;
+  const f = G[side].field;
+  host.innerHTML = '<span class="lab">场地</span>';
+  host.classList.toggle('filled', !!f);
+  if(!f) return;
+  const box = document.createElement('div');
+  box.className = 'fcard';
+  const art = artPath(f.id);
+  box.innerHTML = (art ? '<img src="' + art + '" alt="" draggable="false">'
+                       : '<div style="width:100%;height:100%;background:linear-gradient(160deg,#a8dcc0,#2f5443)"></div>') +
+    '<span class="fn">' + f.name + '</span>';
+  bindTip(box, ()=> ({ card:CARD_BY_ID[f.id] }));
+  host.appendChild(box);
+}
+
+const SLOT_W = 118, SLOT_GAP = 10, SLOT_PAD = 10;
+
+function renderBoard(host, side){
+  host.innerHTML = '';
+  host.classList.remove('hover','full');
+  const arr = G[side].board;
+  const n = arr.length;
+  const off = Math.floor((MAX_BOARD - n) / 2);   // 整排居中，单张就在正中间
+  for(let i=0;i<MAX_BOARD;i++){
+    const slot = document.createElement('div');
+    slot.className = 'slot';
+    const k = i - off;
+    if(k >= 0 && k < n){ slot.classList.add('filled'); slot.appendChild(unitEl(arr[k], side)); }
+    host.appendChild(slot);
+  }
+}
+
+function render(){
+  // 有事件待播（或正在播）就先不重画，否则血条/场面会抢在动画前面变化
+  if(ANIM.playing || EV.length){ RENDER_DIRTY = true; return; }
+  renderNow();
+}
+let RENDER_DIRTY = false;
+
+function renderNow(){
+  RENDER_DIRTY = false;
+  // 正在瞄准：DOM 一重建就把箭头源和准星丢了，先收掉瞄准
+  if(AIM){ try{ aimCleanup(AIM); }catch(_){} AIM = null; }
+  // 第39轮：DOM 重建后悬停宿主已失效，收掉详情浮窗
+  if(tipHost && !tipHost.isConnected) hideTip();
+  clearSpellTgt();
+  paintBar($('#barOppHp'), G.ai.hp, 30);
+  paintBar($('#barMyHp'), G.my.hp, 30);
+  // 幸运币可能让当前法力超过本回合上限 → 分母跟着抬，液体才不会溢出
+  paintBar($('#barOppMp'), G.ai.mana, Math.max(1, G.ai.maxMana, G.ai.mana));
+  paintBar($('#barMyMp'), G.my.mana, Math.max(1, G.my.maxMana, G.my.mana));
+  paintAvatars();
+  $('#coins').textContent = SAVE.coins;
+  $('#diffChip').textContent = (OPP_LOCK && OPP_NAME ? OPP_NAME + ' · ' : '') + 'Lv.' + G.diff + ' ' + DIFFS[Math.min(DIFFS.length - 1, G.diff - 1)].name;
+
+  paintOpHand();
+
+  renderBoard($('#aiBoard'), 'ai');
+  renderBoard($('#myBoard'), 'my');
+  /* 第44轮：战吼选目标期间，合法的敌方随从亮蓝光提示
+   * 第76轮：治疗型（any）连自家随从一起亮 */
+  if(G.bcPending){
+    const both = bcTargetKind(G.bcPending) === 'any';
+    for(const s of (both ? ['ai','my'] : ['ai'])){
+      for(const t of G[s].board){
+        if(!canBcTarget(G.bcPending, s, t)) continue;
+        const te = uidEl(t.uid);
+        if(te) te.classList.add('spelltgt');
+      }
+    }
+  }
+  renderWeapon('my'); renderWeapon('ai');
+  renderField('my'); renderField('ai');
+  /* 英雄持武器时头像描金边 */
+  $('#avMe').classList.toggle('armed', !!G.my.weapon);
+  $('#avOpp').classList.toggle('armed', !!G.ai.weapon);
+  $('#avMe').classList.toggle('clickable', heroCanAttack('my'));
+  /* 第44轮：待选法术/战吼目标时，双方头像都能点（便当终于能喂自己了） */
+  $('#avMe').classList.toggle('spellmode',
+    (!!G.pending && canSpellTarget(G.pending, 'my', null)) ||
+    (!!G.bcPending && canBcTarget(G.bcPending, 'my', null)));
+  $('#avOpp').classList.toggle('spellmode',
+    (!!G.pending && canSpellTarget(G.pending, 'ai', null)) ||
+    (!!G.bcPending && canBcTarget(G.bcPending, 'ai', null)));
+
+  const mh = $('#myHand');
+  mh.innerHTML = '';
+  for(const c of G.my.hand) mh.appendChild(cardEl(c));
+
+  fitCardTexts();
+  /* 第122轮（A2019）：卡牌是每次 render 重建的（renderBoard 直接换 innerHTML），
+   * 所以每次重画后都补一遍稀有度装饰；rAF 合并的 MutationObserver 只是兜底，
+   * 单靠它会有一两帧「宝石还没贴上」的空窗。 */
+  if(typeof NekoRarity !== 'undefined'){ try{ NekoRarity.applyAll(); }catch(_){} }
+  const eb = $('#endBtn');
+  eb.disabled = (G.phase !== 'my' || G.over);
+  eb.textContent = G.over ? '已结束' : '结束回合';
+  eb.classList.toggle('ready', G.phase === 'my' && !G.over);
+}
+
+/* 第40轮：卡面文字区自适应缩字。flex 居中 + overflow:hidden 会把溢出的首行裁掉，
+ * 这里量一下实际内容高度，超了就降一档字号（最多两档），保证所有行都可见。
+ * 第122轮：反过来也做——短句（≤1 行、字数不多）自动升到 .big，
+ * 「守护」「疾驰」这种两个字的效果不再跟长句一样小。 */
+function fitCardTexts(){
+  for(const t of document.querySelectorAll('.card .txt')){
+    t.classList.remove('tight','tight2','big');
+    const oneLine = t.textContent.indexOf('\n') < 0 && t.textContent.length <= 7;
+    if(oneLine){
+      t.classList.add('big');
+      if(t.scrollHeight <= t.clientHeight + 1) continue;
+      t.classList.remove('big');
+    }
+    if(t.scrollHeight > t.clientHeight + 1){
+      t.classList.add('tight');
+      if(t.scrollHeight > t.clientHeight + 1){
+        t.classList.remove('tight'); t.classList.add('tight2');
+      }
+    }
+  }
+}
+
+let toastT = 0;
+function toast(msg){
+  const el = $('#toast');
+  el.textContent = msg; el.style.opacity = 1;
+  clearTimeout(toastT);
+  toastT = setTimeout(()=> el.style.opacity = 0, 1200);
+}
+function updateHint(){
+  const tgtName = c => {
+    const t = spellTargetKind(c);
+    return t === 'any' ? '任意随从或英雄（敌我都行）'
+         : t === 'enemy' ? '敌方随从或敌方英雄'
+         : t === 'friendlyUnit' ? '一个友方随从'
+         : t === 'enemyUnit' ? '一个敌方随从'
+         : t === 'unit' ? '一个随从（敌我都行）' : '一个目标';
+  };
+  $('#hint').textContent =
+    (AIM && AIM.moved) ? (AIM.target ? '松手发动攻击' : '指到对手随从或头像上 · 空白处松手取消')
+    : DRAG ? (DRAG.spell
+        ? (DRAG.spellTgt ? '松手对这里使用 ' + DRAG.card.name : '拖到' + tgtName(DRAG.card) + '上松手')
+        : (DRAG.index >= 0 ? '松手放在这里 · 拖出战场取消' : '拖到战场上方松手出牌'))
+    : G.bcPending ? (bcTargetKind(G.bcPending) === 'any'
+        ? (G.bcPending.name + ' 的战吼：点任意一个随从或英雄（敌我都行）回复 6 点生命')
+        : (G.bcPending.name + ' 的战吼：点一个敌方随从或敌方英雄（1 点伤害）'))
+    : G.pending ? (G.pending.name + '：选择' + tgtName(G.pending) + ' · 也可以直接拖')
+    : (G.sel && G.sel.type === 'hero')
+        ? '英雄攻击：点对手随从或头像'
+    : (G.sel && G.sel.type === 'unit')
+        ? '拖到对手随从 / 头像上松手攻击，也可以直接点目标'
+        : '拖手牌到场上出牌 · 拖随从到目标上攻击 · 悬停 1 秒看详情';
+}
+
+/* ================= 菜单（第38轮重做） =================
+ * 难度由邀约的 NPC 决定，玩家选不了 → 不再摆 5 个难度按钮，
+ * 改成「我 VS 对手」信息面板 + 先手抽签结果 + 规则说明。 */
+function renderMenuInfo(){
+  const cur = DIFFS[Math.min(DIFFS.length - 1, G.diff - 1)];
+  const npc = oppFaceSrc();
+  const po = $('#mPicOpp'); if(po) po.src = npc;
+  $('#mOppName').textContent = OPP_NAME || (OPP_LOCK ? '路人' : '街头对手');
+  $('#mOppLv').textContent = 'Lv.' + cur.lv + ' ' + cur.name;
+  $('#mOppRew').textContent = '胜利 +' + LV_COIN[cur.lv-1] + ' 金币';
+  $('#ddesc').textContent = cur.desc;
+  const dk = Array.isArray(SAVE.deck) ? SAVE.deck.length : DECK_SIZE;
+  $('#mDeckInfo').textContent = '卡组 ' + dk + ' 张 · 已收 ' + ownedKinds(SAVE) + ' 种';
+  $('#msub').textContent = G.started && !G.over ? '对局暂停中' : '准备好就开局';
+  // 先手：开局后显示实际结果，未开局显示"随机"
+  const fr = $('#firstRow'), ft = $('#firstTxt');
+  if(G.started && G.first){
+    const meFirst = G.first === 'my';
+    fr.querySelector('.ic').textContent = meFirst ? '🌸' : '🪙';
+    ft.innerHTML = meFirst
+      ? '本局你<b>先手</b>，对手后手（多 1 张牌 + 幸运币）'
+      : '本局你<b>后手</b>，补偿：多抽 1 张 + 一张<b>幸运币</b>';
+  } else {
+    fr.querySelector('.ic').textContent = '🎲';
+    ft.textContent = '先手随机决定 · 后手多抽 1 张并获得幸运币';
+  }
+  $('#startBtn').textContent = G.started && !G.over ? '重新开局' : '开始对局';
+}
+function openMenu(){
+  G.paused = true;
+  $('#contBtn').disabled = !G.started || G.over;
+  G.sel = null; G.pending = null;
+  render();
+  renderMenuInfo();
+  $('#menu').classList.add('show');
+  bgm('town');   /* 第108轮：菜单/落地页 = 小镇曲 */
+}
+function closeMenu(){
+  $('#menu').classList.remove('show');
+  if(!G.over) G.paused = false;
+  render(); updateHint();
+  if(!G.over) bgm('wild');   /* 第108轮：回到对局 = 野外曲；已分胜负就留在小镇曲 */
+}
+
+/* ================= 绑定 ================= */
+$('#endBtn').addEventListener('click', endTurn);
+$('#menuBtn').addEventListener('click', openMenu);
+$('#startBtn').addEventListener('click', ()=>{ newGame(); });
+$('#contBtn').addEventListener('click', closeMenu);
+$('#deckBtn').addEventListener('click', ()=>{ location.href = 'shop.html?tab=deck'; });
+$('#menuShopBtn').addEventListener('click', ()=>{ location.href = 'shop.html'; });
+$('#menuHomeBtn').addEventListener('click', ()=>{ location.href = 'city_town.html?back=1'; });
+$('#againBtn').addEventListener('click', newGame);
+$('#shopBtn').addEventListener('click', ()=> location.href = 'shop.html');
+$('#shopBtn2').addEventListener('click', ()=> location.href = 'shop.html');
+$('#backBtn').addEventListener('click', ()=>{
+  // 第35轮：退出对战回开战前位置（neko_return_v1），不再固定传送便利店
+  location.href = 'city_town.html?back=1';
+});
+// 攻击英雄：点对手头像（不再点血条）
+$('#avOpp').addEventListener('click', e=>{ e.stopPropagation(); clickEnemyHero(); });
+// 第39轮：点我方头像 —— 待选法术时给自己回血，否则发起英雄攻击
+$('#avMe').addEventListener('click', e=>{ e.stopPropagation(); clickMyAvatar(); });
+
+/* 第108轮：按钮点击音（事件委托，捕获阶段，不影响原有 onclick）。
+ * 排除 F8 试听面板自己的按钮，免得试听 click 时叠两层。 */
+document.addEventListener('click', e=>{
+  const t = e.target;
+  if(!t || !t.closest) return;
+  if(t.closest('#nsfx-panel')) return;
+  if(t.closest('button,.btn,.mini,[role="button"]')) sfx('click');
+}, true);
+
+// 拖动出牌 / 拖动攻击：全局 move / up，手指滑出牌面也跟得住
+addEventListener('pointermove', e=>{ dragMove(e); aimMove(e); if(DRAG||AIM) hideTip(); }, { passive:true });
+addEventListener('pointerup', ()=>{ dragEnd(); aimEnd(); });
+addEventListener('pointercancel', ()=>{ dragEnd(); aimCancel(); });
+
+addEventListener('keydown', e=>{
+  hideTip();
+  if(e.code === 'Escape'){
+    if(AIM){ aimCancel(); return; }
+    if(DRAG){ DRAG.index = -1; DRAG.spellTgt = null; dragEnd(); return; }
+    if(G.pending){ G.pending = null; render(); updateHint(); return; }
+    /* 第44轮：战吼选目标不能 Esc 跳过（战吼必须结算），提示一下 */
+    if(G.bcPending){ deny('先给 ' + G.bcPending.name + ' 的战吼选个目标'); return; }
+    if($('#menu').classList.contains('show')) closeMenu();
+    else openMenu();
+    return;
+  }
+  if(e.code === 'Space'){ e.preventDefault(); endTurn(); }
+});
+addEventListener('contextmenu', e=>{
+  if(AIM){ e.preventDefault(); aimCancel(); return; }
+  if(DRAG){ e.preventDefault(); DRAG.index = -1; DRAG.spellTgt = null; dragEnd(); return; }
+  if(G.pending){ e.preventDefault(); G.pending = null; render(); updateHint(); }
+  if(G.bcPending){ e.preventDefault(); deny('先给 ' + G.bcPending.name + ' 的战吼选个目标'); }
+});
+/* 第38轮：兜底拦掉原生 dragstart —— 牌不能动时 pointerdown 会提前 return，
+ * 不 preventDefault 的话浏览器会把卡面插画当图片拖出去（半透明小图）。 */
+addEventListener('dragstart', e=>{ e.preventDefault(); }, true);
+addEventListener('selectstart', e=>{
+  if(e.target && e.target.closest && e.target.closest('#app')) e.preventDefault();
+});
+
+fitStage();
+G.diff = OPP_LOCK || Math.max(1, Math.min(DIFFS.length, SAVE.diff || 2));
+newGame();
+openMenu();
+updateHint();
+/* 第99轮：关页/切后台也把当前 SAVE 落盘。
+ * 牌局本身不持久化（重开一局是既定规则），但难度/卡组偏好等
+ * 在对局中改过的字段原来只在结算时 writeSave，中途关页会丢。 */
+const saveNow = ()=>{ try{ writeSave(SAVE); }catch(e){} };
+addEventListener('beforeunload', saveNow);
+addEventListener('pagehide', saveNow);
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden) saveNow(); });
+window.__dbg = { G, SAVE, endTurn, newGame, playCard, attack, CARDS, clickEnemyHero, checkWin,
+  aiTurn, canAttackNow, mkUnit, summon, damageUnit, tauntUnits, has, CARD_BY_ID, render,
+  ANIM, EV, commit, paintAvatars, AV_PT, paintOpHand, canAimAt,
+  /* 第73轮：花名册对手头像 / 悠怡新表情 调试 */ oppFaceSrc, myFace, OPP_CAST, OPP_SIGN,
+  LUCKY_COIN, MAX_MANA, renderMenuInfo, openMenu, closeMenu, canPlay,
+  /* 第39轮 */
+  BENTO, GOODS_CARDS, cardKind, kindOf, spellTargetKind, canSpellTarget, resolveSpell,
+  doBattlecry, endTurnTriggers, giveCard, drawCards, buffUnit, growHp, healUnit,
+  heroCanAttack, heroAttack, clickMyHero, clickMyAvatar, clickMyUnit, clickEnemyUnit,
+  cardText, cardDetail, unitStateDetail, spellPower, castAiSpell, canUseSpell,
+  renderWeapon, renderField, showTip, hideTip, tipHTML, bindTip, TIP_DELAY,
+  /* 第40轮 */
+  SPRITE, killUnit, megaTauntUnit, startTurn, DECK_SIZE, LEGEND_CAP,
+  /* 第41轮 */ silenceUnit,
+  /* 第122轮：法术演出（A2023）+ 随从打不了的原因 */
+  aiCast, whyNoAttack, faceHTML, faceOpt, artPath,
+  get NekoCast(){ return (typeof NekoCast !== 'undefined') ? NekoCast : null; },
+  /* 第76轮：突袭打脸时序 */ rushFaceBlocked,
+  /* 第44轮 */ canBcTarget, bcDmg1, bcTargetKind,
+  /* 第76轮：主厨治疗战吼 */ bcHeal6, bcHealPick, BC_TARGETED,
+  /* 第43轮：特效测试直驱用 —— ev 压事件 / peekEV 偷看未提交事件 / renderNow 强制重画 */
+  ev, peekEV: () => EV, renderNow,
+  // 拖动出牌：测试用，直接驱动一次完整拖放
+  drag:{ start:dragStart, move:dragMove, end:dragEnd, hover:spellHover, pick:spellPick,
+         get state(){ return DRAG; } },
+  // 拖动攻击：测试用
+  aim:{ start:aimStart, move:aimMove, end:aimEnd, cancel:aimCancel,
+        get state(){ return AIM; } },
+  /* 第108轮：音效取证 —— SFX_LOG 是「真的发声了」的计数，SFX_LAST 是最近顺序 */
+  sfx, deny, bgm, SFX_LOG, SFX_LAST,
+  sfxReset(){ for(const k in SFX_LOG) delete SFX_LOG[k]; SFX_LAST.length = 0; },
+  get SFX(){ return SFX; },
+  get NekoSFX(){ return (typeof NekoSFX !== 'undefined') ? NekoSFX : null; },
+  get NekoBgm(){ return (typeof NekoBgm !== 'undefined') ? NekoBgm : null; },
+  clickHand, drawCardsDbg: drawCards };
+})();
+</script>
+</body>
+</html>
