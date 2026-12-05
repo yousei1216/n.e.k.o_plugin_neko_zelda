@@ -50,8 +50,8 @@ class ZeldaPlugin(NekoPluginBase):
 
     @plugin_entry(
         id="game_info",
-        name=tr("entries.game_info.name", "游戏版本与信息"),
-        description=tr("entries.game_info.description", "返回《林悠怡传说》当前版本与入口路径。"),
+        name=tr("entries.game_info.name", default="游戏版本与信息"),
+        description=tr("entries.game_info.description", default="返回《林悠怡传说》当前版本与入口路径。"),
     )
     def game_info(self, **_kwargs: Any) -> Any:
         game_entry = self._root / "static" / "game" / "town" / "title.html"
