@@ -1,4 +1,4 @@
-"""林悠怡传说（N.E.K.O 插件 · v0.0.4 试玩版）
+"""林悠怡传说（N.E.K.O 插件 · v0.0.5 试玩版）
 
 自带完整箱庭 RPG 游戏的纯静态 HTML/JS 插件：
 游戏本体打包在 ``static/game/`` 下，由插件面板 ``/plugin/neko_zelda/ui/`` 直接伺服。
@@ -57,7 +57,7 @@ class ZeldaPlugin(NekoPluginBase):
         game_entry = self._root / "static" / "game" / "town" / "title.html"
         return Ok({
             "game": "林悠怡传说",
-            "version": "0.0.4",
+            "version": "0.0.5",
             "ready": game_entry.is_file(),
             "ui": "/plugin/neko_zelda/ui/",
         })

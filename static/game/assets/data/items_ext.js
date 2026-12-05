@@ -20,7 +20,7 @@ const ITEM_EXT = {
   milktea: {type:'drink', rarity:2, stack:5, desc:'珍珠给得很大方的奶茶。'},
   energy:  {type:'drink', rarity:3, stack:5, desc:'喝完能连打三局牌，就是有点心慌。'},
   coffee:  {type:'drink', rarity:2, stack:5, desc:'虹音手冲的咖啡，夜班续命神器。'},
-  pack:    {type:'card', rarity:4, stack:10, desc:'林悠怡传说扩展卡包，每包 5 张，有机会出闪卡。'},
+  pack:    {type:'card', rarity:4, stack:20, desc:'林悠怡传说扩展卡包，每包 5 张，有机会出闪卡（支持连拆与 5/10 连开）。'},
   /* ---- 第50轮：小游戏产出 ---- */
   plushfish:{type:'keep', rarity:2, stack:3, desc:'游戏厅抓出来的小鱼干抱枕，抱着睡午觉格外香。'},
   lobster:  {type:'keep', rarity:3, stack:3, desc:'红通通的龙虾抱枕，钳子软软的，一点也不夹手。'},

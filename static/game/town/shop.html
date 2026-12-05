@@ -84,32 +84,77 @@
     background:rgba(40,20,30,.55);border:1px solid rgba(255,190,215,.22);color:#ffd9e8}
   .tab.on{background:linear-gradient(180deg,#ffe0ec,#ffb4cf);color:#4a1024;
     border-color:#ffd0e2;font-weight:700}
-  .deckpane{flex:1;display:none;flex-direction:column;gap:7px;min-height:0}
+  .deckpane{flex:1;display:none;flex-direction:row;gap:12px;min-height:0}
   .deckpane.on{display:flex}
   .grid.off{display:none}
-  .dhead{display:flex;align-items:center;gap:8px;font-size:12px;color:#ffe0ea;letter-spacing:.04em}
-  .dhead b{color:#ffd97a;font-size:13px}
+  .deck-left{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;min-height:0}
+  .deck-right{width:246px;flex:0 0 auto;display:flex;flex-direction:column;gap:7px;min-height:0;
+    padding:9px 10px;border-radius:14px;background:rgba(40,20,30,.55);
+    border:1.5px solid rgba(255,190,215,.26)}
+  .dhead{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#ffe0ea;letter-spacing:.03em;font-weight:800}
+  .dhead b{color:#ffd97a;font-size:14px}
   .dhead .spacer{flex:1}
+  .dhead .davg{font-size:11px;padding:1px 7px;border-radius:10px;background:rgba(255,190,215,.16);
+    border:1px solid rgba(255,190,215,.3);font-weight:700}
+  .dcurve{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;align-items:end;height:50px;
+    padding:6px 6px 3px;border-radius:10px;background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,190,215,.18)}
+  .dcurve .cb{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:1px}
+  .dcurve .cn{font-size:9px;font-weight:800;line-height:1;opacity:.85}
+  .dcurve .cbar{width:100%;min-height:2px;border-radius:3px 3px 1px 1px;
+    background:linear-gradient(180deg,#ff9fbd,#ff6f9f);transition:height .18s}
+  .dcurve .cl{font-size:9px;font-weight:800;line-height:1;opacity:.75;margin-top:1px}
+  .decklist{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding-right:2px}
+  .decklist::-webkit-scrollbar{width:6px}
+  .decklist::-webkit-scrollbar-thumb{background:rgba(255,180,210,.35);border-radius:4px}
+  .drowitem{display:flex;align-items:center;gap:6px;padding:4px 7px 4px 5px;border-radius:9px;
+    cursor:pointer;user-select:none;position:relative;overflow:hidden;
+    background:rgba(255,245,250,.1);border:1.5px solid rgba(255,190,215,.25);
+    transition:transform .08s,background .12s}
+  .drowitem:hover{background:rgba(255,190,215,.22);transform:translateX(-2px)}
+  .drowitem .drbar{width:4px;align-self:stretch;border-radius:3px;flex:0 0 auto}
+  .drowitem .drmana{width:20px;height:20px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;
+    font-size:11px;font-weight:900;color:#fff;background:linear-gradient(180deg,#64b8ff,#3579d6);
+    border:1.5px solid #234a85;box-shadow:0 1px 0 rgba(0,0,0,.25)}
+  .drowitem .drname{flex:1;min-width:0;font-size:12px;font-weight:800;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .drowitem .drqty{flex:0 0 auto;min-width:22px;height:18px;padding:0 5px;border-radius:8px;
+    display:grid;place-items:center;font-size:10.5px;font-weight:900;
+    background:rgba(90,51,64,.14);color:#ffd9e8}
+  .drowitem .drqty.leg{background:linear-gradient(180deg,#ffe696,#f2b830);color:#5c3300}
+  .drowitem .drdel{font-size:10px;opacity:0;transition:opacity .12s;font-weight:900;color:#e0405f}
+  .drowitem:hover .drdel{opacity:1}
+  .dempty{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;
+    font-size:11.5px;line-height:1.6;opacity:.65;padding:12px}
+  .dfoot{display:flex;gap:6px;flex:0 0 auto}
+  .dfoot .dbtn2{flex:1;padding:6px 8px;border-radius:10px;font-size:12px}
   .dbtn2{padding:4px 11px;border-radius:12px;font-size:11px;cursor:pointer;font-family:inherit;
     background:rgba(255,190,215,.14);border:1px solid rgba(255,180,210,.35);color:#ffd9e8}
   .dbtn2:hover{background:rgba(255,190,215,.26)}
-  .deckgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;flex:0 0 auto;
-    align-content:start;grid-auto-rows:max-content}
-  .deckgrid .cell{position:relative;height:0;padding-bottom:133%;border-radius:9px;
-    border:1px dashed rgba(255,205,225,.18);background:rgba(255,240,246,.035)}
-  .deckgrid .cell .card{position:absolute;inset:0;width:100%;height:100%}
-  .dsep{font-size:10.5px;color:rgba(255,220,235,.5);letter-spacing:.08em}
-  .poolgrid{flex:1;min-height:120px;overflow-y:auto;display:grid;grid-template-columns:repeat(8,1fr);
-    gap:9px 6px;padding:3px 6px 6px 2px;align-content:start}
+  .dfilter{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+  .dfilter .df{padding:2.5px 9px;border-radius:11px;font-size:10.5px;cursor:pointer;
+    background:rgba(40,20,30,.5);border:1px solid rgba(255,190,215,.2);color:rgba(255,217,232,.78);
+    user-select:none;font-weight:700}
+  .dfilter .df.on{background:linear-gradient(180deg,#ffe0ec,#ffb4cf);color:#4a1024;border-color:#ffd0e2}
+  .dfilter .spacer{flex:1}
+  .dfilter .df.cost{padding:2px 7px;min-width:24px;text-align:center}
+  .dsep{font-size:10.5px;color:rgba(255,220,235,.55);letter-spacing:.04em}
+  .poolgrid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(5,1fr);
+    gap:10px 8px;padding:4px 6px 8px 2px;align-content:start}
   .poolgrid::-webkit-scrollbar{width:8px}
   .poolgrid::-webkit-scrollbar-thumb{background:rgba(255,180,210,.3);border-radius:4px}
   .poolgrid .wrapc{position:relative}
-  .poolgrid .cnt{position:absolute;top:-5px;right:-4px;z-index:2;font-size:9px;padding:1px 5px;
+  .poolgrid .cnt{position:absolute;top:-5px;right:-4px;z-index:2;font-size:9.5px;padding:1px 6px;
     border-radius:8px;background:rgba(20,10,16,.92);border:1px solid rgba(255,190,215,.35);
-    color:#ffd9e8;font-weight:700}
+    color:#ffd9e8;font-weight:800}
   .poolgrid .cnt.full{background:#ffe0a8;color:#4a2a00;border-color:#ffe0a8}
-  .poolgrid .wrapc.dim .card{filter:grayscale(.85) brightness(.5);cursor:not-allowed}
+  .poolgrid .wrapc.dim .card{filter:grayscale(.8) brightness(.55);cursor:not-allowed}
   .poolgrid .wrapc.dim .card:hover{transform:none}
+  .buyrow{display:flex;gap:6px;width:100%}
+  .buy.sub{flex:1;padding:8px 6px;font-size:12px;letter-spacing:.03em;border-radius:10px}
+  .good .packmulti{display:flex;gap:4px;width:100%;margin-top:2px}
+  .good .gb.mini{min-width:0;flex:1;padding:2px 4px;font-size:10px;border-radius:7px;text-align:center}
+  .good .gb.mini::before{display:none}
   .link{font-size:12px;padding:6px 12px;border-radius:16px;cursor:pointer;
     background:rgba(40,20,30,.6);border:1px solid rgba(255,190,215,.3);color:#ffd9e8}
   /* 第43轮自查：卡册筛选条（69张卡池变大后好找卡） */
@@ -211,13 +256,35 @@
   .detail .btn.primary{background:linear-gradient(180deg,#ffe0ec,#ffb4cf);color:#4a1024;
     border-color:#ffd0e2;font-weight:700}
 
-  /* 开包结果 */
-  .result{position:absolute;inset:0;z-index:30;display:none;overflow:hidden;
-    align-items:center;justify-content:center;flex-direction:column;gap:20px;
-    background:rgba(8,4,10,.9)}
+  /* 开包结果（第191轮：支持 1 包单行 & 5/10 连开多行总览墙 + 底部连抽按钮栏） */
+  .result{position:absolute;inset:0;z-index:30;display:none;overflow:hidden;padding:24px 28px 20px;
+    align-items:center;justify-content:center;flex-direction:column;gap:14px;
+    background:rgba(8,4,10,.92)}
   .result.show{display:flex}
-  .rcards{display:flex;gap:16px}
+  .res-sub{font-size:13px;font-weight:700;color:rgba(255,232,244,.88);letter-spacing:.06em;
+    padding:4px 14px;border-radius:999px;background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,205,225,.28);margin-top:-6px;z-index:6}
+  .res-sub:empty{display:none}
+  .rcards{display:flex;gap:16px;justify-content:center;align-items:center;z-index:5}
   .rcards .card{width:150px;animation:pop .45s cubic-bezier(.2,1.4,.4,1) both}
+  .rcards.multi{display:grid;grid-template-columns:repeat(8,118px);gap:18px 12px;
+    max-width:100%;max-height:486px;overflow-y:auto;padding:22px 16px 14px;
+    border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,205,225,.18);
+    justify-content:center;align-content:start}
+  .rcards.multi::-webkit-scrollbar{width:8px}
+  .rcards.multi::-webkit-scrollbar-thumb{background:rgba(255,180,210,.4);border-radius:4px}
+  .rcards.multi .rwrap .card{width:118px}
+  .rcards.multi .tag{font-size:9.5px;padding:2px 7px;top:-12px}
+  .res-acts{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;z-index:6}
+  .res-btn{padding:10px 22px;border-radius:11px;cursor:pointer;font-family:inherit;font-size:13.5px;
+    font-weight:800;letter-spacing:.05em;border:2px solid #ffd0e2;color:#ffeaf2;
+    background:rgba(70,32,52,.82);transition:transform .08s,filter .12s}
+  .res-btn:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-1px)}
+  .res-btn:disabled{opacity:.38;cursor:not-allowed}
+  .res-btn.primary{background:linear-gradient(180deg,#ffe0ec,#ffb4cf);color:#4a1024;
+    border-color:#ffd0e2;box-shadow:0 4px 14px rgba(255,130,180,.35)}
+  .res-btn.gold{background:linear-gradient(180deg,#fff0b8,#f5be48);color:#4a2600;
+    border-color:#ffe594;box-shadow:0 4px 14px rgba(255,195,70,.35)}
   .rcards .card:nth-child(2){animation-delay:.08s}
   .rcards .card:nth-child(3){animation-delay:.16s}
   .rcards .card:nth-child(4){animation-delay:.24s}
@@ -381,7 +448,7 @@
   .left{position:relative;background:linear-gradient(180deg,rgba(255,246,236,.88),rgba(255,238,224,.88));
     border:3px solid var(--ink);box-shadow:0 6px 0 rgba(60,25,35,.28);overflow:visible}
   /* 不卖卡的店：卡包区整个藏掉，店员立绘放大占满 */
-  .left.nocards .packbox,.left.nocards .buy{display:none}
+  .left.nocards .packbox,.left.nocards .buy,.left.nocards .buyrow{display:none}
   .left.nocards .keeperBox{flex:1;height:auto}
   .left.nocards .keeperBox img{max-height:420px;max-width:94%}
   .keeperBox{position:relative;height:236px;flex:0 0 auto;display:flex;
@@ -437,9 +504,26 @@
   .colfilter .cf:hover{background:var(--accent2)}
   .colfilter .cf.on{background:var(--accent);color:#fff;border-color:var(--ink)}
   .grid::-webkit-scrollbar-thumb,.poolgrid::-webkit-scrollbar-thumb{background:var(--accent2)}
-  .deckgrid .cell{border:1.5px dashed rgba(90,51,64,.3);background:rgba(255,255,255,.5)}
+  .deck-right{background:rgba(255,250,245,.92);border:2.5px solid var(--ink);
+    box-shadow:0 4px 0 rgba(60,25,35,.18)}
+  .dhead .davg{background:var(--cream);border:1.5px solid var(--ink);color:var(--ink)}
+  .dcurve{background:#fff;border:1.5px solid rgba(90,51,64,.25)}
+  .dcurve .cn,.dcurve .cl{color:var(--ink)}
+  .drowitem{background:#fff;border:1.5px solid rgba(90,51,64,.28);color:var(--ink)}
+  .drowitem:hover{background:#fff0f6;border-color:var(--accent)}
+  .drowitem .drname{color:var(--ink)}
+  .drowitem .drqty{background:var(--ink);color:#ffe4ee}
+  .drowitem .drqty.leg{background:linear-gradient(180deg,#ffe696,#f2b830);color:#5c3300}
+  .dempty{color:#8a6070;font-weight:700}
+  .dfilter .df{background:#fff;border:1.5px solid rgba(90,51,64,.38);color:#8a6070}
+  .dfilter .df:hover{background:var(--accent2);color:var(--ink)}
+  .dfilter .df.on{background:var(--accent);color:#fff;border-color:var(--ink)}
+  .decklist::-webkit-scrollbar-thumb{background:var(--accent2)}
   .poolgrid .cnt{background:var(--ink);border-color:var(--ink);color:#ffe4ee}
   .poolgrid .cnt.full{background:#ffe0a8;color:#4a2a00;border-color:#b07c00}
+  .buy.sub{background:#fff;color:var(--ink);text-shadow:none;border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink)}
+  .buy.sub:hover:not(:disabled){background:#fff0f6}
+  .buy.sub.gold{background:linear-gradient(180deg,#fff0b8,#f5be48);color:#4a2600}
 
   /* 商品：木货架两层 × 4，图标立在木板上，下面挂价签 */
   #goodsPane,#sellPane{display:flex;flex-direction:column;justify-content:space-evenly;
@@ -552,6 +636,10 @@
             <div class="pity" id="packHint" style="font-size:11px;opacity:.8"></div>
           </div>
           <button class="buy" id="buyBtn">买一包 · 60 金币</button>
+          <div class="buyrow" id="buyMultiRow">
+            <button class="buy sub" id="buy5Btn">买 5 连开 · 300</button>
+            <button class="buy sub gold" id="buy10Btn">买 10 连开 · 600</button>
+          </div>
         </div>
 
         <div class="right">
@@ -581,21 +669,50 @@
           </div>
           <div class="grid" id="grid"></div>
           <div class="deckpane" id="deckPane">
-            <div class="dhead">
-              <span>卡组 <b id="deckCnt">0</b> / 20</span>
-              <span class="spacer"></span>
-              <button class="dbtn2" id="autoBtn">自动组牌</button>
-              <button class="dbtn2" id="clearBtn">清空</button>
+            <div class="deck-left">
+              <div class="dfilter" id="deckFilter">
+                <span class="df on" data-df="all">全部</span>
+                <span class="df" data-df="avail">可加入</span>
+                <span class="df" data-df="unit">随从</span>
+                <span class="df" data-df="spell">法术</span>
+                <span class="df" data-df="gear">武器·场地</span>
+                <span class="df" data-df="epic+">史诗+传说</span>
+                <span class="spacer"></span>
+                <span class="df" id="deckSort" title="切换排序">费用 ↑</span>
+              </div>
+              <div class="dfilter" id="deckCostFilter">
+                <span class="df cost on" data-dc="all">全费</span>
+                <span class="df cost" data-dc="1">1费</span>
+                <span class="df cost" data-dc="2">2费</span>
+                <span class="df cost" data-dc="3">3费</span>
+                <span class="df cost" data-dc="4">4费</span>
+                <span class="df cost" data-dc="5">5费</span>
+                <span class="df cost" data-dc="6+">6+费</span>
+                <span class="spacer"></span>
+                <span class="dsep">左键加入 · 右键移出（普通/稀有2，史诗1，传说最多2）</span>
+              </div>
+              <div class="poolgrid" id="poolGrid"></div>
             </div>
-            <div class="deckgrid" id="deckGrid"></div>
-            <div class="dsep">收藏 · 点卡片加入卡组（普通/稀有 2 张，史诗 1 张，传说单卡 1 张且全卡组最多 2 张）</div>
-            <div class="poolgrid" id="poolGrid"></div>
+            <div class="deck-right">
+              <div class="dhead">
+                <span>卡组 <b id="deckCnt">0</b> / 20</span>
+                <span class="spacer"></span>
+                <span class="davg" id="deckAvg">均费 0.0</span>
+              </div>
+              <div class="dcurve" id="deckCurve"></div>
+              <div class="decklist" id="deckList"></div>
+              <div class="dfoot">
+                <button class="dbtn2" id="autoBtn">自动组牌</button>
+                <button class="dbtn2" id="clearBtn">清空</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
       <div class="foot">
         <button class="btn p" id="playBtn">去打一局</button>
+        <button class="btn" id="arenaShopBtn" style="background:linear-gradient(180deg,#fff0b8,#f5be48);color:#4a2600">🏆 轮抽竞技场</button>
         <button class="btn" id="backBtn">退出商店<kbd>K</kbd></button>
         <div class="kh"><i>W</i><i>A</i><i>S</i><i>D</i>选商品<s>·</s><i>J</i>购买<s>·</s><i>Q</i><i>E</i>切页<s>·</s><i>K</i>退出</div>
         <div class="spacer"></div>
@@ -608,11 +725,12 @@
 
     <div class="result" id="result">
       <h2 id="resHead">开包结果</h2>
+      <div class="res-sub" id="resSub"></div>
       <div class="rcards" id="resCards"></div>
-      <button class="btn p" id="okBtn" style="padding:11px 34px;border-radius:10px;cursor:pointer;
-        font-family:inherit;font-size:14px;background:linear-gradient(180deg,#ffe0ec,#ffb4cf);
-        color:#4a1024;border:1px solid #ffd0e2;font-weight:700;letter-spacing:.1em">收下</button>
-      <div id="resHint" style="font-size:11px;color:rgba(255,220,235,.45);letter-spacing:.08em">回车 / Esc 收下 · 悬停卡牌看详情</div>
+      <div class="res-acts" id="resActs">
+        <button class="res-btn primary" id="okBtn">收下</button>
+      </div>
+      <div id="resHint" style="font-size:11px;color:rgba(255,220,235,.5);letter-spacing:.08em">Esc 收下 · 悬停卡牌看详情 · 支持连续拆包</div>
     </div>
 
     <div id="tip"></div>
@@ -952,14 +1070,35 @@ function render(){
   const bagN = bagPackCount();
   $('#buyBtn').disabled = SAVE.coins < PACK_PRICE && bagN === 0;
   $('#buyBtn').textContent = bagN > 0
-    ? '拆一包（背包 ×' + bagN + '）'
-    : SAVE.coins < PACK_PRICE ? '金币不够（还差 ' + (PACK_PRICE - SAVE.coins) + '）' : '买一包 · ' + PACK_PRICE + ' 金币';
-  $('#packHint').textContent = bagN > 0 ? '背包里有 ' + bagN + ' 包 · 拆包不花金币' : '买了放进背包 · 回主城背包里拆';
+    ? '拆 1 包（背包 ×' + bagN + '）'
+    : SAVE.coins < PACK_PRICE ? '金币不够（还差 ' + (PACK_PRICE - SAVE.coins) + '）' : '买并拆 1 包 · ' + PACK_PRICE + ' 金币';
+  $('#packHint').textContent = bagN > 0 ? '背包里有 ' + bagN + ' 包 · 可单拆或连拆' : '买完直接拆包 · 支持 5连 / 10连开';
+  const b5 = $('#buy5Btn'), b10 = $('#buy10Btn');
+  if(b5 && b10){
+    if(bagN >= 5){
+      b5.textContent = '背包 5 连拆';
+      b5.disabled = false;
+    } else if(bagN >= 2){
+      b5.textContent = '全拆 ×' + bagN + '（背包）';
+      b5.disabled = false;
+    } else {
+      b5.textContent = '买 5 连开 · ' + (PACK_PRICE * 5);
+      b5.disabled = SAVE.coins < PACK_PRICE * 5;
+    }
+    if(bagN >= 10){
+      b10.textContent = '背包 10 连拆';
+      b10.disabled = false;
+    } else {
+      b10.textContent = '买 10 连开 · ' + (PACK_PRICE * 10);
+      b10.disabled = SAVE.coins < PACK_PRICE * 10;
+    }
+  }
 
   const dk = deckIds();
-  const avg = dk.length ? (dk.reduce((a,id)=> a + CARD_BY_ID[id].cost, 0) / dk.length).toFixed(1) : '0';
+  const avg = dk.length ? (dk.reduce((a,id)=> a + CARD_BY_ID[id].cost, 0) / dk.length).toFixed(1) : '0.0';
   $('#deckInfo').textContent = '卡组 ' + dk.length + '/' + DECK_SIZE + ' · 平均 ' + avg + ' 费';
   $('#deckCnt').textContent = dk.length;
+  if($('#deckAvg')) $('#deckAvg').textContent = '均费 ' + avg;
 
   const grid = $('#grid');
   grid.innerHTML = '';
@@ -974,6 +1113,7 @@ function render(){
   renderDetail();
   renderDeck();
   setTab(tab, true);
+  fitCardTexts();
 }
 
 /* 第43轮自查：卡册筛选 + 排序 */
@@ -1213,6 +1353,23 @@ function renderGoods(){
       keepSel(id);
     });
     cell.appendChild(nm); cell.appendChild(gf); cell.appendChild(buy);
+    /* 第191轮：商品货架上的卡包附带「5连开 / 10连开」快捷按钮 */
+    if(id === 'pack' && !isTavern){
+      const pm = document.createElement('div');
+      pm.className = 'packmulti';
+      const b5 = document.createElement('button');
+      b5.className = 'gb mini';
+      b5.textContent = '5连开 ' + (PACK_PRICE * 5);
+      b5.disabled = SAVE.coins < PACK_PRICE * 5;
+      b5.addEventListener('click', e=>{ e.stopPropagation(); buyAndOpenPacks(5); });
+      const b10 = document.createElement('button');
+      b10.className = 'gb mini';
+      b10.textContent = '10连开 ' + (PACK_PRICE * 10);
+      b10.disabled = SAVE.coins < PACK_PRICE * 10;
+      b10.addEventListener('click', e=>{ e.stopPropagation(); buyAndOpenPacks(10); });
+      pm.appendChild(b5); pm.appendChild(b10);
+      cell.appendChild(pm);
+    }
     /* 点商品本体 = 选中；再点一下 = 购买（跟样板 slot 一致） */
     cell.addEventListener('click', e=>{
       if(e.target.closest('.gb')) return;
@@ -1305,69 +1462,183 @@ function sellItem(id, n){
   keepSel(id);
 }
 
+/* 第191轮：左右分栏构筑台（左：筛选 + 5列收藏大网格；右：费用曲线 + 紧凑卡条列表） */
+let deckFilter = 'all', deckCost = 'all', deckSort = 'cost';
+const RAR_STRIPE = { common:'#9a7f8a', rare:'#4aa3f0', epic:'#b06cff', legend:'#f5b82e' };
+
+function deckAddCard(c, cnt){
+  if(SAVE.deck.length >= DECK_SIZE){ toast('卡组已经 ' + DECK_SIZE + ' 张了，点右侧卡条可移出'); return; }
+  if((cnt[c.id] || 0) >= capOf(c)){ toast(c.rarity === 'epic' || c.rarity === 'legend' ? c.name + ' 最多 1 张' : '这张最多 2 张'); return; }
+  if(c.rarity === 'legend' && legendIn(SAVE.deck) >= LEGEND_CAP){ toast('一副卡组最多 ' + LEGEND_CAP + ' 张传说'); return; }
+  if((cnt[c.id] || 0) >= (SAVE.owned[c.id] || 0)){ toast('需要再开一张'); return; }
+  SAVE.deck.push(c.id);
+  writeSave(SAVE);
+  render();
+}
+function deckRemoveCard(id){
+  const k = SAVE.deck.indexOf(id);
+  if(k >= 0){ SAVE.deck.splice(k, 1); writeSave(SAVE); render(); }
+}
+
 function renderDeck(){
   const ids = deckIds();
-  const grid = $('#deckGrid');
-  grid.innerHTML = '';
   const cnt = {};
   for(const id of ids) cnt[id] = (cnt[id] || 0) + 1;
-  for(let i = 0; i < DECK_SIZE; i++){
-    const cell = document.createElement('div');
-    cell.className = 'cell';
-    if(ids[i]){
-      const c = CARD_BY_ID[ids[i]];
-      const node = cardNode(c, { onClick: ()=>{
-        const k = SAVE.deck.indexOf(c.id);
-        if(k >= 0){ SAVE.deck.splice(k, 1); writeSave(SAVE); render(); }
-      }});
-      cell.appendChild(node);
+
+  /* 1) 右栏：迷你费用曲线（1..7+） */
+  const curveEl = $('#deckCurve');
+  if(curveEl){
+    const bins = [0,0,0,0,0,0,0];
+    for(const id of ids){
+      const c = CARD_BY_ID[id]; if(!c) continue;
+      const bi = Math.max(0, Math.min(6, (c.cost|0) - 1));
+      bins[bi]++;
     }
-    grid.appendChild(cell);
+    const maxB = Math.max(1, ...bins);
+    const labels = ['1','2','3','4','5','6','7+'];
+    curveEl.innerHTML = bins.map((n, i)=>{
+      const h = n ? Math.max(4, Math.round((n / maxB) * 20)) : 2;
+      return '<div class="cb"><span class="cn">' + (n || '') + '</span>' +
+        '<div class="cbar" style="height:' + h + 'px;opacity:' + (n ? 1 : .2) + '"></div>' +
+        '<span class="cl">' + labels[i] + '</span></div>';
+    }).join('');
   }
 
+  /* 2) 右栏：紧凑卡条列表（同名合并，按费用/稀有度排序，点击移出 1 张，悬停看详情） */
+  const listEl = $('#deckList');
+  const prevListScroll = listEl ? listEl.scrollTop : 0;
+  if(listEl){
+    listEl.innerHTML = '';
+    const uniq = Object.keys(cnt).map(id => CARD_BY_ID[id]).filter(Boolean)
+      .sort((a,b)=> a.cost - b.cost || RAR_ORDER[b.rarity] - RAR_ORDER[a.rarity] || a.name.localeCompare(b.name, 'zh'));
+    if(!uniq.length){
+      const em = document.createElement('div');
+      em.className = 'dempty';
+      em.innerHTML = '卡组空空的~<br>点左侧收藏卡牌加入，或点下方「自动组牌」';
+      listEl.appendChild(em);
+    } else {
+      for(const c of uniq){
+        const q = cnt[c.id];
+        const row = document.createElement('div');
+        row.className = 'drowitem';
+        row.innerHTML =
+          '<span class="drbar" style="background:' + (RAR_STRIPE[c.rarity] || '#9a7f8a') + '"></span>' +
+          '<span class="drmana">' + c.cost + '</span>' +
+          '<span class="drname">' + c.name + '</span>' +
+          '<span class="drdel">−</span>' +
+          '<span class="drqty' + (c.rarity === 'legend' ? ' leg' : '') + '">' + (c.rarity === 'legend' ? '★' : ('×' + q)) + '</span>';
+        row.addEventListener('click', ()=>{ hideTip(); deckRemoveCard(c.id); });
+        bindTip(row, c);
+        listEl.appendChild(row);
+      }
+    }
+    listEl.scrollTop = prevListScroll;
+  }
+
+  /* 3) 左栏：收藏 5 列大网格（支持分类/费用筛选 + 排序 + 保持滚动位置） */
   const pool = $('#poolGrid');
+  const prevPoolScroll = pool.scrollTop;
   pool.innerHTML = '';
-  for(const c of CARDS){
+  let list = CARDS.filter(c => (SAVE.owned[c.id] || 0) > 0);
+  if(deckFilter === 'avail') list = list.filter(c => {
+    const used = cnt[c.id] || 0, own = SAVE.owned[c.id] || 0;
+    if(used >= capOf(c) || used >= own) return false;
+    if(c.rarity === 'legend' && legendIn(ids) >= LEGEND_CAP && used === 0) return false;
+    return true;
+  });
+  else if(deckFilter === 'unit') list = list.filter(c => cardKind(c) === 'unit');
+  else if(deckFilter === 'spell') list = list.filter(c => cardKind(c) === 'spell');
+  else if(deckFilter === 'gear') list = list.filter(c => cardKind(c) === 'weapon' || cardKind(c) === 'field');
+  else if(deckFilter === 'epic+') list = list.filter(c => c.rarity === 'epic' || c.rarity === 'legend');
+
+  if(deckCost === '6+') list = list.filter(c => c.cost >= 6);
+  else if(deckCost !== 'all') list = list.filter(c => c.cost === (+deckCost));
+
+  if(deckSort === 'cost') list.sort((a,b)=> a.cost - b.cost || RAR_ORDER[b.rarity] - RAR_ORDER[a.rarity]);
+  else list.sort((a,b)=> RAR_ORDER[b.rarity] - RAR_ORDER[a.rarity] || a.cost - b.cost);
+
+  if(!list.length){
+    const em = document.createElement('div');
+    em.style.cssText = 'grid-column:1/-1;text-align:center;padding:44px 0;color:#8a6070;font-size:13px;font-weight:700';
+    em.textContent = '当前筛选下没有已拥有的卡牌';
+    pool.appendChild(em);
+  }
+  for(const c of list){
     const own = SAVE.owned[c.id] || 0;
-    if(!own) continue;
     const used = cnt[c.id] || 0;
-    const full = used >= capOf(c) || used >= own;
+    const legBlocked = c.rarity === 'legend' && used === 0 && legendIn(ids) >= LEGEND_CAP;
+    const full = used >= capOf(c) || used >= own || legBlocked;
     const wrap = document.createElement('div');
     wrap.className = 'wrapc' + (full ? ' dim' : '');
-    wrap.appendChild(cardNode(c, { onClick: ()=>{
-      if(SAVE.deck.length >= DECK_SIZE){ toast('卡组已经 ' + DECK_SIZE + ' 张了'); return; }
-      if((cnt[c.id] || 0) >= capOf(c)){ toast(c.rarity === 'epic' || c.rarity === 'legend' ? c.name + ' 最多 1 张' : '这张最多 2 张'); return; }
-      if(c.rarity === 'legend' && legendIn(SAVE.deck) >= LEGEND_CAP){ toast('一副卡组最多 ' + LEGEND_CAP + ' 张传说'); return; }
-      if((cnt[c.id] || 0) >= own){ toast('需要再开一张'); return; }
-      SAVE.deck.push(c.id);
-      writeSave(SAVE);
-      render();
-    }}));
+    const node = cardNode(c, { onClick: ()=> deckAddCard(c, cnt) });
+    node.addEventListener('contextmenu', e=>{ e.preventDefault(); if(used > 0) deckRemoveCard(c.id); });
+    wrap.appendChild(node);
     const badge = document.createElement('div');
     badge.className = 'cnt' + (full ? ' full' : '');
     badge.textContent = used + '/' + Math.min(own, capOf(c));
     wrap.appendChild(badge);
     pool.appendChild(wrap);
   }
+  pool.scrollTop = prevPoolScroll;
   fitCardTexts();
   /* 第122轮（A2019）：卡册是整块重建的，重画后补一遍稀有度装饰 */
   if(typeof NekoRarity !== 'undefined'){ try{ NekoRarity.applyAll(); }catch(_){} }
 }
+$('#deckFilter').addEventListener('click', e=>{
+  const el = e.target.closest('.df');
+  if(!el) return;
+  if(el.id === 'deckSort'){
+    deckSort = deckSort === 'cost' ? 'rarity' : 'cost';
+    el.textContent = deckSort === 'cost' ? '费用 ↑' : '稀有度 ↓';
+  } else if(el.dataset.df){
+    deckFilter = el.dataset.df;
+    for(const x of document.querySelectorAll('#deckFilter .df[data-df]')) x.classList.toggle('on', x === el);
+  }
+  renderDeck();
+});
+$('#deckCostFilter').addEventListener('click', e=>{
+  const el = e.target.closest('.df[data-dc]');
+  if(!el) return;
+  deckCost = el.dataset.dc;
+  for(const x of document.querySelectorAll('#deckCostFilter .df[data-dc]')) x.classList.toggle('on', x === el);
+  renderDeck();
+});
 
-/* 第40轮：卡面文字区自适应缩字（与对局页同款），防止长短句被裁掉首行 */
+/* 第40轮 + 第193轮：卡面文字区自适应缩字（长文本自动渐缩至完全不裁切） */
 function fitCardTexts(){
   for(const t of document.querySelectorAll('.card .txt')){
     t.classList.remove('tight','tight2','big');
+    t.style.fontSize = '';
+    t.style.lineHeight = '';
+    t.style.transform = '';
+    t.style.overflow = '';
+    if(!t.clientHeight || !t.clientWidth) continue;
     const oneLine = t.textContent.indexOf('\n') < 0 && t.textContent.length <= 7;
     if(oneLine){
       t.classList.add('big');
-      if(t.scrollHeight <= t.clientHeight + 1) continue;
+      if(t.scrollHeight <= t.clientHeight + 1 && t.scrollWidth <= t.clientWidth + 1) continue;
       t.classList.remove('big');
     }
-    if(t.scrollHeight > t.clientHeight + 1){
+    if(t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1){
       t.classList.add('tight');
-      if(t.scrollHeight > t.clientHeight + 1){
+      if(t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1){
         t.classList.remove('tight'); t.classList.add('tight2');
+        let fs = parseFloat(getComputedStyle(t).fontSize) || 10;
+        let guard = 0;
+        while((t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1) && fs > 5.5 && guard++ < 16){
+          fs -= 0.5;
+          t.style.fontSize = fs.toFixed(1) + 'px';
+          t.style.lineHeight = '1.06';
+        }
+        /* 第193轮：绕过中文浏览器 12px 最小字号托底限制，仍超高/超宽时用等比缩放严丝合缝塞进牌匾 */
+        if(t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1){
+          const ry = t.clientHeight / Math.max(1, t.scrollHeight);
+          const rx = t.clientWidth / Math.max(1, t.scrollWidth);
+          const sc = Math.max(0.62, Math.min(ry, rx) * 0.96);
+          t.style.transform = 'scale(' + sc.toFixed(3) + ')';
+          t.style.transformOrigin = 'center center';
+          t.style.overflow = 'visible';
+        }
       }
     }
   }
@@ -1447,57 +1718,142 @@ function buyPackToBag(){
   render();
   return true;
 }
-/* 拆 1 包：从背包扣一个 → 开包 → 弹结果。返回是否成功 */
-function openFromBag(){
+/* 拆 N 包：从背包扣 N 个（或全部）→ 连续开包 → 弹汇总/单包结果（第191轮） */
+function openPacksFromBag(n){
   const inv = invLoad();
-  const i = inv.bag.indexOf('pack');
-  if(i < 0){ toast('背包里没有卡包，先买一包吧'); return false; }
-  inv.bag.splice(i, 1);
+  const have = inv.bag.filter(x => x === 'pack').length;
+  if(have <= 0){ toast('背包里没有卡包，先买几包吧'); return false; }
+  const count = n === 'all' ? have : Math.max(1, Math.min(have, n | 0));
+  let left = count;
+  for(let i = inv.bag.length - 1; i >= 0 && left > 0; i--){
+    if(inv.bag[i] === 'pack'){ inv.bag.splice(i, 1); left--; }
+  }
   localStorage.setItem('neko_inv_v1', JSON.stringify(inv));
-  const results = openOwnedPack(SAVE);
-  showResults(results);
+  const all = [];
+  for(let k = 0; k < count; k++) all.push(...openOwnedPack(SAVE));
+  showResults(all, { packCount: count, source: 'bag' });
   return true;
 }
-/* 第43轮：结果展示 + 稀有度特效（史诗紫光 / 传说金闪） */
-function showResults(results){
+function openFromBag(){ return openPacksFromBag(1); }
+
+/* 商店直接买并开 N 包（1 / 5 / 10 连开），不占背包格子直接爽抽（第191轮） */
+function buyAndOpenPacks(n){
+  const count = Math.max(1, n | 0);
+  const totalCost = PACK_PRICE * count;
+  if(SAVE.coins < totalCost){
+    SHOP_SFX.no();
+    toast('金币不够（' + count + ' 连开需要 ' + totalCost + ' 金币）');
+    return false;
+  }
+  SAVE.coins -= totalCost; writeSave(SAVE);
+  sfx107('spend', .5);
+  coinMinus(totalCost);
+  const all = [];
+  for(let k = 0; k < count; k++) all.push(...openOwnedPack(SAVE));
+  showResults(all, { packCount: count, source: 'buy' });
+  return true;
+}
+
+/* 第43轮 + 第191轮：单包 / 多包连开结果展示 + 稀有度特效 + 底部连续拆包按钮栏 */
+function showResults(results, meta){
   opening = true;
+  const packCount = (meta && meta.packCount) || Math.max(1, Math.round(results.length / 5));
+  const isMulti = packCount > 1;
+  const legN = results.filter(r=> r.card.rarity === 'legend').length;
+  const epicN = results.filter(r=> r.card.rarity === 'epic').length;
+  const newN = results.filter(r=> r.isNew).length;
+  const dupMint = results.reduce((a, r)=> a + (r.isNew ? 0 : RARITY[r.card.rarity].mint), 0);
+  const legend = legN > 0, epic = epicN > 0;
+
   const head = $('#resHead');
-  const legend = results.some(r=> r.card.rarity === 'legend');
-  const epic = results.some(r=> r.card.rarity === 'epic');
-  /* 第45轮：标题走 CSS 分级样式（金色浮字/紫韵/奶油粉），别再用内联色盖掉 */
-  head.textContent = legend ? '✦ 出传说了！ ✦' : epic ? '✧ 出史诗了！ ✧' : '开包结果';
+  const prefix = isMulti ? (packCount + ' 连开 · ') : '';
+  head.textContent = legend ? ('✦ ' + prefix + '出传说了！ ✦')
+    : epic ? ('✧ ' + prefix + '出史诗了！ ✧')
+    : (isMulti ? (packCount + ' 连开结果') : '开包结果');
   head.style.color = '';
   head.classList.toggle('fx-leg', legend);
   head.classList.toggle('fx-epic', epic && !legend);
-  /* 重触发标题入场动画 */
   head.style.animation = 'none'; void head.offsetWidth; head.style.animation = '';
+
+  const sub = $('#resSub');
+  if(sub){
+    const parts = ['共 ' + results.length + ' 张'];
+    if(legN) parts.push('传说 ×' + legN);
+    if(epicN) parts.push('史诗 ×' + epicN);
+    if(newN) parts.push('新卡 ×' + newN);
+    if(dupMint) parts.push('重复 ✦ +' + dupMint + ' 猫薄荷');
+    sub.textContent = parts.join(' · ');
+  }
+
   const res = $('#result');
   res.classList.toggle('fx-epic', epic && !legend);
   res.classList.toggle('fx-legend', legend);
   const box = $('#resCards');
   box.innerHTML = '';
-  results.forEach((r, i)=>{
+  box.classList.toggle('multi', isMulti);
+  box.scrollTop = 0;
+
+  /* 多连开时把传说/史诗/新卡排在最前面，一眼看到最欧的卡！ */
+  const ordered = isMulti
+    ? results.slice().sort((a, b)=>
+        RAR_ORDER[b.card.rarity] - RAR_ORDER[a.card.rarity] ||
+        (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0) ||
+        b.card.cost - a.card.cost)
+    : results;
+
+  ordered.forEach((r, i)=>{
     const wrap = document.createElement('div');
     wrap.className = 'rwrap';
     const node = cardNode(r.card, {});
-    node.style.animationDelay = (i * .08) + 's';
+    const delay = isMulti ? Math.min(0.65, i * 0.025) : (i * 0.08);
+    node.style.animationDelay = delay + 's';
     if(r.card.rarity === 'epic') node.classList.add('glow-epic');
     if(r.card.rarity === 'legend') node.classList.add('glow-legend');
     const tag = document.createElement('div');
     tag.className = 'tag' + (r.isNew ? '' : ' dup');
-    /* 第45轮：重复标签的猫薄荷数加深色强调（✦ +N） */
+    tag.style.animationDelay = (delay + 0.25) + 's';
     if(r.isNew) tag.textContent = 'NEW';
-    else tag.innerHTML = '重复 <b>✦ +' + RARITY[r.card.rarity].mint + '</b>';
+    else tag.innerHTML = (isMulti ? '' : '重复 ') + '<b>✦ +' + RARITY[r.card.rarity].mint + '</b>';
     node.appendChild(tag);
     wrap.appendChild(node);
     box.appendChild(wrap);
-    /* 高稀有度：卡面落定后炸一圈星光 + 传说加金色粒子雨 */
     if(r.card.rarity === 'epic' || r.card.rarity === 'legend'){
-      setTimeout(()=> burstFX(wrap, r.card.rarity), 450 + i * 80);
+      setTimeout(()=> burstFX(wrap, r.card.rarity), (isMulti ? 260 : 450) + Math.min(600, i * 60));
     }
   });
+
+  /* 底部连续拆包操作栏（背包还有剩余直接接着拆，商店也可直接再来 1/5/10 连开） */
+  const acts = $('#resActs');
+  if(acts){
+    acts.innerHTML = '';
+    const bagLeft = bagPackCount();
+    const fromBag = !!_q.get('open');
+    const mkBtn = (label, cls, fn, disabled)=>{
+      const b = document.createElement('button');
+      b.className = 'res-btn' + (cls ? (' ' + cls) : '');
+      b.textContent = label;
+      b.disabled = !!disabled;
+      b.addEventListener('click', ()=>{ hideTip(); fn(); });
+      acts.appendChild(b);
+      return b;
+    };
+    if(bagLeft > 0){
+      mkBtn('再拆 1 包（剩 ' + bagLeft + ' 包）', 'primary', ()=> openPacksFromBag(1));
+      if(bagLeft >= 5) mkBtn('背包 5 连拆', 'gold', ()=> openPacksFromBag(5));
+      if(bagLeft >= 10) mkBtn('背包 10 连拆', 'gold', ()=> openPacksFromBag(10));
+      else if(bagLeft >= 2) mkBtn('全部拆完（×' + bagLeft + ' 包）', '', ()=> openPacksFromBag('all'));
+    } else if(!fromBag){
+      mkBtn('再抽 1 包 · ' + PACK_PRICE + '🪙', 'primary', ()=> buyAndOpenPacks(1), SAVE.coins < PACK_PRICE);
+      mkBtn('买 5 连开 · ' + (PACK_PRICE * 5) + '🪙', 'gold', ()=> buyAndOpenPacks(5), SAVE.coins < PACK_PRICE * 5);
+      mkBtn('买 10 连开 · ' + (PACK_PRICE * 10) + '🪙', 'gold', ()=> buyAndOpenPacks(10), SAVE.coins < PACK_PRICE * 10);
+    }
+    const ok = mkBtn(fromBag ? '收下并返回' : '收下', bagLeft === 0 && fromBag ? 'primary' : '', closeResults);
+    ok.id = 'okBtn';
+  }
+
   res.classList.add('show');
-  if(legend){ setTimeout(()=> legendRain(res), 500); shakeFX(); }
+  if(legend){ setTimeout(()=> legendRain(res), 450); shakeFX(); }
+  fitCardTexts();
   render();
 }
 /* 星光爆点：围绕卡面炸出一圈 ✦/✧ 粒子 */
@@ -1560,8 +1916,20 @@ function shakeFX(){
 }
 $('#buyBtn').addEventListener('click', ()=>{
   if(opening) return;
-  if(bagPackCount() > 0) openFromBag();
-  else buyPackToBag();
+  if(bagPackCount() > 0) openPacksFromBag(1);
+  else buyAndOpenPacks(1);
+});
+$('#buy5Btn').addEventListener('click', ()=>{
+  if(opening) return;
+  const bagN = bagPackCount();
+  if(bagN >= 5) openPacksFromBag(5);
+  else if(bagN >= 2) openPacksFromBag('all');
+  else buyAndOpenPacks(5);
+});
+$('#buy10Btn').addEventListener('click', ()=>{
+  if(opening) return;
+  if(bagPackCount() >= 10) openPacksFromBag(10);
+  else buyAndOpenPacks(10);
 });
 
 $('#dim').addEventListener('click', ()=>{ detailId = null; renderDetail(); });
@@ -1569,7 +1937,7 @@ function closeResults(){
   $('#result').classList.remove('show');
   $('#result').classList.remove('fx-epic','fx-legend');
   opening = false;
-  /* 从背包来拆包的：拆完回主城原位 */
+  /* 从背包来拆包的：玩家主动点「收下并返回」才回主城原位 */
   if(_q.get('open')){ location.href = 'city_town.html?back=1'; return; }
   render();
 }
@@ -1605,6 +1973,7 @@ $('#clearBtn').addEventListener('click', ()=>{
 
 /* ---- 其他 ---- */
 $('#playBtn').addEventListener('click', ()=> location.href = 'cards.html?from=shop');
+$('#arenaShopBtn').addEventListener('click', ()=> location.href = 'cards.html?arena=1&from=shop');
 /* 第83轮：「退出商店」——回进店前站的地方（saveReturnPoint 存的原位） */
 function exitShop(){ location.href = 'city_town.html?back=1'; }
 $('#backBtn').addEventListener('click', exitShop);
@@ -1685,9 +2054,13 @@ if(GOODS_MODE && GOODS_MODE !== 'store') document.querySelector('.left').classLi
 render();
 /* 第84轮：进店打招呼（?open=1 来拆包时不打扰） */
 if(!_q.get('open')) setTimeout(()=> keeperSay(CFG.lines.hello), 450);
-/* 第43轮：背包「使用卡包」带 ?open=1 进来 → 自动拆 1 包弹结果 */
-if(_q.get('open')){ setTimeout(()=> openFromBag(), 350); }
-window.__dbg = { SAVE, render, openPack, openOwnedPack, craftCard, buyPackToBag, openFromBag, showResults, bagPackCount,
+/* 第43轮 + 第191轮：背包「使用卡包」带 ?open=1|5|10|all 进来 → 自动拆对应数量，支持在弹窗里继续连拆 */
+const _openArg = _q.get('open');
+if(_openArg){
+  const n = _openArg === 'all' ? 'all' : Math.max(1, parseInt(_openArg, 10) || 1);
+  setTimeout(()=> openPacksFromBag(n), 280);
+}
+window.__dbg = { SAVE, render, renderDeck, openPack, openOwnedPack, craftCard, buyPackToBag, openFromBag, openPacksFromBag, buyAndOpenPacks, showResults, bagPackCount,
   setTab, renderSell, sellItem, sellPrice, invLoad,
   /* 第83轮：Q/E 切页签 + K 退出 调试 */ stepTab, exitShop, TAB_ORDER, get tab(){ return tab; },
   /* 第80轮：星夜之馆每日招待 调试 */ renderGoods, townDay, tavernBought, tavernMark, GOODS_IDS,

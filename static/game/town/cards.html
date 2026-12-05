@@ -489,6 +489,66 @@
   #nsfx-panel .btns{display:flex;flex-wrap:wrap;gap:4px}
   #nsfx-panel button{font:inherit;color:#fff;background:#2a3566;border:1px solid #5a70c8;border-radius:3px;padding:2px 7px;cursor:pointer}
   #nsfx-panel button:hover{background:#3b4a8a}
+  /* 第192轮：喵特牌 · 轮抽竞技场（3选1现开构筑 + 5胜主题擂台） */
+  .arena-modal{position:absolute;inset:0;z-index:45;display:none;align-items:center;justify-content:center;
+    background:rgba(14,8,18,.88);backdrop-filter:blur(5px)}
+  .arena-modal.show{display:flex}
+  .apanel{width:980px;max-height:668px;display:flex;flex-direction:column;gap:12px;
+    padding:20px 24px 18px;border-radius:18px;color:#5a3340;
+    background:linear-gradient(180deg,#fff9f2,#ffeff6);border:3px solid #5a3340;
+    box-shadow:0 12px 44px rgba(0,0,0,.62),0 6px 0 #5a3340;overflow:hidden}
+  .ahead{display:flex;align-items:center;gap:12px}
+  .ahead h2{margin:0;font-size:22px;font-weight:900;letter-spacing:.08em;color:#5a3340}
+  .ahead .abadge{padding:3px 11px;border-radius:999px;font-size:12px;font-weight:800;
+    background:linear-gradient(180deg,#fff0b8,#f5be48);color:#4a2600;border:2px solid #5a3340}
+  .ahead .spacer{flex:1}
+  .aclose{padding:5px 14px;border-radius:10px;border:2px solid #5a3340;background:#fff;
+    color:#5a3340;font-family:inherit;font-weight:800;cursor:pointer}
+  .aclose:hover{background:#ffe5ef}
+  .alobby{display:flex;flex-direction:column;gap:14px}
+  .arules{padding:12px 16px;border-radius:12px;background:#fff;border:2px solid rgba(90,51,64,.25);
+    font-size:13px;line-height:1.65;font-weight:700}
+  .aladder{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  .astep{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 8px;
+    border-radius:12px;background:#fff;border:2px solid rgba(90,51,64,.28);text-align:center;position:relative}
+  .astep.cur{border-color:#ff6f9f;background:#fff0f6;box-shadow:0 0 0 2px rgba(255,111,159,.35)}
+  .astep.done{background:#ecfff6;border-color:#2a9d6f}
+  .astep img{width:54px;height:54px;border-radius:50%;border:2px solid #5a3340;object-fit:cover;background:#ffeef5}
+  .astep .anm{font-size:12.5px;font-weight:900}
+  .astep .atag{font-size:10.5px;color:#8a6070;font-weight:700}
+  .astep .arew{font-size:10px;padding:2px 7px;border-radius:999px;background:#fff5d6;
+    color:#7a4b00;font-weight:800;border:1px solid #e6be65}
+  .apicks-wrap{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .apicks-hint{font-size:13.5px;font-weight:800;color:#7a3550;padding:4px 16px;border-radius:999px;
+    background:#ffe6f1;border:1.5px solid #e59ab8}
+  .apicks{display:flex;gap:28px;justify-content:center;align-items:center;padding:6px 0}
+  .apick{display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;
+    padding:10px 12px 12px;border-radius:16px;background:#fff;border:2.5px solid rgba(90,51,64,.3);
+    transition:transform .12s,border-color .12s,box-shadow .12s}
+  .apick:hover{transform:translateY(-6px);border-color:#ff6f9f;box-shadow:0 10px 24px rgba(255,111,159,.3)}
+  .apick .card{width:176px;height:235px;container-type:size;position:relative;pointer-events:none;box-shadow:none;flex:0 0 auto}
+  .apick .pbtn{padding:5px 22px;border-radius:999px;font-size:12.5px;font-weight:900;
+    background:linear-gradient(180deg,#ffe0ec,#ff9fbd);color:#5a3340;border:2px solid #5a3340}
+  .adraft-bar{display:flex;align-items:center;gap:14px;width:100%;padding:8px 14px;border-radius:12px;
+    background:#fff;border:2px solid rgba(90,51,64,.25)}
+  .acurve{display:flex;align-items:flex-end;gap:5px;height:38px}
+  .acurve .acb{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:22px;height:100%}
+  .acurve .acn{font-size:9px;font-weight:800;line-height:1}
+  .acurve .acbar{width:14px;min-height:2px;border-radius:3px 3px 1px 1px;background:#ff6f9f}
+  .acurve .acl{font-size:9px;font-weight:800;opacity:.7;line-height:1;margin-top:1px}
+  .adraft-tags{flex:1;display:flex;flex-wrap:wrap;gap:4px;max-height:54px;overflow-y:auto}
+  .adtag{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:7px;background:#fff2f7;
+    border:1px solid rgba(90,51,64,.28);white-space:nowrap}
+  .aacts{display:flex;gap:12px;justify-content:center;align-items:center}
+  .abtn{padding:10px 26px;border-radius:12px;font-family:inherit;font-size:14px;font-weight:900;
+    cursor:pointer;border:2.5px solid #5a3340;background:#fff;color:#5a3340;
+    box-shadow:0 3px 0 #5a3340;transition:transform .08s}
+  .abtn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.04)}
+  .abtn:disabled{opacity:.42;cursor:not-allowed}
+  .abtn.gold{background:linear-gradient(180deg,#fff0b8,#f5be48);color:#4a2600}
+  .abtn.pink{background:linear-gradient(180deg,#ffc6db,#ff7ba9);color:#fff;text-shadow:0 1px 0 rgba(90,51,64,.4)}
+  .alives{display:flex;gap:5px;font-size:16px}
+  .macts .btn.gold{background:linear-gradient(180deg,#fff0b8,#f5be48);color:#4a2600;border-color:#ffe594;font-weight:900}
 </style>
 </head>
 
@@ -567,6 +627,7 @@
         <div class="firstrow" id="firstRow"><span class="ic">🎲</span><span id="firstTxt">先手随机决定</span></div>
         <div class="macts">
           <button class="btn p" id="startBtn">开始对局</button>
+          <button class="btn gold" id="arenaBtn">🏆 轮抽竞技场</button>
           <button class="btn" id="contBtn">继续</button>
           <button class="btn" id="deckBtn">卡组编辑</button>
           <button class="btn" id="menuShopBtn">商店</button>
@@ -602,10 +663,24 @@
       <h1 id="resTitle"></h1>
       <div class="sub" id="resSub"></div>
       <div class="rew" id="resRew"></div>
-      <div style="display:flex;gap:12px;margin-top:8px">
+      <div style="display:flex;gap:12px;margin-top:8px" id="overActs">
         <button class="btn" id="againBtn">再来一局</button>
+        <button class="btn" id="arenaNextBtn" style="display:none;background:linear-gradient(180deg,#fff0b8,#f5be48);color:#4a2600;border-color:#ffe594;font-weight:900">继续竞技场</button>
         <button class="btn" id="shopBtn2">去商店</button>
         <button class="btn" id="backBtn">回到主城</button>
+      </div>
+    </div>
+
+    <!-- 第192轮：喵特牌 · 轮抽竞技场弹窗 -->
+    <div class="arena-modal" id="arenaModal">
+      <div class="apanel">
+        <div class="ahead">
+          <h2 id="arenaTitle">🏆 喵特牌 · 轮抽竞技场</h2>
+          <span class="abadge" id="arenaBadge">历史最高 0 胜</span>
+          <span class="spacer"></span>
+          <button class="aclose" id="arenaCloseBtn">返回菜单</button>
+        </div>
+        <div id="arenaBody"></div>
       </div>
     </div>
   </div>
@@ -873,8 +948,263 @@ function myFace(){
   if(G.ai.board.length >= 4) return 'confused'; // 对面铺开了，疑惑
   return 'smile';
 }
+/* ================= 第192轮：轮抽竞技场（3选1现开 + 5关主题擂台） ================= */
+const ARENA_KEY = 'neko_arena_v1';
+const ARENA_FEE = 50;
+const ARENA_ROUNDS = [
+  { name:'琉璃 · 便利店热身', cast:'001', sign:'ruri',   diff:2, desc:'稳健低费站场与补给' },
+  { name:'樱花 · 甜点剧毒流', cast:'006', sign:'sakura', diff:3, desc:'剧毒与续航缠斗' },
+  { name:'琳 · 星夜守护阵',   cast:'010', sign:'rin',    diff:4, desc:'厚实守护与反击节奏' },
+  { name:'索菲娅 · 超频法术', cast:'011', sign:'sophia', diff:5, desc:'法强直伤与高效解场' },
+  { name:'妖精桑 · 林间擂主', cast:'004', sign:'yousei', diff:6, desc:'传说级终极卡组对决' },
+];
+const ARENA_REWARDS = [
+  { coins:30,  packs:0, mint:15, label:'30🪙 + 15薄荷' },
+  { coins:50,  packs:0, mint:20, label:'50🪙 + 20薄荷' },
+  { coins:70,  packs:1, mint:25, label:'70🪙 + 1卡包' },
+  { coins:100, packs:1, mint:35, label:'100🪙 + 1卡包' },
+  { coins:140, packs:2, mint:50, label:'140🪙 + 2卡包' },
+  { coins:200, packs:3, mint:80, label:'200🪙 + 3卡包 + 🏆' },
+];
+function arenaLoad(){
+  try{
+    const d = JSON.parse(localStorage.getItem(ARENA_KEY) || 'null');
+    if(d && typeof d === 'object') return Object.assign({
+      active:false, drafting:false, wins:0, losses:0, deck:[], choices:[],
+      bestWins:0, trophies:0, runs:0, everStarted:false
+    }, d);
+  }catch(e){}
+  return { active:false, drafting:false, wins:0, losses:0, deck:[], choices:[],
+    bestWins:0, trophies:0, runs:0, everStarted:false };
+}
+let ARENA = arenaLoad();
+let arenaMode = false;
+function arenaSave(){ try{ localStorage.setItem(ARENA_KEY, JSON.stringify(ARENA)); }catch(e){} }
+function arenaAddPacks(n){
+  if(!n) return;
+  try{
+    const raw = JSON.parse(localStorage.getItem('neko_inv_v1') || '{"bag":[],"fridge":[]}');
+    raw.bag = Array.isArray(raw.bag) ? raw.bag : [];
+    for(let i=0;i<n;i++) raw.bag.push('pack');
+    localStorage.setItem('neko_inv_v1', JSON.stringify(raw));
+  }catch(e){}
+}
+function arenaRollChoices(pickIdx){
+  /* 第1与第20手必出3选1传说；第5/10/15手必出史诗；其余混合保底3张不重复 */
+  let pool;
+  if(pickIdx === 0 || pickIdx === DECK_SIZE - 1){
+    pool = CARDS.filter(c => c.rarity === 'legend');
+  } else if(pickIdx === 4 || pickIdx === 9 || pickIdx === 14){
+    pool = CARDS.filter(c => c.rarity === 'epic');
+  } else {
+    const r = Math.random();
+    if(r < 0.16) pool = CARDS.filter(c => c.rarity === 'epic');
+    else if(r < 0.58) pool = CARDS.filter(c => c.rarity === 'rare');
+    else pool = CARDS.filter(c => c.rarity === 'common' || c.rarity === 'rare');
+  }
+  const bag = shuffle(pool.slice());
+  const out = [];
+  for(const c of bag){
+    if(out.length >= 3) break;
+    if(!out.some(x => x.id === c.id)) out.push(c.id);
+  }
+  while(out.length < 3){
+    const c = CARDS[rnd(CARDS.length)];
+    if(!out.some(x => x === c.id)) out.push(c.id);
+  }
+  return out;
+}
+function arenaStartNew(){
+  const free = !ARENA.everStarted;
+  if(!free && SAVE.coins < ARENA_FEE){
+    toast('金币不够（入场需要 ' + ARENA_FEE + ' 金币）');
+    return false;
+  }
+  if(!free){
+    SAVE.coins -= ARENA_FEE;
+    writeSave(SAVE);
+    $('#coins').textContent = SAVE.coins;
+    sfx('coin');
+  }
+  ARENA.everStarted = true;
+  ARENA.runs = (ARENA.runs || 0) + 1;
+  ARENA.active = true;
+  ARENA.drafting = true;
+  ARENA.wins = 0;
+  ARENA.losses = 0;
+  ARENA.deck = [];
+  ARENA.choices = arenaRollChoices(0);
+  arenaSave();
+  renderArenaModal();
+  return true;
+}
+function arenaPick(cardId){
+  if(!ARENA.active || !ARENA.drafting) return;
+  ARENA.deck.push(cardId);
+  sfx('draw');
+  if(ARENA.deck.length >= DECK_SIZE){
+    ARENA.drafting = false;
+    ARENA.choices = [];
+    toast('轮抽卡组构筑完成！准备迎战第 1 关');
+  } else {
+    ARENA.choices = arenaRollChoices(ARENA.deck.length);
+  }
+  arenaSave();
+  renderArenaModal();
+}
+function arenaSettle(retire){
+  const w = Math.max(0, Math.min(5, ARENA.wins | 0));
+  const rw = ARENA_REWARDS[w];
+  SAVE.coins += rw.coins;
+  SAVE.mint = (SAVE.mint || 0) + rw.mint;
+  writeSave(SAVE);
+  arenaAddPacks(rw.packs);
+  $('#coins').textContent = SAVE.coins;
+  if(w > (ARENA.bestWins || 0)) ARENA.bestWins = w;
+  if(w >= 5) ARENA.trophies = (ARENA.trophies || 0) + 1;
+  ARENA.active = false;
+  ARENA.drafting = false;
+  ARENA.choices = [];
+  arenaSave();
+  arenaMode = false;
+  const msg = (w >= 5 ? '🏆 5 胜制霸！' : retire ? ('提前结算（' + w + ' 胜）') : ('本轮竞技场结束（' + w + ' 胜 ' + ARENA.losses + ' 负）')) +
+    ' 获得 ' + rw.coins + ' 金币' + (rw.packs ? (' + ' + rw.packs + ' 卡包') : '') + ' + ' + rw.mint + ' 猫薄荷！';
+  toast(msg);
+  return { wins:w, reward:rw, msg };
+}
+function arenaLaunchMatch(){
+  if(!ARENA.active || ARENA.drafting || ARENA.deck.length < DECK_SIZE) return;
+  arenaMode = true;
+  const rd = ARENA_ROUNDS[Math.min(ARENA_ROUNDS.length - 1, ARENA.wins)];
+  G.diff = rd.diff;
+  $('#arenaModal').classList.remove('show');
+  newGame();
+}
+function renderArenaModal(){
+  const body = $('#arenaBody');
+  if(!body) return;
+  $('#arenaBadge').textContent = '最高 ' + (ARENA.bestWins || 0) + ' 胜 · 🏆 ×' + (ARENA.trophies || 0);
+  body.innerHTML = '';
+
+  /* 阶段 1：尚未开局 → 竞技场大厅 */
+  if(!ARENA.active){
+    const free = !ARENA.everStarted;
+    const div = document.createElement('div');
+    div.className = 'alobby';
+    div.innerHTML =
+      '<div class="arules">✨ <b>轮抽现开规则</b>：现场进行 <b>20 轮 3 选 1</b> 组牌（第 1 & 第 20 手<b>必出传说</b>，第 5/10/15 手<b>必出史诗</b>），无需拥有卡牌也能爽玩全卡池！<br>' +
+      '⚔️ 连打 <b>5 关主题 NPC 擂台</b>，累计 <b>2 败出局</b>，按胜场阶梯发放金币、卡包与猫薄荷。</div>' +
+      '<div class="aladder">' + ARENA_ROUNDS.map((r, i)=>
+        '<div class="astep"><img src="../assets/cards/avatar/cast_' + r.cast + '.webp" alt="">' +
+        '<div class="anm">第 ' + (i+1) + ' 关</div>' +
+        '<div class="atag">' + r.name + '</div>' +
+        '<div class="arew">' + ARENA_REWARDS[i+1].label + '</div></div>'
+      ).join('') + '</div>' +
+      '<div class="aacts"><button class="abtn gold" id="arenaGoBtn">' +
+      (free ? '🎁 首次免费开启轮抽！' : ('🎫 报名入场 · ' + ARENA_FEE + ' 金币（现有 ' + SAVE.coins + '）')) +
+      '</button></div>';
+    body.appendChild(div);
+    const btn = div.querySelector('#arenaGoBtn');
+    btn.disabled = !free && SAVE.coins < ARENA_FEE;
+    btn.addEventListener('click', arenaStartNew);
+    return;
+  }
+
+  /* 阶段 2：3 选 1 轮抽中 */
+  if(ARENA.drafting){
+    const idx = ARENA.deck.length;
+    const tierNote = (idx === 0 || idx === DECK_SIZE - 1) ? '🌟 传说保底回合！'
+      : (idx === 4 || idx === 9 || idx === 14) ? '💜 史诗保底回合！' : '选择 1 张加入竞技场卡组';
+    const wrap = document.createElement('div');
+    wrap.className = 'apicks-wrap';
+    wrap.innerHTML = '<div class="apicks-hint">第 <b>' + (idx + 1) + ' / ' + DECK_SIZE + '</b> 手 · ' + tierNote + '</div>' +
+      '<div class="apicks" id="arenaPicks"></div>' +
+      '<div class="adraft-bar"><div class="acurve" id="arenaCurve"></div><div class="adraft-tags" id="arenaTags"></div></div>';
+    body.appendChild(wrap);
+    const picksEl = wrap.querySelector('#arenaPicks');
+    for(const cid of ARENA.choices){
+      const c = CARD_BY_ID[cid]; if(!c) continue;
+      const box = document.createElement('div');
+      box.className = 'apick';
+      const card = document.createElement('div');
+      card.className = 'card k-' + kindOf(c) + (c.rarity === 'legend' ? ' leg' : '');
+      if(c.rarity) card.dataset.rarity = c.rarity;
+      card.innerHTML = faceHTML(faceOpt(c));
+      const pbtn = document.createElement('div');
+      pbtn.className = 'pbtn';
+      pbtn.textContent = '选择 · ' + c.name;
+      box.appendChild(card);
+      box.appendChild(pbtn);
+      box.addEventListener('click', ()=>{ hideTip(); arenaPick(c.id); });
+      bindTip(box, ()=> ({ card:c }));
+      picksEl.appendChild(box);
+    }
+    /* 迷你费用曲线 */
+    const bins = [0,0,0,0,0,0,0];
+    for(const id of ARENA.deck){
+      const c = CARD_BY_ID[id]; if(!c) continue;
+      bins[Math.max(0, Math.min(6, (c.cost|0) - 1))]++;
+    }
+    const maxB = Math.max(1, ...bins);
+    wrap.querySelector('#arenaCurve').innerHTML = bins.map((n, i)=>
+      '<div class="acb"><span class="acn">' + (n||'') + '</span>' +
+      '<div class="acbar" style="height:' + (n ? Math.max(4, Math.round(n/maxB*18)) : 2) + 'px;opacity:' + (n?1:.2) + '"></div>' +
+      '<span class="acl">' + (i===6?'7+':(i+1)) + '</span></div>'
+    ).join('');
+    const cnt = {};
+    for(const id of ARENA.deck) cnt[id] = (cnt[id] || 0) + 1;
+    wrap.querySelector('#arenaTags').innerHTML = Object.keys(cnt).map(id=> CARD_BY_ID[id]).filter(Boolean)
+      .sort((a,b)=> a.cost - b.cost)
+      .map(c => '<span class="adtag">' + c.cost + '费 ' + c.name + (cnt[c.id] > 1 ? (' ×' + cnt[c.id]) : '') + '</span>').join('') ||
+      '<span style="font-size:11.5px;color:#8a6070">还没选牌，挑一张开启你的竞技场之旅吧~</span>';
+    if(typeof NekoRarity !== 'undefined'){ try{ NekoRarity.applyAll(); }catch(_){} }
+    fitCardTexts();
+    return;
+  }
+
+  /* 阶段 3：已构筑完毕 → 5 关擂台进度与出战 */
+  const curRd = ARENA_ROUNDS[Math.min(ARENA_ROUNDS.length - 1, ARENA.wins)];
+  const hearts = (ARENA.losses < 1 ? '❤️' : '🖤') + (ARENA.losses < 2 ? '❤️' : '🖤');
+  const hub = document.createElement('div');
+  hub.className = 'alobby';
+  hub.innerHTML =
+    '<div class="arules" style="display:flex;align-items:center;justify-content:space-between">' +
+      '<span>当前战绩：<b>' + ARENA.wins + ' 胜 ' + ARENA.losses + ' 负</b> · 下一位对手：<b>' + curRd.name + '</b>（' + curRd.desc + '）</span>' +
+      '<span class="alives" title="剩余容错机会">' + hearts + '</span>' +
+    '</div>' +
+    '<div class="aladder">' + ARENA_ROUNDS.map((r, i)=>
+      '<div class="astep ' + (i < ARENA.wins ? 'done' : i === ARENA.wins ? 'cur' : '') + '">' +
+      '<img src="../assets/cards/avatar/cast_' + r.cast + '.webp" alt="">' +
+      '<div class="anm">' + (i < ARENA.wins ? '✅ ' : i === ARENA.wins ? '⚔️ ' : '') + '第 ' + (i+1) + ' 关</div>' +
+      '<div class="atag">' + r.name + '</div>' +
+      '<div class="arew">' + ARENA_REWARDS[i+1].label + '</div></div>'
+    ).join('') + '</div>' +
+    '<div class="aacts">' +
+      '<button class="abtn pink" id="arenaFightBtn">⚔️ 迎战第 ' + (ARENA.wins + 1) + ' 关 · ' + curRd.name.split(' · ')[0] + '</button>' +
+      '<button class="abtn" id="arenaRetireBtn">提前结算领奖（' + ARENA_REWARDS[ARENA.wins].label + '）</button>' +
+    '</div>';
+  body.appendChild(hub);
+  hub.querySelector('#arenaFightBtn').addEventListener('click', arenaLaunchMatch);
+  hub.querySelector('#arenaRetireBtn').addEventListener('click', ()=>{
+    arenaSettle(true);
+    renderArenaModal();
+  });
+}
+function openArenaModal(){
+  $('#menu').classList.remove('show');
+  $('#over').classList.remove('show');
+  G.paused = true;
+  renderArenaModal();
+  $('#arenaModal').classList.add('show');
+  bgm('town');
+}
+
 /* 对手头像：花名册编号优先（001~012），无编号回退难度剪影 */
 function oppFaceSrc(){
+  if(arenaMode && ARENA.active){
+    const rd = ARENA_ROUNDS[Math.min(ARENA_ROUNDS.length - 1, ARENA.wins)];
+    return '../assets/cards/avatar/cast_' + rd.cast + '.webp';
+  }
   const c = OPP_CAST;
   /* 第81轮：花名册扩到 013（拉斯蒂） */
   if(c && /^0(0[1-9]|1[0-3])$/.test(c)) return '../assets/cards/avatar/cast_' + c + '.webp';
@@ -1468,9 +1798,14 @@ function newGame(fixFirst){
   hideTip();
   /* 第122轮：新一局把上一局的出牌记录清掉 */
   if(typeof NekoCast !== 'undefined'){ try{ NekoCast.clearHist(); }catch(_){} }
-  G.my = { hp:30, mana:0, maxMana:0, deck:buildPlayerDeck(SAVE), hand:[], board:[],
+  const arenaRd = (arenaMode && ARENA.active) ? ARENA_ROUNDS[Math.min(ARENA_ROUNDS.length - 1, ARENA.wins)] : null;
+  const myDeckList = arenaRd
+    ? shuffle(ARENA.deck.map(id => CARD_BY_ID[id]).filter(Boolean).map(c => Object.assign({}, c)))
+    : buildPlayerDeck(SAVE);
+  if(arenaRd) G.diff = arenaRd.diff;
+  G.my = { hp:30, mana:0, maxMana:0, deck:myDeckList, hand:[], board:[],
            weapon:null, field:null, heroAtk:0, heroAttacksLeft:0, permSp:0 };
-  G.ai = { hp:30, mana:0, maxMana:0, deck:aiDeckFor(G.diff, OPP_SIGN), hand:[], board:[],
+  G.ai = { hp:30, mana:0, maxMana:0, deck:aiDeckFor(G.diff, arenaRd ? arenaRd.sign : OPP_SIGN), hand:[], board:[],
            weapon:null, field:null, heroAtk:0, heroAttacksLeft:0, permSp:0 };
   /* 第38轮：抛硬币定先手。后手方起手多 1 张，并额外拿一张 0 费幸运币 */
   const fix = /^(my|ai)$/.test(fixFirst || '') ? fixFirst : FIRST_FIX;
@@ -2187,10 +2522,10 @@ function doBattlecry(side, u){
       toast('拉斯蒂 · 对面没有可以沉默的随从');
     }
   } else if(bc === 'winIn3'){
-    /* 妖精桑：3 个回合结束后直接胜利（敌方回合计 1 次） */
+    /* 第193轮：妖精桑胜利倒数 3 → 4（敌我回合结束各计 1 次，对手获得完整 2 个应对回合） */
     if(u && u.uid){
-      u.winCount = 3;
-      toast('妖精桑 · 3 个回合后赢得对局！');
+      u.winCount = 4;
+      toast('妖精桑 · 4 个回合后赢得对局！');
     }
   } else if(bc === 'apocalypse'){
     /* 黑化开发猫猫：清场 + 弃光手牌 + 摧毁牌库 */
@@ -2555,8 +2890,53 @@ function checkWin(){
   G.over = true; G.phase = 'over';
   const win = G.ai.hp <= 0;
   SAVE.plays = (SAVE.plays || 0) + 1;
-  const gain = win ? LV_COIN[Math.max(0, Math.min(LV_COIN.length - 1, G.diff - 1))] : LOSE_COIN;
   if(win) SAVE.wins = (SAVE.wins || 0) + 1;
+  /* 第192轮：竞技场模式结算分支 */
+  if(arenaMode && ARENA.active){
+    if(win) ARENA.wins++; else ARENA.losses++;
+    arenaSave();
+    const ended = ARENA.wins >= 5 || ARENA.losses >= 2;
+    let gainTxt = '';
+    if(ended){
+      const fin = arenaSettle(false);
+      gainTxt = '🎁 竞技场奖励：+' + fin.reward.coins + ' 金币' +
+        (fin.reward.packs ? (' + ' + fin.reward.packs + ' 卡包（已入背包）') : '') +
+        ' + ' + fin.reward.mint + ' 猫薄荷';
+    } else {
+      writeSave(SAVE);
+      gainTxt = '竞技场进度：' + ARENA.wins + ' 胜 ' + ARENA.losses + ' 负（目标 5 胜）';
+    }
+    if(!ANIM.instant){
+      const fanfare = ()=>{
+        sfx(win ? 'win' : 'lose', { delay:0.5 });
+        if(ended) sfx('coin', { delay:1.35 });
+        bgm(null);
+        setTimeout(()=> bgm('town'), win ? 2200 : 2800);
+      };
+      if(ANIM.playing || EV.length) whenIdle(fanfare); else fanfare();
+    }
+    $('#coins').textContent = SAVE.coins;
+    $('#resTitle').textContent = ended && ARENA.bestWins >= 5 && win ? '🏆 竞技场 5 胜制霸！'
+      : win ? ('第 ' + ARENA.wins + ' 关胜利！') : '本场惜败';
+    $('#resTitle').style.color = win ? '#9dffd0' : '#ff9ab4';
+    $('#resSub').textContent = ended ? '本轮轮抽竞技场已结算' : '准备好迎接下一位擂主了吗？';
+    $('#resRew').textContent = gainTxt;
+    $('#againBtn').style.display = 'none';
+    const an = $('#arenaNextBtn');
+    if(an){
+      an.style.display = '';
+      an.textContent = ended ? '🏆 返回竞技场大厅' : ('⚔️ 下一关（第 ' + (ARENA.wins + 1) + ' 关）');
+    }
+    setTimeout(()=>{
+      const show = ()=> $('#over').classList.add('show');
+      if(ANIM.playing || EV.length) whenIdle(show); else show();
+    }, 420);
+    render();
+    return;
+  }
+  $('#againBtn').style.display = '';
+  if($('#arenaNextBtn')) $('#arenaNextBtn').style.display = 'none';
+  const gain = win ? LV_COIN[Math.max(0, Math.min(LV_COIN.length - 1, G.diff - 1))] : LOSE_COIN;
   SAVE.coins += gain;
   /* 第108轮：胜负 jingle + 金币入账音。
    * 结算面板要等动画队列播完才盖上来（下面的 whenIdle），
@@ -4080,7 +4460,9 @@ function renderNow(){
   paintBar($('#barMyMp'), G.my.mana, Math.max(1, G.my.maxMana, G.my.mana));
   paintAvatars();
   $('#coins').textContent = SAVE.coins;
-  $('#diffChip').textContent = (OPP_LOCK && OPP_NAME ? OPP_NAME + ' · ' : '') + 'Lv.' + G.diff + ' ' + DIFFS[Math.min(DIFFS.length - 1, G.diff - 1)].name;
+  $('#diffChip').textContent = (arenaMode && ARENA.active)
+    ? ('🏆 竞技场 ' + (ARENA.wins + 1) + '/5 · ' + ARENA_ROUNDS[Math.min(4, ARENA.wins)].name.split(' · ')[0])
+    : ((OPP_LOCK && OPP_NAME ? OPP_NAME + ' · ' : '') + 'Lv.' + G.diff + ' ' + DIFFS[Math.min(DIFFS.length - 1, G.diff - 1)].name);
 
   paintOpHand();
 
@@ -4134,16 +4516,38 @@ function renderNow(){
 function fitCardTexts(){
   for(const t of document.querySelectorAll('.card .txt')){
     t.classList.remove('tight','tight2','big');
+    t.style.fontSize = '';
+    t.style.lineHeight = '';
+    t.style.transform = '';
+    t.style.overflow = '';
+    if(!t.clientHeight || !t.clientWidth) continue;
     const oneLine = t.textContent.indexOf('\n') < 0 && t.textContent.length <= 7;
     if(oneLine){
       t.classList.add('big');
-      if(t.scrollHeight <= t.clientHeight + 1) continue;
+      if(t.scrollHeight <= t.clientHeight + 1 && t.scrollWidth <= t.clientWidth + 1) continue;
       t.classList.remove('big');
     }
-    if(t.scrollHeight > t.clientHeight + 1){
+    if(t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1){
       t.classList.add('tight');
-      if(t.scrollHeight > t.clientHeight + 1){
+      if(t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1){
         t.classList.remove('tight'); t.classList.add('tight2');
+        /* 第193轮：若长描述（如 3 行传说卡）在 tight2 下仍溢框，自动微缩字号与行高直至完全不裁切 */
+        let fs = parseFloat(getComputedStyle(t).fontSize) || 10;
+        let guard = 0;
+        while((t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1) && fs > 5.5 && guard++ < 16){
+          fs -= 0.5;
+          t.style.fontSize = fs.toFixed(1) + 'px';
+          t.style.lineHeight = '1.06';
+        }
+        /* 绕过中文浏览器 12px 最小字号托底限制 */
+        if(t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1){
+          const ry = t.clientHeight / Math.max(1, t.scrollHeight);
+          const rx = t.clientWidth / Math.max(1, t.scrollWidth);
+          const sc = Math.max(0.62, Math.min(ry, rx) * 0.96);
+          t.style.transform = 'scale(' + sc.toFixed(3) + ')';
+          t.style.transformOrigin = 'center center';
+          t.style.overflow = 'visible';
+        }
       }
     }
   }
@@ -4228,7 +4632,17 @@ function closeMenu(){
 /* ================= 绑定 ================= */
 $('#endBtn').addEventListener('click', endTurn);
 $('#menuBtn').addEventListener('click', openMenu);
-$('#startBtn').addEventListener('click', ()=>{ newGame(); });
+$('#startBtn').addEventListener('click', ()=>{ arenaMode = false; newGame(); });
+$('#arenaBtn').addEventListener('click', openArenaModal);
+$('#arenaCloseBtn').addEventListener('click', ()=>{
+  $('#arenaModal').classList.remove('show');
+  openMenu();
+});
+$('#arenaNextBtn').addEventListener('click', ()=>{
+  $('#over').classList.remove('show');
+  if(ARENA.active && !ARENA.drafting) arenaLaunchMatch();
+  else openArenaModal();
+});
 $('#contBtn').addEventListener('click', closeMenu);
 $('#deckBtn').addEventListener('click', ()=>{ location.href = 'shop.html?tab=deck'; });
 $('#menuShopBtn').addEventListener('click', ()=>{ location.href = 'shop.html'; });
@@ -4289,7 +4703,8 @@ addEventListener('selectstart', e=>{
 fitStage();
 G.diff = OPP_LOCK || Math.max(1, Math.min(DIFFS.length, SAVE.diff || 2));
 newGame();
-openMenu();
+if(_q27.get('arena')) openArenaModal();
+else openMenu();
 updateHint();
 /* 第99轮：关页/切后台也把当前 SAVE 落盘。
  * 牌局本身不持久化（重开一局是既定规则），但难度/卡组偏好等
@@ -4303,6 +4718,7 @@ window.__dbg = { G, SAVE, endTurn, newGame, playCard, attack, CARDS, clickEnemyH
   ANIM, EV, commit, paintAvatars, AV_PT, paintOpHand, canAimAt,
   /* 第73轮：花名册对手头像 / 悠怡新表情 调试 */ oppFaceSrc, myFace, OPP_CAST, OPP_SIGN,
   LUCKY_COIN, MAX_MANA, renderMenuInfo, openMenu, closeMenu, canPlay,
+  /* 第192轮：轮抽竞技场调试 */ ARENA, ARENA_ROUNDS, ARENA_REWARDS, openArenaModal, arenaStartNew, arenaPick, arenaLaunchMatch, arenaSettle, get arenaMode(){ return arenaMode; },
   /* 第39轮 */
   BENTO, GOODS_CARDS, cardKind, kindOf, spellTargetKind, canSpellTarget, resolveSpell,
   doBattlecry, endTurnTriggers, giveCard, drawCards, buffUnit, growHp, healUnit,

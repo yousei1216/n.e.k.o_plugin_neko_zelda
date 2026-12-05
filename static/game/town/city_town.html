@@ -991,6 +991,77 @@
   .ruin-pill.arm{background:#ff7e9f;color:#fff6ec;border-color:#a03050;animation:ruinArm .5s infinite alternate}
   @keyframes ruinArm{from{filter:brightness(1)}to{filter:brightness(1.12)}}
 
+/* 第192轮：妖精桑 · 林间口琴演奏会 + 菜单挑战/成就样式 */
+#concertModal{position:absolute;inset:0;z-index:58;display:none;align-items:center;justify-content:center;
+  background:rgba(16,10,24,.82);backdrop-filter:blur(4px);padding:calc(var(--u)*10px)}
+#concertModal.show{display:flex}
+.cc-box{width:min(94%,calc(var(--u)*386px));max-height:92%;display:flex;flex-direction:column;gap:calc(var(--u)*6px);
+  padding:calc(var(--u)*9px) calc(var(--u)*12px);border-radius:calc(var(--u)*10px);
+  background:linear-gradient(180deg,#fff9f2,#ffeff6);border:calc(var(--u)*1.8px) solid #5a3340;
+  box-shadow:0 calc(var(--u)*4px) 0 rgba(90,51,64,.35),0 14px 40px rgba(0,0,0,.6);
+  color:#5a3340;overflow:hidden}
+.cc-head{display:flex;align-items:center;gap:calc(var(--u)*6px)}
+.cc-head img{width:calc(var(--u)*24px);height:calc(var(--u)*24px);border-radius:50%;border:1.5px solid #5a3340;object-fit:cover;background:#ffeef5}
+.cc-head b{font-size:calc(var(--u)*10px);letter-spacing:.05em}
+.cc-head small{font-size:calc(var(--u)*6.8px);color:#8a6070}
+.cc-head .sp{flex:1}
+.cc-btn{padding:calc(var(--u)*3px) calc(var(--u)*8px);border-radius:calc(var(--u)*6px);cursor:pointer;
+  font-family:inherit;font-size:calc(var(--u)*7px);font-weight:800;border:1.5px solid #5a3340;
+  background:#fff;color:#5a3340}
+.cc-btn:hover{background:#ffe5ef}
+.cc-btn.on{background:linear-gradient(180deg,#ffc6db,#ff7ba9);color:#fff}
+.cc-btn.gold{background:linear-gradient(180deg,#fff0b8,#f5be48);color:#4a2600}
+.cc-songs{display:grid;grid-template-columns:repeat(2,1fr);gap:calc(var(--u)*5px);overflow-y:auto;padding-right:2px}
+.cc-song{display:flex;align-items:center;gap:calc(var(--u)*6px);padding:calc(var(--u)*5px) calc(var(--u)*7px);
+  border-radius:calc(var(--u)*7px);background:#fff;border:1.5px solid rgba(90,51,64,.28);cursor:pointer;text-align:left}
+.cc-song:hover{border-color:#ff7ba9;background:#fff4f8}
+.cc-song .sn{font-size:calc(var(--u)*7.8px);font-weight:900;color:#5a3340}
+.cc-song .sm{font-size:calc(var(--u)*6px);color:#8a6070;margin-top:1px}
+.cc-song .sg{margin-left:auto;font-size:calc(var(--u)*8px);font-weight:900;padding:calc(var(--u)*1.5px) calc(var(--u)*5px);
+  border-radius:999px;background:#f4e6ec;color:#8a6070}
+.cc-song .sg.S{background:linear-gradient(180deg,#fff0b8,#f5be48);color:#4a2600}
+.cc-song .sg.A{background:#d7f7e8;color:#1b6e4b}
+.cc-song .sg.B{background:#e4efff;color:#275394}
+.cc-play{display:flex;flex-direction:column;gap:calc(var(--u)*7px);align-items:center}
+.cc-status{font-size:calc(var(--u)*7.8px);font-weight:800;color:#7a3550;padding:calc(var(--u)*2.5px) calc(var(--u)*10px);
+  border-radius:999px;background:#ffe5ef;border:1px solid #e29ab7}
+.cc-sheet{display:flex;flex-wrap:wrap;gap:calc(var(--u)*3.5px);justify-content:center;width:100%;
+  padding:calc(var(--u)*6px);border-radius:calc(var(--u)*7px);background:#fff;border:1.5px solid rgba(90,51,64,.22)}
+.cc-note{width:calc(var(--u)*18px);height:calc(var(--u)*21px);border-radius:calc(var(--u)*4px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-size:calc(var(--u)*7.5px);font-weight:900;border:1.5px solid rgba(90,51,64,.25);background:#fff9f5}
+.cc-note small{font-size:calc(var(--u)*5.2px);opacity:.7;line-height:1}
+.cc-note.done{background:#dcfce9;border-color:#2ea06c;color:#1b6e4b}
+.cc-note.cur{background:linear-gradient(180deg,#ffc6db,#ff7ba9);border-color:#5a3340;color:#fff;transform:scale(1.12);box-shadow:0 2px 8px rgba(255,111,159,.45)}
+.cc-note.demo{background:linear-gradient(180deg,#fff0b8,#f5be48);border-color:#5a3340;color:#4a2600;transform:scale(1.12)}
+.cc-note.hide{background:#f2e8ed;color:#b899a8}
+.cc-note.hold{width:calc(var(--u)*22px)}
+.cc-bar{width:2px;height:calc(var(--u)*15px);align-self:center;margin:0 calc(var(--u)*2px);
+  border-radius:2px;background:rgba(160,100,126,.35)}
+.cc-keys{display:grid;grid-template-columns:repeat(8,1fr);gap:calc(var(--u)*4px);width:100%}
+.cc-key{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  padding:calc(var(--u)*6px) 0;border-radius:calc(var(--u)*6px);cursor:pointer;
+  background:#fff;border:calc(var(--u)*1.4px) solid #5a3340;box-shadow:0 calc(var(--u)*2px) 0 #5a3340;
+  font-family:inherit;color:#5a3340;transition:transform .06s,background .08s}
+.cc-key b{font-size:calc(var(--u)*8.5px);line-height:1}
+.cc-key span{font-size:calc(var(--u)*6px);opacity:.78;line-height:1}
+.cc-key small{font-size:calc(var(--u)*5.2px);opacity:.6;line-height:1}
+.cc-key.target{background:#fff0f6;border-color:#ff5b94;box-shadow:0 0 0 2px rgba(255,91,148,.35),0 calc(var(--u)*2px) 0 #5a3340}
+.cc-key.lit{background:linear-gradient(180deg,#fff0b8,#f5be48);transform:translateY(2px);box-shadow:none}
+.cc-key.hit{background:#b8f5d6;transform:translateY(2px);box-shadow:none}
+.cc-key.miss{background:#ffc2cf}
+.chal-sec{font-size:calc(var(--u)*7.8px);font-weight:900;color:#7a3550;margin:calc(var(--u)*4px) 0 calc(var(--u)*3px);
+  display:flex;align-items:center;justify-content:space-between}
+.chal-card{display:flex;align-items:center;gap:calc(var(--u)*6px);padding:calc(var(--u)*4.5px) calc(var(--u)*7px);
+  border-radius:calc(var(--u)*6px);background:#fff;border:1.5px solid rgba(90,51,64,.22);margin-bottom:calc(var(--u)*3.5px)}
+.chal-card.done{background:#f1fff7;border-color:#5bc7a0}
+.chal-card .ct{font-size:calc(var(--u)*7.6px);font-weight:800;color:#5a3340}
+.chal-card .cd{font-size:calc(var(--u)*6.2px);color:#8a6070}
+.chal-card .cbtn{margin-left:auto;padding:calc(var(--u)*2.5px) calc(var(--u)*7px);border-radius:999px;
+  font-size:calc(var(--u)*6.5px);font-weight:900;cursor:pointer;border:1.5px solid #5a3340;
+  background:linear-gradient(180deg,#fff0b8,#f5be48);color:#4a2600;white-space:nowrap}
+.chal-card .cbtn.got{background:#e9f5ef;color:#3d7a5e;border-color:#9bd2b8;cursor:default}
+.chal-card .cbtn.lock{background:#f3ebef;color:#9b7e8a;border-color:#d8c4ce;cursor:default}
 </style>
 <!-- 第106轮（A1910）：通用游戏结束演出 -->
 <link rel="stylesheet" href="../assets/neko_gameover.css">
@@ -1073,11 +1144,23 @@
     <div class="mtabs">
       <span class="mtab on" data-t="status">状态</span><span class="mtab" data-t="bag">背包</span>
       <span class="mtab" data-t="perm">永久</span><span class="mtab" data-t="quest">任务</span>
-      <span class="mtab" data-t="save">存档</span><span class="mtab" data-t="opt">设置</span>
-      <span class="mtab" data-t="keys">键位</span>
+      <span class="mtab" data-t="chal">挑战</span><span class="mtab" data-t="save">存档</span>
+      <span class="mtab" data-t="opt">设置</span><span class="mtab" data-t="keys">键位</span>
     </div>
     <div class="mbody" id="menuBody"></div>
     <div class="mfoot" id="menuFoot"></div>
+  </div>
+  <div id="concertModal">
+    <div class="cc-box">
+      <div class="cc-head">
+        <img src="../assets/cards/avatar/cast_004.webp" alt="妖精桑">
+        <div><b>🎵 妖精桑 · 林间口琴演奏会</b><br><small id="ccProg">8 首纯 C 大调经典 8 音曲谱 · 键盘 A~L 或鼠标点击吹奏</small></div>
+        <span class="sp"></span>
+        <button class="cc-btn" id="ccBlindBtn" title="隐藏曲谱盲吹，奖励金币 +50%">耳感盲吹：关</button>
+        <button class="cc-btn" id="ccCloseBtn">离开 Esc</button>
+      </div>
+      <div id="ccBody"></div>
+    </div>
   </div>
   <div id="dbg"></div>
 </div></div>
@@ -5690,7 +5773,7 @@ bagEl.innerHTML =
   '<div class="tabs" id="bagTabs"></div>' +
   '<div id="bagGrid"></div>' +
   '<div class="bar"><div class="nm" id="bagSelName"></div>' +
-  '<button class="btn" id="bagUseBtn">使用</button><button class="btn gray" id="bagDropBtn">扔掉</button></div>' +
+  '<button class="btn" id="bagUseBtn">使用</button><button class="btn" id="bagMultiBtn" style="display:none;background:linear-gradient(180deg,#fff0b8,#f5be48);color:#4a2600;border-color:#5a3340">5连开</button><button class="btn gray" id="bagDropBtn">扔掉</button></div>' +
   '<div class="stats" id="bagStats"></div>' +
   '<div class="keys">双击 / J 使用 · 拖动换位置 · 拖出背包扔掉 · ↑↓←→ 选择 · Q 扔 1 个 · R 整理</div>';
 const bagTipEl = document.createElement('div');
@@ -5809,8 +5892,15 @@ function syncBag(){
   const s = slots[bagSel];
   bagEl.querySelector('#bagSelName').innerHTML = s
     ? ITEMS[s.id].name + '<i>× ' + s.n + '</i>' : '<i>空格子</i>';
-  bagEl.querySelector('#bagUseBtn').textContent = s && s.id==='pack' ? '打开' : '使用';
+  bagEl.querySelector('#bagUseBtn').textContent = s && s.id==='pack' ? '拆1包' : '使用';
   bagEl.querySelector('#bagUseBtn').disabled = bagEl.querySelector('#bagDropBtn').disabled = !s;
+  const mb = bagEl.querySelector('#bagMultiBtn');
+  if(mb){
+    if(s && s.id === 'pack' && s.n >= 2){
+      mb.style.display = '';
+      mb.textContent = s.n >= 10 ? '10连开' : s.n >= 5 ? '5连开' : ('全拆×' + s.n);
+    } else mb.style.display = 'none';
+  }
   const sat = Math.round(satiety());
   const mod = satietyMods();
   const modTxt = mod.spd > 1 ? '状态绝佳 +20%' : mod.spd < 1 ? '饿肚子 -20%' : '状态正常';
@@ -5827,7 +5917,7 @@ function bagShowTip(i){
   const it = ITEMS[s.id], ex = itemExt(s.id), r = BAG_RAR[ex.rarity], t = BAG_TYPES[ex.type];
   bagTipEl.style.setProperty('--r', r.c);
   const eff = s.id === 'pack'
-    ? '<div class="t-e"><b>使用</b>拆开抽 5 张卡</div>'
+    ? '<div class="t-e"><b>使用</b>拆开抽 5 张卡（支持连拆 / 5连 / 10连开）</div>'
     : ex.type === 'keep'
       ? '<div class="t-e"><b>珍藏</b>不能吃，留作纪念</div>'
       : itemEffText(s.id, 't-e');
@@ -5981,6 +6071,13 @@ bagEl.querySelector('#bagTabs').addEventListener('click', e=>{
   if(f){ bagFilter = f; syncBag(); }
 });
 bagEl.querySelector('#bagUseBtn').addEventListener('click', bagUse);
+bagEl.querySelector('#bagMultiBtn').addEventListener('click', ()=>{
+  const slots = bagSlots(), s = slots[bagSel];
+  if(!s || s.id !== 'pack' || s.n < 2) return;
+  const mode = s.n >= 10 ? '10' : s.n >= 5 ? '5' : 'all';
+  saveState(); saveInv(); ecoWrite(ECO); saveReturnPoint();
+  location.href = 'shop.html?open=' + mode;
+});
 bagEl.querySelector('#bagDropBtn').addEventListener('click', ()=>bagDropN(1, false));
 bagEl.querySelector('#bagSort').addEventListener('click', bagSort);
 bagEl.querySelector('#bagClose').addEventListener('click', ()=>{ bagOpen = false; syncBag(); });
@@ -6003,15 +6100,26 @@ fridgeEl.innerHTML =
   '<div class="fbar"><div class="nm" id="fridgeSelName"></div>' +
   '<button class="btn" data-a="eat" id="fridgeEatBtn">直接吃</button>' +
   '<button class="btn gray" data-a="move" id="fridgeMoveBtn">放背包</button></div>' +
-  '<div class="keys">↑↓←→ 选择 · J 拿出/放入 · O 直接吃 · Q/E 切页 · Esc 关门</div>';
+  '<div class="keys">↑↓←→ 选择 · J 拿出/放入 · F 直接吃 · Q/E 切页 · Esc 关门</div>';
 {
   const fr = document.getElementById('frame');
   fr.appendChild(fridgeShadeEl); fr.appendChild(fridgeEl);
 }
+/* 第194轮：收纳柜与冰箱支持同类物品堆叠（保留 INV.storage / INV.fridge 扁平数组存档兼容） */
+function boxSlots(arr){
+  const order = [], cnt = {};
+  for(const id of arr){
+    if(!ITEMS[id]) continue;
+    if(!(id in cnt)){ cnt[id] = 0; order.push(id); }
+    cnt[id]++;
+  }
+  return order.map(id => ({ id, n: cnt[id] }));
+}
+function boxCount(arr, id){ let n = 0; for(const x of arr) if(x === id) n++; return n; }
 function fridgeList(){
   if(fridgeKind === 'storage')
-    return fridgeMode === 'take' ? INV.storage.slice() : [...new Set(INV.bag.filter(STORABLE))];
-  return fridgeMode === 'take' ? INV.fridge.slice() : [...new Set(INV.bag.filter(id=>ITEMS[id].food))];
+    return fridgeMode === 'take' ? boxSlots(INV.storage).map(s=>s.id) : [...new Set(INV.bag.filter(STORABLE))];
+  return fridgeMode === 'take' ? boxSlots(INV.fridge).map(s=>s.id) : [...new Set(INV.bag.filter(id=>ITEMS[id] && ITEMS[id].food))];
 }
 function fridgeSlotPx(){
   const u = parseFloat(getComputedStyle(document.getElementById('frame')).getPropertyValue('--u')) || 1;
@@ -6031,18 +6139,19 @@ function syncFridge(){
         ? (fridgeMode==='take' ? '柜子空空的…把卡包、玩偶、收藏品收进来吧' : '背包里没有能收的非食物道具。')
         : (fridgeMode==='take' ? '冰箱空空如也…每天会自动补 2 个吃的哦' : '背包里没有能放的食物。')) + '</div>';
   }
+  const storage = fridgeKind === 'storage';
+  const curBox = storage ? INV.storage : INV.fridge;
   list.forEach((id, i)=>{
     const d = document.createElement('div');
     d.className = 'fslot has'; d.dataset.i = i;
     const ic = document.createElement('div'); ic.className = 'ico';
     ic.appendChild(bagIcon(id, fridgeSlotPx()*0.76));
     d.appendChild(ic);
-    const cnt = fridgeMode==='put' ? bagCount(id) : 1;
+    const cnt = fridgeMode==='put' ? bagCount(id) : boxCount(curBox, id);
     if(cnt > 1){ const b = document.createElement('b'); b.className='cnt'; b.textContent=cnt; d.appendChild(b); }
     if(i === fridgeSel) d.classList.add('sel');
     grid.appendChild(d);
   });
-  const storage = fridgeKind === 'storage';
   fridgeEl.classList.toggle('storebox', storage);
   const headEl = fridgeEl.querySelector('#fridgeHead');
   const headTxt = storage ? '📦 收纳柜' : '🧊 冰箱';
@@ -6051,13 +6160,13 @@ function syncFridge(){
   } else headEl.innerHTML = headTxt + '<small id="fridgeCount"></small>';
   fridgeEl.querySelector('#fridgeClose').textContent = storage ? '✕ 关柜' : '✕ 关门';
   fridgeEl.querySelector('#fridgeCount').textContent = storage
-    ? INV.storage.length + ' / ' + STORE_MAX
+    ? boxSlots(INV.storage).length + ' / ' + STORE_MAX + ' 格（共 ' + INV.storage.length + ' 件）'
     : INV.fridge.length + ' / ' + FRIDGE_MAX + ' · 每天补 2 个';
   fridgeEl.querySelector('#fridgeTabs').innerHTML =
     [['take','拿出来'],['put','放进去']]
     .map(([k,n])=>'<span class="tab '+(fridgeMode===k?'on':'')+'" data-m="'+k+'">'+n+'</span>').join('');
   const id = list[fridgeSel];
-  const cnt = id ? (fridgeMode==='put' ? bagCount(id) : 1) : 0;
+  const cnt = id ? (fridgeMode==='put' ? bagCount(id) : boxCount(curBox, id)) : 0;
   fridgeEl.querySelector('#fridgeSelName').innerHTML = id
     ? ITEMS[id].name + '<i>× ' + cnt + (storage ? ' · 🪙' + ITEMS[id].price : ' · 饱食+' + ITEMS[id].food) + '</i>' : '<i>空</i>';
   fridgeEl.querySelector('#fridgeEatBtn').style.display = (!storage && fridgeMode==='take') ? '' : 'none';
@@ -6067,14 +6176,16 @@ function syncFridge(){
   mv.disabled = !id;
   fridgeEl.querySelector('.keys').textContent = storage
     ? '↑↓←→ 选 · J 拿出/放入 · Q/E 切页 · Esc 关'
-    : '↑↓←→ 选择 · J 拿出/放入 · O 直接吃 · Q/E 切页 · Esc 关门';
+    : '↑↓←→ 选择 · J 拿出/放入 · F 直接吃 · Q/E 切页 · Esc 关门';
 }
 function fridgeEat(){
   if(fridgeKind === 'storage') return;
-  const id = INV.fridge[fridgeSel];
+  const id = fridgeList()[fridgeSel];
   if(!id || fridgeMode !== 'take') return;
   if(satiety() >= 100 && !ITEMS[id].buff){ toast('已经吃不下啦'); return; }
-  INV.fridge.splice(fridgeSel, 1);
+  const idx = INV.fridge.indexOf(id);
+  if(idx < 0) return;
+  INV.fridge.splice(idx, 1);
   eatFood(id);
   toast((ITEMS[id].buff ? '喝掉 ' : '吃掉 ') + ITEMS[id].name + '，饱食 +' + ITEMS[id].food +
     (ITEMS[id].buff ? '，体力恢复 ×' + ITEMS[id].buff[0] : ''));
@@ -6083,20 +6194,23 @@ function fridgeEat(){
 function fridgeMove(){
   const storage = fridgeKind === 'storage';
   const box = storage ? INV.storage : INV.fridge;
+  const id = fridgeList()[fridgeSel];
+  if(!id) return;
   if(fridgeMode === 'take'){
-    const id = box[fridgeSel];
-    if(!id) return;
     if(!bagAdd(id)){ toast(bagFullMsg(id)); return; }
-    box.splice(fridgeSel, 1);
+    const idx = box.indexOf(id);
+    if(idx >= 0) box.splice(idx, 1);
     notify('🎁', '获得 <b>' + ITEMS[id].name + '</b> ×1');
   } else {
-    const id = fridgeList()[fridgeSel];
-    if(!id) return;
     if(storage){
       if(!STORABLE(id)){ toast('吃的喝的去放冰箱啦，柜子只收非食物'); return; }
-      if(INV.storage.length >= STORE_MAX){ toast('收纳柜满了（' + STORE_MAX + ' 格），去商店卖点吧'); return; }
-    } else if(INV.fridge.length >= FRIDGE_MAX){ toast('冰箱满了（' + FRIDGE_MAX + ' 格）'); return; }
-    INV.bag.splice(INV.bag.indexOf(id), 1);
+      if(boxSlots(INV.storage).length >= STORE_MAX && !INV.storage.includes(id)){
+        toast('收纳柜满了（' + STORE_MAX + ' 种），去商店卖点吧'); return;
+      }
+    } else if(INV.fridge.length >= FRIDGE_MAX){ toast('冰箱满了（' + FRIDGE_MAX + ' 个）'); return; }
+    const bidx = INV.bag.indexOf(id);
+    if(bidx < 0) return;
+    INV.bag.splice(bidx, 1);
     box.push(id);
   }
   saveInv(); syncFridge();
@@ -6318,6 +6432,23 @@ function openDialogue(n){
   /* 第80轮：索菲娅首次对话演完给「通信器」（afterScript 收尾发放） */
   if(n.id === 'sophia' && n.script && n.script.length && !n.scriptDone)
     DLG.afterScript = 'comm80';
+  /* 第191轮：通关科技地牢（拿到超载芯片）后，与索菲娅对话触发一次随机挑战终端介绍剧情 */
+  if(n.id === 'sophia' && (n.scriptDone || DLG.flags.commGot || ECO.comm || !n.script || !n.script.length) && ECO.overChip && !DLG.flags.sophiaChalTalk){
+    DLG.script = [
+      {who:'n', mood:'', t:'对了，洞穴那里，你把芯片拿到后有注意到入口的界面多了一台显示仪器吗？'},
+      {who:'y', t:'[face=confused]啊？忘记了，可能有也可能没有吧。'},
+      {who:'n', mood:'smug', t:'那个终端，可以复位机关并且随机化更难的机关哦，闲着没事不如去再试试挑战更多次看看？'},
+      {who:'y', t:'[face=surprise]呃……复位然后随机？？'},
+      {who:'n', mood:'', t:'对的，奖励也是有的，只是没那么丰厚了，毕竟我们也没那么多资源给你嘛。'},
+      {who:'y', t:'[face=confused]所以无米之炊状态下做了可以随机生成多次挑战还次次都有奖励的地牢吗……'},
+      {who:'n', mood:'smug', t:'嗯哼，总得找点乐趣对吧。'},
+      {who:'y', t:'[face=pout]……'},
+    ];
+    DLG.lines = DLG.script.map(s=> s.t);
+    DLG.who = DLG.script[0].who; DLG.idx = 0; DLG.chars = 0;
+    DLG.afterScript = 'sophiaChal191';
+    return;
+  }
   // 有剧本的 NPC（如 005）走双人交替台词，其余走单人 talk
   if(n.script && n.script.length && !n.scriptDone){
     DLG.script = n.script;
@@ -6359,8 +6490,10 @@ function showOptions(){
   /* 第74轮：把捡到的白色钱包还给琉璃 */
   if(onDuty && n.id === 's001' && bagCount('wallet') > 0 && !DLG.flags.walletBack)
     opts.push({ id:'walletBack', label:'这个钱包是你的吗？' });
+  /* 第194轮：索菲娅全息肉鸽模拟先暂缓上线（后续打磨完再开放入口） */
   /* 第180轮：幻想区域2 妖精桑分次教授新传送乐谱（传送主城 / 传送星夜酒馆，以及未学的幻想之歌） */
   if(n && n.id === 'yousei_fan' && harpHas()){
+    opts.push({ id:'harpConcert', label:'🎵 林间口琴演奏会（8首经典曲谱）' });
     if(!harpLearned('fantasy2')) opts.push({ id:'learnSong_fantasy2', label:'学习《幻想之歌》（传送这里）' });
     if(!harpLearned('town'))     opts.push({ id:'learnSong_town',     label:'学习《传送主城》曲谱' });
     if(!harpLearned('tavern'))   opts.push({ id:'learnSong_tavern',   label:'学习《传送星夜之馆》曲谱' });
@@ -6717,6 +6850,12 @@ function advanceDialogue(){
       DLG.script = null;
       showOptions(); return;
     }
+    /* 第191轮：索菲娅科技地牢随机挑战终端对话演完 → 标记已触发一次，随后正常显示选项 */
+    if(DLG.afterScript === 'sophiaChal191'){
+      DLG.afterScript = null;
+      DLG.flags.sophiaChalTalk = true; saveDlgFlags();
+      showOptions(); return;
+    }
     /* 第80轮：索菲娅首次对话演完 → 给通信器（永久道具，菜单可见） */
     if(DLG.afterScript === 'comm80'){
       DLG.afterScript = null;
@@ -6856,6 +6995,18 @@ function confirmOption(){
       notify('🍲', '享用了 <b>' + m.name + '</b>（−' + m.price + '金）');
       return;
     }
+  }
+  /* 第192轮：索菲娅酒馆全息战斗模拟 & 妖精桑林间口琴演奏会 */
+  if(o.id === 'rogueSim'){
+    closeDialogue();
+    saveState(); saveInv(); ecoWrite(ECO); saveReturnPoint();
+    location.href = 'rogue_sim.html';
+    return;
+  }
+  if(o.id === 'harpConcert'){
+    closeDialogue();
+    concertOpen();
+    return;
   }
   /* 第183轮：围裙姐姐（p2）黄油可颂跑腿委托 */
   if(o.id === 'errandP2Ask'){
@@ -8722,17 +8873,48 @@ function questList(){
 /* ==== 第35轮（A1548）：菜单全键盘导航 ====
  * Q/E 或 1-6 切页签；WASD/方向键选项；J/回车确认；X 扔 1 个；
  * 设置页 ←→ 调整。鼠标 hover 同步焦点，点击=确认。 */
-const MTABS = ['status','bag','perm','quest','save','opt','keys'];
-const MCOLS = { status:1, bag:3, perm:1, quest:1, save:3, opt:1, keys:1 };
+const MTABS = ['status','bag','perm','quest','chal','save','opt','keys'];
+const MCOLS = { status:1, bag:3, perm:1, quest:1, chal:1, save:3, opt:1, keys:1 };
 const MFOOT = {
-  status:[['Q E','切页'],['1-7','直达'],['Esc','关闭']],
+  status:[['Q E','切页'],['1-8','直达'],['Esc','关闭']],
   bag:[['↑↓←→','选择'],['J','使用'],['X','扔1个'],['R','整理'],['Esc','关闭']],
   perm:[['Q E','切页'],['Esc','关闭']],
   quest:[['↑↓','选择'],['Q E','切页'],['Esc','关闭']],
+  chal:[['Q E','切页'],['点击','领取奖励'],['Esc','关闭']],
   save:[['↑↓←→','选择'],['J','确认'],['Q E','切页'],['Esc','关闭']],
   opt:[['↑↓','选择'],['←→','调整'],['J','切换'],['Esc','关闭']],
   keys:[['Q E','切页'],['Esc','关闭']]
 };
+/* 第192轮：每日挑战 + 成就徽章（汇总轮抽竞技场、全息肉鸽模拟、口琴演奏会、水漂、图鉴） */
+function readJsonLS(k, fb){ try{ const v = JSON.parse(localStorage.getItem(k)||'null'); return v || fb; }catch(e){ return fb; } }
+function menuAchList(){
+  const ar = readJsonLS('neko_arena_v1', { bestWins:0, trophies:0, runs:0 });
+  const cc = readJsonLS('neko_concert_v1', { grades:{} });
+  const ccCnt = Object.keys(cc.grades || {}).length;
+  const cardCnt = Object.keys(ECO.owned || {}).length;
+  return [
+    { id:'ach_skip5',   ico:'🌊', name:'星泉水漂达人',   desc:'单次打水漂达到 5 连跳以上', done:!!DLG.flags.pondSkip5, coins:40, packs:0 },
+    { id:'ach_arena3',  ico:'🏆', name:'竞技场新星',     desc:'喵特牌轮抽竞技场单轮达成 3 胜', done:(ar.bestWins||0) >= 3, coins:50, packs:0 },
+    { id:'ach_arena5',  ico:'👑', name:'牌桌五胜制霸',   desc:'喵特牌轮抽竞技场达成 5 胜全胜', done:(ar.trophies||0) >= 1, coins:80, packs:1 },
+    { id:'ach_harp3',   ico:'🎵', name:'林间知音',       desc:'妖精桑口琴演奏会通关至少 3 首经典曲目', done:ccCnt >= 3, coins:50, packs:0 },
+    { id:'ach_harp8',   ico:'🎼', name:'林间口琴大师',   desc:'妖精桑口琴演奏会 8 首经典曲目全通关', done:ccCnt >= 8, coins:100, packs:1 },
+    { id:'ach_cards35', ico:'🃏', name:'喵特牌收藏家',   desc:'图鉴累计收集至少 35 种不同喵特牌', done:cardCnt >= 35, coins:60, packs:1 },
+  ];
+}
+function menuDailyList(){
+  const ar = readJsonLS('neko_arena_v1', { runs:0, bestWins:0 });
+  const cc = readJsonLS('neko_concert_v1', { plays:0, grades:{} });
+  const day = W.day || 1;
+  const pool = [
+    { id:'d_arena',   ico:'🏆', name:'街角轮抽试手',   desc:'在喵特牌开启 1 轮轮抽竞技场', done:(ar.runs||0) >= 1, coins:45, packs:0 },
+    { id:'d_concert', ico:'🎵', name:'林间吹奏一曲',   desc:'在妖精桑口琴演奏会通关任意 1 首经典曲谱', done:Object.keys(cc.grades||{}).length >= 1, coins:40, packs:0 },
+    { id:'d_pond',    ico:'🌊', name:'星泉闲趣',       desc:'在星泉公园湖边打一次水漂', done:(POND.best||0) >= 2, coins:30, packs:0 },
+    { id:'d_cards',   ico:'🃏', name:'牌桌切磋',       desc:'完成至少 1 局喵特牌对局', done:(ECO.plays||0) >= 1, coins:35, packs:0 },
+  ];
+  const picks = [];
+  for(let i = 0; i < 3; i++) picks.push(pool[(day + i) % pool.length]);
+  return picks.map(p => Object.assign({}, p, { key: 'daily_' + day + '_' + p.id }));
+}
 MENU.f = {};         // 各页焦点索引
 MENU.bagSel = 0;
 const kcH = k => '<span class="kc">' + k + '</span>';
@@ -8925,6 +9107,29 @@ function menuRender(){
         '<div class="quest fi' + (q.done?' done':'') + '" data-act="mq:' + i + '"><div class="qt">' + (q.done?'✓ ':'◇ ') + q.t +
         '</div><div class="qd">' + q.d + '</div></div>').join('');
     }
+  } else if(MENU.tab === 'chal'){
+    const daily = menuDailyList();
+    const achs = menuAchList();
+    const gotA = achs.filter(a => a.done).length;
+    h = '<div class="chal-sec"><span>📅 第 ' + (W.day||1) + ' 天 · 小镇日常挑战</span><small>完成即可领奖</small></div>' +
+      daily.map(d => {
+        const claimed = !!DLG.flags[d.key];
+        const btn = claimed ? '<span class="cbtn got">已领取 ✓</span>'
+          : d.done ? '<button class="cbtn fi" data-act="claimDaily:' + d.key + ':' + d.coins + ':' + d.packs + '">领 ' + d.coins + '🪙</button>'
+          : '<span class="cbtn lock">进行中</span>';
+        return '<div class="chal-card' + (d.done?' done':'') + '"><span>' + d.ico + '</span><div><div class="ct">' + d.name +
+          '</div><div class="cd">' + d.desc + '</div></div>' + btn + '</div>';
+      }).join('') +
+      '<div class="chal-sec"><span>🏅 成就徽章墙（' + gotA + ' / ' + achs.length + '）</span><small>全模式通用</small></div>' +
+      achs.map(a => {
+        const claimed = !!DLG.flags['cl_' + a.id];
+        const rwTxt = a.coins + '🪙' + (a.packs ? ('+' + a.packs + '包') : '');
+        const btn = claimed ? '<span class="cbtn got">已解锁 ✓</span>'
+          : a.done ? '<button class="cbtn fi" data-act="claimAch:' + a.id + ':' + a.coins + ':' + a.packs + '">领 ' + rwTxt + '</button>'
+          : '<span class="cbtn lock">' + rwTxt + '</span>';
+        return '<div class="chal-card' + (a.done?' done':'') + '"><span>' + a.ico + '</span><div><div class="ct">' + a.name +
+          '</div><div class="cd">' + a.desc + '</div></div>' + btn + '</div>';
+      }).join('');
   } else if(MENU.tab === 'save'){
     const scName = k => (SCENES[k] && SCENES[k].sub ? SCENES[k].sub.split('·').pop().trim() : (SCENES[k] ? SCENES[k].title : k)) || '?';
     h = '';
@@ -9020,6 +9225,20 @@ function menuRender(){
       }
       else if(a.startsWith('mset:')){ menuAdjust(+a.slice(5), 1); }
       else if(a === 'callSophia'){ callSophiaRadio(); }
+      else if(a.startsWith('claimDaily:') || a.startsWith('claimAch:')){
+        const [, key, cStr, pStr] = a.split(':');
+        const flagKey = a.startsWith('claimAch:') ? ('cl_' + key) : key;
+        if(!DLG.flags[flagKey]){
+          DLG.flags[flagKey] = true; saveDlgFlags();
+          const coins = parseInt(cStr, 10) || 0, packs = parseInt(pStr, 10) || 0;
+          if(coins){ ECO.coins = (ECO.coins|0) + coins; ecoWrite(ECO); syncHud(); }
+          let addedP = 0;
+          for(let k=0;k<packs;k++){ if(bagAdd('pack')) addedP++; else { ECO.coins = (ECO.coins|0) + 60; ecoWrite(ECO); } }
+          C60.sfx('pick_item', .55);
+          notify('🎁', '领取挑战奖励：<b>+' + coins + ' 金币</b>' + (addedP ? (' + <b>' + addedP + ' 卡包</b>') : ''));
+          menuRender();
+        }
+      }
       else if(a === 'qmode:quest'){ MENU.qMode = 'quest'; MENU.qReplayId = null; menuRender(); }
       else if(a === 'qmode:replay'){ MENU.qMode = 'replay'; MENU.qReplayId = null; menuRender(); }
       else if(a === 'qreplayBack'){ MENU.qReplayId = null; menuRender(); }
@@ -10032,7 +10251,7 @@ addEventListener('keydown', e=>{
   /* 第88轮：小游戏面板开着时 Esc 归面板（收工），不再抢去开主菜单——
    * 旧口径下 Esc 收工的同时还会弹一层主菜单，得再按一次才能走。 */
   if((e.code === 'Escape' && !(typeof MG50 !== 'undefined' && MG50.open)) ||
-     (e.code === 'KeyO' && !DLG.open)){
+     (e.code === 'KeyO' && !DLG.open && !fridgeOpen)){
     e.preventDefault();
     if(!e.repeat){ fired.menu = true; menuFlashT = performance.now() + 140; }
     return;
@@ -10062,7 +10281,7 @@ addEventListener('keydown', e=>{
   if(fridgeOpen){
     const c = e.code;
     if(c === 'KeyQ' || c === 'KeyE'){ e.preventDefault(); if(!e.repeat) fridgeSetMode(c==='KeyQ'?'take':'put'); return; }
-    if(c === 'KeyO'){ e.preventDefault(); if(!e.repeat) fired.fridgeEat = true; return; }
+    if(c === 'KeyF' || c === 'KeyO'){ e.preventDefault(); if(!e.repeat) fired.fridgeEat = true; return; }
     if(c === 'Space'){ e.preventDefault(); if(!e.repeat) fired.fridgeClose = true; return; }
     if(c === 'KeyU' || c === 'KeyI' || c === 'Tab'){ e.preventDefault(); if(!e.repeat){ fridgeOpen = false; syncFridge(); fired.bag = true; } return; }
   }
@@ -10887,9 +11106,8 @@ function update(dt){
   W.t += dt;
   if(W.scene === 'map3') pondUpdate();   // 第55轮：水漂触水涟漪/沉底结算
   // 时钟流动：1 现实秒 = 1 游戏分钟（clockLock：截图取证时定住时刻）
-  /* 第70轮：睡着时时间 ×10 —— 睡到早上不用再干等十几分钟现实时间。
-   * NPC 作息同步 ×10 推进（见下方 NPC 循环），路上的路人不会被瞬移。 */
-  const sleepK = (W.rest && W.rest.kind === 'sleep') ? 10 : 1;
+  /* 第70轮 + 第194轮：睡着时时间 ×24（约 2.5 秒睡 1 游戏小时），NPC 作息同步 ×24 推进。 */
+  const sleepK = (W.rest && W.rest.kind === 'sleep') ? 24 : 1;
   /* 第79轮：开场动画 / 剧情镜头期间世界暂停（不流时钟、不推进任何东西）。
    * 剧本已开口的阶段（storyLock 且 DLG 开着）不冻结——打字机/按键要继续走。 */
   if(W.intro || (W.storyLock && !DLG.open)){
@@ -11164,7 +11382,7 @@ function update(dt){
   // --- NPC 作息（全场景推进，回家的路上也算） ---
   /* 第70轮：玩家睡觉时世界时间 ×10，NPC 作息/脚步同步 ×10（分 10 个子步，
    * 每步仍是正常 dt，寻路步长不变不会穿墙）。饱食消耗保持原节奏（本来就减半）。 */
-  const npcK = (W.rest && W.rest.kind === 'sleep') ? 10 : 1;
+  const npcK = (W.rest && W.rest.kind === 'sleep') ? 24 : 1;
   for(const n of NPCS){
     for(let k=0;k<npcK;k++){
       /* 第74轮：夫诸走自己的显隐状态机；鲸鱼喵偶尔去门口揽客 */
@@ -11507,7 +11725,7 @@ function update(dt){
             { id:'sleep7',  label:'睡到早上 (7:00)' },
             { id:'sleep12', label:'睡到中午 (12:00)' },
             { id:'sleep18', label:'睡到晚上 (18:00)' },
-            { id:'bye',     label:'再躺会儿' }
+            { id:'bye',     label:'先不睡了（取消）' }
           ];
           DLG.optSel = 0;
         } else enterRest(f);
@@ -11798,7 +12016,8 @@ function fanAudInit(){
     FAN_AUD.st = 3;
   }
   if(FAN_AUD.want){
-    const harpBusy = !!(typeof HARP !== 'undefined' && (HARP.open || HARP.teach || HARP.demoing));
+    const harpBusy = !!(typeof HARP !== 'undefined' && (HARP.open || HARP.teach || HARP.demoing)) ||
+                   !!(typeof CONCERT !== 'undefined' && CONCERT.open);
     if(harpBusy || DLG.open || FAN.talking) return;
     if(FAN_AUD.st === 2 && FAN.harmIdx >= 0) fanAudPlay(FAN.harmIdx);
     else fanHarmPlay();
@@ -12072,7 +12291,8 @@ function fanSceneIn(key){
     FAN.on = false;
     /* 第190轮：从迷幻雾林走进深处时不打断当前这一首口琴，自然吹完再换下一首；
      * 若尚未起曲且不在对话/吹口琴状态，才起新曲 */
-    const harpBusy = !!(typeof HARP !== 'undefined' && (HARP.open || HARP.teach || HARP.demoing));
+    const harpBusy = !!(typeof HARP !== 'undefined' && (HARP.open || HARP.teach || HARP.demoing)) ||
+                   !!(typeof CONCERT !== 'undefined' && CONCERT.open);
     if(!harpBusy && !DLG.open && !FAN.talking){
       if(!FAN.harm && !FAN_AUD.want && FAN.harmCd <= 0) fanHarmPlay();
       fanHarmSetVol(.42);
@@ -12436,6 +12656,252 @@ function harpClose(){
     if(kb) kb.style.visibility = '';
   }catch(e){}
 }
+
+/* ================= 第192轮：妖精桑 · 林间口琴演奏会（8 首纯 C 大调 1~8 经典曲谱） ================= */
+const CONCERT_KEY = 'neko_concert_v1';
+const CONCERT_KEYS = ['KeyA','KeyS','KeyD','KeyF','KeyH','KeyJ','KeyK','KeyL'];
+const CONCERT_KLABEL = ['A','S','D','F','H','J','K','L'];
+const CONCERT_SOLFEGE = ['do','re','mi','fa','so','la','si','do′'];
+/* 第193轮：8 首纯 C 大调 1~8 曲谱带真实节拍与乐句气口：
+ *   数字 = 1 拍；前缀 . = 半拍八分音；后缀 - = 每多 1 个加延音 1 拍；| = 乐句停顿气口 */
+const CONCERT_SONGS = [
+  { id:'twinkle',   name:'小星星',       stars:1, tag:'经典童谣',   unit:330, coins:40,  packs:0,
+    score:'1 1 5 5 6 6 5- | 4 4 3 3 2 2 1-' },
+  { id:'ode',       name:'欢乐颂',       stars:1, tag:'贝多芬',     unit:310, coins:50,  packs:0,
+    score:'3 3 4 5 5 4 3 2 | 1 1 2 3 3- .2 2-' },
+  { id:'tiger',     name:'两只老虎',     stars:2, tag:'欢快民谣',   unit:290, coins:50,  packs:0,
+    score:'1 2 3 1 | 1 2 3 1 | 3 4 5- | 3 4 5-' },
+  { id:'jingle',    name:'铃儿响叮当',   stars:2, tag:'冬日欢歌',   unit:260, coins:60,  packs:1,
+    score:'3 3 3- | 3 3 3- | 3 5 1 .2 3-- | 4 4 4 .4 4 3 3 .3 | 3 2 2 3 2- 5-' },
+  { id:'farewell',  name:'送别',         stars:2, tag:'温情怀旧',   unit:320, coins:60,  packs:0,
+    score:'5- 3 .5 8-- | 6- 8- 5-- | 5- 1 .2 3- 2 .1 | 2---' },
+  { id:'edelweiss', name:'雪绒花',       stars:3, tag:'音乐之声',   unit:290, coins:70,  packs:1,
+    score:'3-- 5- 8--- | 7-- 5- 4--- | 3- 3 .3 4 5 | 6--- 5---' },
+  { id:'jasmine',   name:'茉莉花',       stars:3, tag:'东方小调',   unit:310, coins:80,  packs:1,
+    score:'3- .3 .5 .6 .8 .8 .6 | 5- .5 .6 5-- | 3- .3 .5 .6 .8 .8 .6 | 5--' },
+  { id:'canon',     name:'卡农（经典）', stars:4, tag:'巴洛克名曲', unit:300, coins:100, packs:1,
+    score:'8- 7- 6- 5- | 4- 3- 4- 5- | .3 .2 .1 .2 .3 .4 .5 .6 | 5--' },
+];
+function concertParseScore(score){
+  const toks = [];
+  const raw = String(score || '').trim().split(/\s+/);
+  for(const part of raw){
+    if(part === '|'){
+      if(toks.length) toks[toks.length - 1].pause = 0.72;
+      continue;
+    }
+    const m = part.match(/^(\.?)([1-8])(-*)$/);
+    if(!m) continue;
+    const base = m[1] ? 0.55 : 1.0;
+    const holds = m[3].length;
+    toks.push({ n: +m[2], beats: base + holds * 0.85, hold: holds > 0, fast: !!m[1], pause: 0 });
+  }
+  return toks;
+}
+CONCERT_SONGS.forEach(s => {
+  s.tokens = concertParseScore(s.score);
+  s.notes = s.tokens.map(t => t.n).join('');
+});
+function concertLoad(){
+  try{
+    const d = JSON.parse(localStorage.getItem(CONCERT_KEY) || 'null');
+    if(d && typeof d === 'object') return Object.assign({ grades:{}, plays:0 }, d);
+  }catch(e){}
+  return { grades:{}, plays:0 };
+}
+const CONCERT = { open:false, blind:false, song:null, notes:[], pos:0, misses:0, demoing:false, demoIdx:-1, timers:[], data:concertLoad() };
+function concertSave(){ try{ localStorage.setItem(CONCERT_KEY, JSON.stringify(CONCERT.data)); }catch(e){} }
+function concertClearTimers(){ CONCERT.timers.forEach(clearTimeout); CONCERT.timers.length = 0; }
+
+function concertOpen(){
+  harpInit();
+  CONCERT.open = true;
+  CONCERT.song = null;
+  CONCERT.demoing = false;
+  concertClearTimers();
+  if(W.scene === 'fantasy1' || W.scene === 'fantasy2'){
+    FAN.harmMute = 1; FAN.talkGap = Math.max(FAN.talkGap || 0, 3);
+    fanHarmStop(); fanHarmSetVol(0);
+  }
+  W.p.moving = false; W.p.running = false;
+  for(const k in held) held[k] = false;
+  concertRender();
+  document.getElementById('concertModal').classList.add('show');
+}
+function concertClose(){
+  if(!CONCERT.open) return;
+  concertClearTimers();
+  harpAllOff();
+  CONCERT.open = false; CONCERT.song = null; CONCERT.demoing = false;
+  if(W.scene === 'fantasy2') FAN.talkGap = Math.max(FAN.talkGap || 0, 3);
+  document.getElementById('concertModal').classList.remove('show');
+}
+function concertStart(songId){
+  const s = CONCERT_SONGS.find(x => x.id === songId);
+  if(!s) return;
+  concertClearTimers();
+  CONCERT.song = s;
+  CONCERT.tokens = s.tokens || concertParseScore(s.score);
+  CONCERT.notes = CONCERT.tokens.map(t => t.n);
+  CONCERT.pos = 0; CONCERT.misses = 0;
+  CONCERT.demoing = true; CONCERT.demoIdx = -1;
+  concertRender();
+  concertPlayDemo();
+}
+function concertPlayDemo(){
+  if(!CONCERT.song) return;
+  concertClearTimers();
+  CONCERT.demoing = true; CONCERT.demoIdx = -1;
+  CONCERT.pos = 0;
+  concertRender();
+  const s = CONCERT.song;
+  const unit = s.unit || 300;
+  const toks = CONCERT.tokens || s.tokens;
+  let t = 280;
+  toks.forEach((tk, idx)=>{
+    const dur = Math.round(unit * tk.beats);
+    const holdMs = Math.max(120, Math.round(dur * 0.84));
+    CONCERT.timers.push(setTimeout(()=>{
+      CONCERT.demoIdx = idx;
+      harpNoteOn(tk.n - 1);
+      concertRender();
+      concertFlashKey(tk.n - 1, 'lit', holdMs);
+    }, t));
+    CONCERT.timers.push(setTimeout(()=> harpNoteOff(tk.n - 1), t + holdMs));
+    t += dur + (tk.pause ? Math.round(unit * tk.pause) : 0);
+  });
+  CONCERT.timers.push(setTimeout(()=>{
+    CONCERT.demoing = false; CONCERT.demoIdx = -1;
+    concertRender();
+  }, t + 260));
+}
+function concertFlashKey(idx, cls, ms){
+  const el = document.querySelector('#ccBody .cc-key[data-k="' + idx + '"]');
+  if(!el) return;
+  el.classList.add(cls);
+  setTimeout(()=> el.classList.remove(cls), ms || 160);
+}
+function concertInput(noteIdx){
+  if(!CONCERT.open || !CONCERT.song) return;
+  if(CONCERT.demoing){ concertClearTimers(); harpAllOff(); CONCERT.demoing = false; CONCERT.demoIdx = -1; }
+  harpNoteOn(noteIdx);
+  setTimeout(()=> harpNoteOff(noteIdx), 210);
+  const need = CONCERT.notes[CONCERT.pos];
+  if(noteIdx + 1 === need){
+    CONCERT.pos++;
+    concertFlashKey(noteIdx, 'hit', 180);
+    if(CONCERT.pos >= CONCERT.notes.length){
+      concertFinishSong();
+      return;
+    }
+  } else {
+    CONCERT.misses++;
+    concertFlashKey(noteIdx, 'miss', 220);
+  }
+  concertRender();
+}
+function concertFinishSong(){
+  const s = CONCERT.song;
+  const grade = CONCERT.misses === 0 ? 'S' : CONCERT.misses <= 2 ? 'A' : 'B';
+  const prev = CONCERT.data.grades[s.id];
+  const rank = { S:3, A:2, B:1 };
+  const firstClear = !prev;
+  if(!prev || rank[grade] > rank[prev]) CONCERT.data.grades[s.id] = grade;
+  CONCERT.data.plays = (CONCERT.data.plays || 0) + 1;
+  concertSave();
+
+  let coins = firstClear ? s.coins : Math.round(s.coins * 0.35);
+  if(CONCERT.blind) coins = Math.round(coins * 1.5);
+  const packs = firstClear ? s.packs : 0;
+  ECO.coins = (ECO.coins | 0) + coins; ecoWrite(ECO); syncHud();
+  let gotP = 0;
+  for(let i = 0; i < packs; i++){ if(bagAdd('pack')) gotP++; else { ECO.coins += 60; ecoWrite(ECO); } }
+  C60.sfx('pick_item', .6);
+  notify('🎵', '《' + s.name + '》演奏完成 · 评级 <b>' + grade + '</b>！获得 <b>+' + coins + ' 金币</b>' + (gotP ? (' + <b>' + gotP + ' 卡包</b>') : ''));
+  CONCERT.song = null;
+  concertRender();
+}
+function concertRender(){
+  const body = document.getElementById('ccBody');
+  const prog = document.getElementById('ccProg');
+  const bbtn = document.getElementById('ccBlindBtn');
+  if(!body) return;
+  const cleared = Object.keys(CONCERT.data.grades || {}).length;
+  if(prog) prog.textContent = '已通关 ' + cleared + ' / ' + CONCERT_SONGS.length + ' 首 · 键盘 A~L / 1~8 或鼠标点击吹奏';
+  if(bbtn){
+    bbtn.textContent = CONCERT.blind ? '耳感盲吹：开 (+50%🪙)' : '耳感盲吹：关';
+    bbtn.classList.toggle('gold', CONCERT.blind);
+  }
+  if(!CONCERT.song){
+    body.innerHTML = '<div class="cc-songs">' + CONCERT_SONGS.map(s=>{
+      const g = CONCERT.data.grades[s.id] || '';
+      const stars = '★'.repeat(s.stars) + '☆'.repeat(4 - s.stars);
+      const rw = '首通 ' + s.coins + '🪙' + (s.packs ? ('+' + s.packs + '包') : '');
+      return '<button class="cc-song" data-song="' + s.id + '">' +
+        '<div><div class="sn">《' + s.name + '》 <small style="color:#d4901f">' + stars + '</small></div>' +
+        '<div class="sm">' + s.tag + ' · ' + s.notes.length + ' 音 · ' + rw + '</div></div>' +
+        '<span class="sg ' + g + '">' + (g ? (g + ' 级') : '未演奏') + '</span></button>';
+    }).join('') + '</div>';
+    body.querySelectorAll('[data-song]').forEach(el =>
+      el.addEventListener('click', ()=> concertStart(el.dataset.song)));
+    return;
+  }
+  const s = CONCERT.song;
+  const statusTxt = CONCERT.demoing
+    ? ('🎵 妖精桑示范中：《' + s.name + '》（按任意琴键可立刻开吹）')
+    : ('✨ 轮到你吹奏《' + s.name + '》 · 进度 ' + CONCERT.pos + '/' + CONCERT.notes.length + ' · 失误 ' + CONCERT.misses);
+  const toks = CONCERT.tokens || s.tokens;
+  const sheetHtml = toks.map((tk, i)=>{
+    const n = tk.n;
+    const hide = CONCERT.blind && !CONCERT.demoing && i > CONCERT.pos;
+    const cls = CONCERT.demoing ? (i === CONCERT.demoIdx ? ' demo' : '')
+      : (i < CONCERT.pos ? ' done' : i === CONCERT.pos ? ' cur' : '');
+    const lbl = hide ? '?' : (n + (tk.hold ? '—' : ''));
+    const sub = hide ? '·' : CONCERT_KLABEL[n - 1];
+    return '<div class="cc-note' + cls + (hide ? ' hide' : '') + (tk.hold ? ' hold' : '') + '">' +
+      lbl + '<small>' + sub + '</small></div>' + (tk.pause ? '<span class="cc-bar"></span>' : '');
+  }).join('');
+  const tgt = (!CONCERT.demoing && !CONCERT.blind && CONCERT.pos < CONCERT.notes.length) ? (CONCERT.notes[CONCERT.pos] - 1) : -1;
+  const keysHtml = CONCERT_KLABEL.map((kl, i)=>
+    '<button class="cc-key' + (i === tgt ? ' target' : '') + '" data-k="' + i + '">' +
+    '<b>' + (i + 1) + '</b><span>' + kl + '</span><small>' + CONCERT_SOLFEGE[i] + '</small></button>'
+  ).join('');
+  body.innerHTML =
+    '<div class="cc-play">' +
+      '<div class="cc-status">' + statusTxt + '</div>' +
+      '<div class="cc-sheet">' + sheetHtml + '</div>' +
+      '<div class="cc-keys">' + keysHtml + '</div>' +
+      '<div style="display:flex;gap:8px">' +
+        '<button class="cc-btn" id="ccReplayBtn">🔁 再听示范 (R)</button>' +
+        '<button class="cc-btn" id="ccBackListBtn">📋 换一首曲子</button>' +
+      '</div>' +
+    '</div>';
+  body.querySelectorAll('.cc-key').forEach(el =>
+    el.addEventListener('click', ()=> concertInput(+el.dataset.k)));
+  const rp = document.getElementById('ccReplayBtn');
+  if(rp) rp.addEventListener('click', concertPlayDemo);
+  const bl = document.getElementById('ccBackListBtn');
+  if(bl) bl.addEventListener('click', ()=>{ concertClearTimers(); harpAllOff(); CONCERT.song = null; concertRender(); });
+}
+document.getElementById('ccCloseBtn').addEventListener('click', concertClose);
+document.getElementById('ccBlindBtn').addEventListener('click', ()=>{ CONCERT.blind = !CONCERT.blind; concertRender(); });
+addEventListener('keydown', e=>{
+  if(!CONCERT.open) return;
+  if(e.code === 'Escape'){
+    e.preventDefault(); e.stopImmediatePropagation();
+    if(CONCERT.song){ concertClearTimers(); harpAllOff(); CONCERT.song = null; concertRender(); }
+    else concertClose();
+    return;
+  }
+  if(!CONCERT.song) return;
+  if(e.code === 'KeyR'){ e.preventDefault(); e.stopImmediatePropagation(); concertPlayDemo(); return; }
+  let ni = CONCERT_KEYS.indexOf(e.code);
+  if(ni < 0 && /^Digit[1-8]$/.test(e.code)) ni = (+e.code.slice(5)) - 1;
+  if(ni >= 0){
+    e.preventDefault(); e.stopImmediatePropagation();
+    if(!e.repeat) concertInput(ni);
+  }
+}, true);
 
 /* ---------------- 演奏 / 识别 ---------------- */
 /* 第130轮（A2129 ③）：头顶飘音名 —— 每吹一个音往头顶冒一个数字，
@@ -13601,7 +14067,8 @@ window.addEventListener('blur', ()=>{ if(HARP.open) harpAllOff(); });
 /* ---------------- 每帧 ---------------- */
 function fanUpdate(dt){
   const P = FAN.portal;
-  const harpBusy = !!(typeof HARP !== 'undefined' && (HARP.open || HARP.teach || HARP.demoing));
+  const harpBusy = !!(typeof HARP !== 'undefined' && (HARP.open || HARP.teach || HARP.demoing)) ||
+                   !!(typeof CONCERT !== 'undefined' && CONCERT.open);
   if(harpBusy && (W.scene === 'fantasy1' || W.scene === 'fantasy2')){
     FAN.harmMute = 1;
     FAN.harmWatch = 0;
@@ -16033,6 +16500,7 @@ window.__dbg = { W, SCENES, goScene, isWalk, blocked, ruinEnterPos, harpCanOpen,
   fanStartRound, fanExitReached, fanSceneIn, fanExitScene, fanRenderMist, fanRenderPortal, fanRenderYousei,
   /* 第129轮：口琴演奏（按键/教学/音符砖/传送） */
   HARP, HARP_CFG, harpOpen, harpClose, harpCanOpen, harpPress, harpRelease, harpUpdate,
+  /* 第192轮：口琴演奏会 & 挑战成就调试 */ CONCERT, CONCERT_SONGS, concertOpen, concertClose, concertStart, concertInput, menuAchList, menuDailyList, menuOpen, menuClose, menuRender, MENU,
   harpTeachStart, harpStoneJump, harpStoneAt, harpLiftJump, harpLiftAt, harpAnswer, harpDrawStones, harpDrawPanel, harpHas, harpLearned,
   harpGrant, harpHeal, HARP_FAN_GIVE, HARP_FAN_DONE, FAN_NPC, harpHeadNote, harpHeadMark,
   advanceDialogue, harpPoseOk: ()=>harpPoseReady, harpImgSrc: ()=>harpPoseImg.naturalWidth,
