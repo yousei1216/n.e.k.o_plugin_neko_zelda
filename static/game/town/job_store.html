@@ -706,9 +706,9 @@ function update(dt){
   hudEl.classList.toggle('warn', left<=30 && left>10);
   hudEl.classList.toggle('warn2', left<=10 && left>0);
   $('#hTime').innerHTML = '⏰ <b>'+Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0')+'</b>';
-  $('#hMoney').innerHTML = '小费 <b>'+Math.min(50,G.tips)+' 金币</b>（底薪70）';
+  $('#hMoney').innerHTML = '<img src="../assets/ui/ico_coin_hd.webp" style="width:1.2em;height:1.2em;vertical-align:-0.2em;image-rendering:pixelated"> 小费 <b>'+Math.min(50,G.tips)+' 金币</b>（底薪70）';
   $('#hServed').textContent = '😺 '+G.served+'　💢 '+G.angry;
-  $('#hCombo').textContent = G.combo>1?'🔥 连击 ×'+G.combo:'';
+  $('#hCombo').innerHTML = G.combo>1?'<img src="../assets/ui/ico_fire_hd.webp" style="width:1.2em;height:1.2em;vertical-align:-0.2em;image-rendering:pixelated"> 连击 ×'+G.combo:'';
 }
 
 /* ---- 绘制 ---- */

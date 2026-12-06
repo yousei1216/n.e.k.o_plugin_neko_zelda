@@ -537,8 +537,8 @@
   .buy.sub.gold{background:linear-gradient(180deg,#fff0b8,#f5be48);color:#4a2600}
 
   /* 商品：木货架两层 × 4，图标立在木板上，下面挂价签 */
-  #goodsPane,#sellPane{display:flex;flex-direction:column;justify-content:space-evenly;
-    overflow-y:auto;padding:6px 4px}
+  #goodsPane,#sellPane{position:relative;display:flex;flex-direction:column;justify-content:flex-start;
+    gap:6px;overflow-y:auto;padding:8px 4px}
   .shelf{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;
     padding:0 8px 14px;flex:0 0 auto}
   .shelf::after{content:"";position:absolute;left:0;right:0;bottom:0;height:13px;
@@ -591,6 +591,7 @@
   .foot .btn.p{background:linear-gradient(180deg,var(--accent2),var(--accent));color:#fff;
     border-color:var(--ink);text-shadow:0 1px 0 rgba(60,25,35,.4)}
   .foot .btn kbd{background:var(--ink);color:#ffe4ee;border-color:var(--ink)}
+  .pxi{display:inline-block;width:1.25em;height:1.25em;object-fit:contain;image-rendering:pixelated;vertical-align:-0.22em;flex:0 0 auto}
   .foot .kh{background:var(--cream);border:2.5px solid var(--ink);color:var(--ink);
     font-weight:800;box-shadow:0 3px 0 rgba(60,25,35,.3)}
   .foot .kh i{background:linear-gradient(180deg,var(--accent2),var(--accent));color:#fff;
@@ -628,7 +629,7 @@
         <div class="spacer"></div>
         <div class="chip" id="coinChip"><img class="ico" src="../assets/ui/ico_coin.webp" alt="" draggable="false"><span id="coins">0</span> 金币</div>
         <div class="chip"><img class="ico" src="../assets/ui/ico_mint.webp" alt="" draggable="false"><span id="mint">0</span> 猫薄荷</div>
-        <div class="chip" id="bagChip">🎒 背包</div>
+        <div class="chip" id="bagChip"><img class="pxi" src="../assets/ui/ico_bag_hd.webp" alt=""> 背包</div>
       </div>
 
       <div class="body">
@@ -720,7 +721,7 @@
 
       <div class="foot">
         <button class="btn p" id="playBtn">去打一局</button>
-        <button class="btn" id="arenaShopBtn" style="background:linear-gradient(180deg,#fff0b8,#f5be48);color:#4a2600">🏆 轮抽竞技场</button>
+        <button class="btn" id="arenaShopBtn" style="background:linear-gradient(180deg,#fff0b8,#f5be48);color:#4a2600"><img class="pxi" src="../assets/ui/ico_chal_trophy_hd.webp" alt=""> 轮抽竞技场</button>
         <button class="btn" id="backBtn">退出商店<kbd>K</kbd></button>
         <div class="kh"><i>W</i><i>A</i><i>S</i><i>D</i>选商品<s>·</s><i>J</i>购买<s>·</s><i>Q</i><i>E</i>切页<s>·</s><i>K</i>退出</div>
         <div class="spacer"></div>
@@ -1093,7 +1094,7 @@ function render(){
   $('#mint').textContent = SAVE.mint;
   const invNowTop = invLoad();
   const bagUsed = new Set(invNowTop.bag).size;
-  if($('#bagChip')) $('#bagChip').textContent = '🎒 背包 ' + bagUsed + '/' + bagMax();
+  if($('#bagChip')) $('#bagChip').innerHTML = '<img class="pxi" src="../assets/ui/ico_bag_hd.webp" alt=""> 背包 ' + bagUsed + '/' + bagMax();
   const kinds = ownedKinds(SAVE);
   $('#prog').textContent = '已收集 ' + kinds + ' / ' + CARDS.length;
   $('#pity').innerHTML = SAVE.pity > 0
@@ -1249,20 +1250,45 @@ function goodsCells(){
   const pane = tab === 'sell' ? $('#sellPane') : $('#goodsPane');
   return [...pane.querySelectorAll('.good')];
 }
-function markSel(){
+/* 第198轮：商品/出售页货架视角跟随当前键盘焦点（W/S/方向键切换时自动平滑滚动） */
+function scrollSelIntoView(smooth){
+  const pane = tab === 'sell' ? $('#sellPane') : $('#goodsPane');
+  const cells = goodsCells();
+  const cell = cells[selIdx];
+  if(!pane || !cell || pane.scrollHeight <= pane.clientHeight + 2) return;
+  const row = cell.closest('.shelf') || cell;
+  let top = 0, el = row;
+  while(el && el !== pane){ top += el.offsetTop; el = el.offsetParent; }
+  const pad = 10;
+  const rowTop = top - pad;
+  const rowBot = top + row.offsetHeight + pad;
+  const viewTop = pane.scrollTop;
+  const viewBot = viewTop + pane.clientHeight;
+  let nextTop = null;
+  if(rowTop < viewTop) nextTop = Math.max(0, rowTop);
+  else if(rowBot > viewBot) nextTop = Math.min(pane.scrollHeight - pane.clientHeight, rowBot - pane.clientHeight);
+  if(nextTop !== null){
+    pane.scrollTo({ top: nextTop, behavior: smooth ? 'smooth' : 'auto' });
+  }
+}
+function markSel(smooth){
   const cells = goodsCells();
   if(!cells.length){ selIdx = 0; return; }
   selIdx = Math.max(0, Math.min(cells.length-1, selIdx));
   cells.forEach((c,i)=> c.classList.toggle('on', i === selIdx));
   selId = cells[selIdx].dataset.id || null;
+  scrollSelIntoView(!!smooth);
 }
 function moveSel(dx, dy){
   if(tab !== 'goods' && tab !== 'sell') return;
   const cells = goodsCells();
   if(!cells.length) return;
-  const i = selIdx + dx + dy*4;
+  let i = selIdx + dx + dy*4;
+  if(dy > 0 && i >= cells.length && Math.floor(selIdx / 4) < Math.floor((cells.length - 1) / 4)){
+    i = cells.length - 1;
+  }
   if(i < 0 || i >= cells.length) return;
-  selIdx = i; SHOP_SFX.sel(); sfx107('key_press', .3); markSel();   /* 第107轮：货架光标=按键 */
+  selIdx = i; SHOP_SFX.sel(); sfx107('key_press', .3); markSel(true);   /* 第107轮：货架光标=按键；第198轮：视角平滑跟随 */
 }
 function actSel(){
   if(tab !== 'goods' && tab !== 'sell') return;
@@ -1454,7 +1480,7 @@ function renderSell(){
     else cell.appendChild(document.createElement('div'));
     const nm = document.createElement('div'); nm.className = 'gn'; nm.textContent = it.name + ' ×' + cnt[id];
     const gf = document.createElement('div'); gf.className = 'gf';
-    gf.textContent = '回收价 🪙' + sellPrice(id) + ' / 个（原价 ' + it.price + '）';
+    gf.innerHTML = '回收价 <img class="pxi" src="../assets/ui/ico_coin_hd.webp" alt=""> ' + sellPrice(id) + ' / 个（原价 ' + it.price + '）';
     const row = document.createElement('div');
     row.style.cssText = 'display:flex;gap:5px;width:100%;justify-content:center';
     const b1 = document.createElement('button'); b1.className = 'gb';
@@ -1872,21 +1898,22 @@ function showResults(results, meta){
     const mkBtn = (label, cls, fn, disabled)=>{
       const b = document.createElement('button');
       b.className = 'res-btn' + (cls ? (' ' + cls) : '');
-      b.textContent = label;
+      b.innerHTML = label;
       b.disabled = !!disabled;
       b.addEventListener('click', ()=>{ hideTip(); fn(); });
       acts.appendChild(b);
       return b;
     };
+    const coinPx = '<img class="pxi" src="../assets/ui/ico_coin_hd.webp" alt="">';
     if(bagLeft > 0){
       mkBtn('再拆 1 包（剩 ' + bagLeft + ' 包）', 'primary', ()=> openPacksFromBag(1));
       if(bagLeft >= 5) mkBtn('背包 5 连拆', 'gold', ()=> openPacksFromBag(5));
       if(bagLeft >= 10) mkBtn('背包 10 连拆', 'gold', ()=> openPacksFromBag(10));
       else if(bagLeft >= 2) mkBtn('全部拆完（×' + bagLeft + ' 包）', '', ()=> openPacksFromBag('all'));
     } else if(!fromBag){
-      mkBtn('再抽 1 包 · ' + PACK_PRICE + '🪙', 'primary', ()=> buyAndOpenPacks(1), SAVE.coins < PACK_PRICE);
-      mkBtn('买 5 连开 · ' + (PACK_PRICE * 5) + '🪙', 'gold', ()=> buyAndOpenPacks(5), SAVE.coins < PACK_PRICE * 5);
-      mkBtn('买 10 连开 · ' + (PACK_PRICE * 10) + '🪙', 'gold', ()=> buyAndOpenPacks(10), SAVE.coins < PACK_PRICE * 10);
+      mkBtn('再抽 1 包 · ' + PACK_PRICE + ' ' + coinPx, 'primary', ()=> buyAndOpenPacks(1), SAVE.coins < PACK_PRICE);
+      mkBtn('买 5 连开 · ' + (PACK_PRICE * 5) + ' ' + coinPx, 'gold', ()=> buyAndOpenPacks(5), SAVE.coins < PACK_PRICE * 5);
+      mkBtn('买 10 连开 · ' + (PACK_PRICE * 10) + ' ' + coinPx, 'gold', ()=> buyAndOpenPacks(10), SAVE.coins < PACK_PRICE * 10);
     }
     const ok = mkBtn(fromBag ? '收下并返回' : '收下', bagLeft === 0 && fromBag ? 'primary' : '', closeResults);
     ok.id = 'okBtn';

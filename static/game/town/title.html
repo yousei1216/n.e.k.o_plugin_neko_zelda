@@ -83,6 +83,7 @@ canvas{inset:0;width:100%;height:100%}
 #ver{right:2cqh;bottom:1.6cqh;font-size:1.8cqh;color:#ffffff88}
 #mute{right:2cqh;top:2cqh;width:6cqh;height:6cqh;border-radius:50%;display:grid;place-items:center;font-size:2.8cqh;
   background:#0b1a4a99;border:.3cqh solid #c9902e88;cursor:pointer}
+#mute img{width:68%;height:68%;object-fit:contain;image-rendering:pixelated;display:block;pointer-events:none}
 #toast{left:50%;top:4cqh;transform:translateX(-50%);padding:1cqh 2.6cqh;border-radius:3cqh;font-size:2.3cqh;
   background:#0b1a4ae6;color:#fff;border:.3cqh solid var(--gold2);opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}
 #toast.on{opacity:1}
@@ -189,7 +190,7 @@ canvas{inset:0;width:100%;height:100%}
     <button class="back">返回</button>
   </div>
 
-  <div id="mute" title="静音">🔊</div>
+  <div id="mute" title="静音"><img src="../assets/ui/ico_sound_on_hd.webp" alt="声音"></div>
   <div id="ver"></div>
   <div id="toast"></div>
   <div id="iris" style="--r:150cqw"></div>
@@ -200,7 +201,7 @@ canvas{inset:0;width:100%;height:100%}
 <script>
 // ===== Config（第32轮：A1529 样板接入 N.E.K.O）=====
 const LOGO_SRC = '../assets/ui/logo_hd.webp';
-const VERSION  = 'v0.0.6 · 试玩版';
+const VERSION  = 'v0.0.7 · 试玩版';
 const SAVE_KEY = 'neko_town_state_v1';        // 主城存档
 const SET_KEY  = 'neko_settings_v1';          // 与 city_town 的 SETTINGS 共用
 const FIREFLIES = 46, LEAVES = 10;
@@ -311,9 +312,13 @@ if(typeof NekoBgm !== 'undefined'){
   NekoBgm.setTrack('title');
   if(S.muted) NekoBgm.setVolume(0);
 }
-$('#mute').textContent = S.muted ? '🔇' : '🔊';
+function syncMuteBtn(){
+  const el = document.getElementById('mute');
+  if(el) el.innerHTML = '<img src="../assets/ui/' + (S.muted ? 'ico_sound_off_hd.webp' : 'ico_sound_on_hd.webp') + '" alt="' + (S.muted ? '已静音' : '声音') + '">';
+}
+syncMuteBtn();
 $('#mute').onclick = e => { e.stopPropagation(); S.muted = !S.muted;
-  $('#mute').textContent = S.muted ? '🔇' : '🔊'; saveSettings();
+  syncMuteBtn(); saveSettings();
   if(typeof NekoBgm !== 'undefined') NekoBgm.setVolume(S.muted ? 0 : S.bgm); };
 
 // ===== Logo (image, falls back to text) =====
@@ -529,7 +534,7 @@ window.__tdbg = { get phase(){ return phase; }, get sel(){ return sel; }, set se
   NT.HOOKS.getMuted = () => !!S.muted;
   NT.HOOKS.setMuted = m => {
     S.muted = !!m; saveSettings();
-    const el = document.getElementById('mute'); if(el) el.textContent = S.muted ? '🔇' : '🔊';
+    syncMuteBtn();
     if(typeof NekoBgm !== 'undefined') NekoBgm.setVolume(S.muted ? 0 : S.bgm);
   };
 

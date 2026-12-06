@@ -187,6 +187,7 @@ window.HACHI_BOSS = (function(){
   function playWindowEscape(onDone){
     if(!H){ if(onDone) onDone(); return; }
     H.active = false; H.defeated = true; H.gone = false; H.state = 'cutscene';
+    H.hitFx = 0;
     H.alpha = 1; H.scale = 1; H.z = 0;
     cine = {
       kind: 'escape', t: 0, stage: 'run',
@@ -205,6 +206,9 @@ window.HACHI_BOSS = (function(){
 
   function tickFX(dt){
     if(!H) return;
+    /* 第198轮：对话/剧情/跳窗演出期间也继续衰减受击交叉闪光与血条缓动，避免击败小八时白色 X 特效卡住 */
+    if(H.hitFx > 0) H.hitFx = Math.max(0, H.hitFx - dt * 2.6);
+    H.dispHp += (H.hp - H.dispHp) * Math.min(1, dt * 8);
     for(const c of claws) c.t += dt;
     claws = claws.filter(function(c){ return c.t < c.dur; });
     for(const g of ghosts) g.t += dt;
@@ -475,6 +479,7 @@ window.HACHI_BOSS = (function(){
     if(!H || H.defeated) return;
     H.defeated = true;
     H.active = false;
+    H.hitFx = 0;
     H.state = 'peace';
     H.act = 'walk';
     H.frame = 0;

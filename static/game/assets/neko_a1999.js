@@ -73,7 +73,8 @@ const Keys=(()=>{
   {id:'moveLeft',g:'移动',n:'向左',d:['KeyA','ArrowLeft']},{id:'moveRight',g:'移动',n:'向右',d:['KeyD','ArrowRight']},
   {id:'run',g:'移动',n:'跑步（按住）',d:['Shift']},
   {id:'attack',g:'战斗',n:'交互 / 攻击（按住蓄力）',d:['KeyJ']},{id:'shield',g:'战斗',n:'举盾（按住）',d:['KeyK']},
-  {id:'barrage',g:'战斗',n:'C酱弹幕',d:['KeyL']},{id:'lock',g:'战斗',n:'锁定 / 解除目标',d:['KeyQ']},
+  {id:'barrage',g:'战斗',n:'C酱弹幕',d:['KeyL']},{id:'harp',g:'战斗',n:'掏出口琴',d:['KeyG']},
+  {id:'lock',g:'战斗',n:'锁定 / 解除目标',d:['KeyQ']},
   {id:'lockNext',g:'战斗',n:'切换目标（锁定中）',d:['Tab']},
   {id:'itemUse',g:'战斗',n:'使用当前道具',d:['Digit1'],nw:1},{id:'itemNext',g:'战斗',n:'切换下一个道具',d:['Digit2'],nw:1},
   {id:'menu',g:'菜单',n:'主菜单',d:['KeyO']},{id:'menuBag',g:'菜单',n:'直达背包页',d:['KeyU','KeyI']},
@@ -371,6 +372,7 @@ const NekoKeysUI=(()=>{
    if(c==='Escape'){ stopL(); return true; }
    if(c==='Backspace'){ stopL(); Keys.set(id,i,''); return true; }
    if(BAD.has(c)){ nkSay('这个键不能绑定','danger'); return true; }
+   if(ADAPTER.forbidKey){ const fmsg=ADAPTER.forbidKey(id,c); if(fmsg){ nkSay(fmsg,'danger'); return true; } }
    const o=Keys.conf(id,c); stopL();
    if(o&&Keys.get(id)[i]!==c){ P={id,i,c,o}; showConf(); return true; }
    Keys.set(id,i,c); return true; }
@@ -382,7 +384,7 @@ const NekoKeysUI=(()=>{
   if(d){ const s=[...root.querySelectorAll('.nkK-slot')], n=s.indexOf(document.activeElement)+d; if(s[n]) s[n].focus(); return true; }
   return false; },5);
  function ensure(){ if(root) return; build(); render(); Keys.onChange(()=>render()); }
- function mount(el){ ensure(); const H = el.clientHeight;   // 第120轮：先量容器高度（清空后 auto 容器会塌）
+ function mount(el){ ensure(); render(); const H = el.clientHeight;   // 第120/198轮：挂载时刷新解锁态，避免新获道具后仍显示？？？
   el.textContent=''; root.classList.remove('ov'); root.hidden=false; root.removeAttribute('style');
   el.append(root);
   /* 第120轮：本体菜单是固定高度小窗——让面板等于容器高，标题/按钮固定、列表内部滚。 */
@@ -390,6 +392,7 @@ const NekoKeysUI=(()=>{
  function overlay(on,rc){ ensure();                                             // 画布菜单：在菜单上盖一层
   if(!on){ if(!root.hidden){ stopL(); hideConf(); root.hidden=true; } return; }
   if(root.parentNode!==document.body) nkPlace(root);
+  render();
   root.classList.add('ov'); root.hidden=false;
   const r=rc||(ADAPTER.keysRect&&ADAPTER.keysRect()), s=root.style;
   if(r){ s.left=r.left+'px'; s.top=r.top+'px'; s.width=r.width+'px'; s.height=r.height+'px'; s.transform='none'; }

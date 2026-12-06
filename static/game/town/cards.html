@@ -400,6 +400,9 @@
   .deckbadge.me{bottom:176px}
   .deckbadge.low{border-color:#ffb86c;color:#ffd89b}
   .deckbadge.empty{background:rgba(120,24,42,.86);border-color:#ff7b9c;color:#ffd6df}
+  .pxi{display:inline-block;width:1.25em;height:1.25em;object-fit:contain;image-rendering:pixelated;vertical-align:-0.22em;flex:0 0 auto}
+  .astep .arew img.pxi{width:1.3em!important;height:1.3em!important;border:none!important;border-radius:0!important;margin:0 1px!important;box-shadow:none!important;display:inline-block!important}
+  .card .art .coinart img{width:76%;height:76%;object-fit:contain;image-rendering:pixelated;display:block}
   .mnote{margin-top:14px;font-size:11px;color:rgba(255,215,232,.42);text-align:center;
     letter-spacing:.06em;line-height:1.7}
 
@@ -606,9 +609,9 @@
     <div class="fslot op" id="fOp"><span class="lab">场地</span></div>
     <div class="fslot me" id="fMe"><span class="lab">场地</span></div>
 
-    <!-- 第196轮：双方牌库剩余张数徽章（防盲目进疲劳） -->
-    <div class="deckbadge op" id="deckOpp" title="敌方牌库剩余张数">🎴 <span id="deckOppN">20</span></div>
-    <div class="deckbadge me" id="deckMy" title="我方牌库剩余张数">🎴 <span id="deckMyN">20</span></div>
+    <!-- 第196/199轮：双方牌库剩余张数徽章（像素卡组图标） -->
+    <div class="deckbadge op" id="deckOpp" title="敌方牌库剩余张数"><img class="pxi" src="../assets/ui/ico_chal_cards_hd.webp" alt=""> <span id="deckOppN">20</span></div>
+    <div class="deckbadge me" id="deckMy" title="我方牌库剩余张数"><img class="pxi" src="../assets/ui/ico_chal_cards_hd.webp" alt=""> <span id="deckMyN">20</span></div>
 
     <div class="op-hand" id="aiHand"><div class="oh-count" id="aiHandN">0</div></div>
     <div class="board op" id="aiBoard"></div>
@@ -636,10 +639,10 @@
           </div>
         </div>
         <div class="ddesc" id="ddesc"></div>
-        <div class="firstrow" id="firstRow"><span class="ic">🎲</span><span id="firstTxt">先手随机决定</span></div>
+        <div class="firstrow" id="firstRow"><span class="ic"><img class="pxi" src="../assets/ui/ico_dice_hd.webp" alt=""></span><span id="firstTxt">先手随机决定</span></div>
         <div class="macts">
           <button class="btn p" id="startBtn">开始对局</button>
-          <button class="btn gold" id="arenaBtn">🏆 轮抽竞技场</button>
+          <button class="btn gold" id="arenaBtn"><img class="pxi" src="../assets/ui/ico_chal_trophy_hd.webp" alt=""> 轮抽竞技场</button>
           <button class="btn" id="contBtn">继续</button>
           <button class="btn" id="deckBtn">卡组编辑</button>
           <button class="btn" id="menuShopBtn">商店</button>
@@ -687,7 +690,7 @@
     <div class="arena-modal" id="arenaModal">
       <div class="apanel">
         <div class="ahead">
-          <h2 id="arenaTitle">🏆 喵特牌 · 轮抽竞技场</h2>
+          <h2 id="arenaTitle"><img class="pxi" src="../assets/ui/ico_chal_trophy_hd.webp" alt=""> 喵特牌 · 轮抽竞技场</h2>
           <span class="abadge" id="arenaBadge">历史最高 0 胜</span>
           <span class="spacer"></span>
           <button class="aclose" id="arenaCloseBtn">返回菜单</button>
@@ -1098,7 +1101,7 @@ function arenaLaunchMatch(){
 function renderArenaModal(){
   const body = $('#arenaBody');
   if(!body) return;
-  $('#arenaBadge').textContent = '最高 ' + (ARENA.bestWins || 0) + ' 胜 · 🏆 ×' + (ARENA.trophies || 0);
+  $('#arenaBadge').innerHTML = '最高 ' + (ARENA.bestWins || 0) + ' 胜 · <img class="pxi" src="../assets/ui/ico_chal_trophy_hd.webp" alt=""> ×' + (ARENA.trophies || 0);
   body.innerHTML = '';
 
   /* 阶段 1：尚未开局 → 竞技场大厅 */
@@ -1107,16 +1110,16 @@ function renderArenaModal(){
     const div = document.createElement('div');
     div.className = 'alobby';
     div.innerHTML =
-      '<div class="arules">✨ <b>轮抽现开规则</b>：现场进行 <b>20 轮 3 选 1</b> 组牌（第 1 & 第 20 手<b>必出传说</b>，第 5/10/15 手<b>必出史诗</b>），无需拥有卡牌也能爽玩全卡池！<br>' +
-      '⚔️ 连打 <b>5 关主题 NPC 擂台</b>，累计 <b>2 败出局</b>，按胜场阶梯发放金币、卡包与猫薄荷。</div>' +
+      '<div class="arules"><img class="pxi" src="../assets/ui/ico_barrage_lv_hd.webp" alt=""> <b>轮抽现开规则</b>：现场进行 <b>20 轮 3 选 1</b> 组牌（第 1 & 第 20 手<b>必出传说</b>，第 5/10/15 手<b>必出史诗</b>），无需拥有卡牌也能爽玩全卡池！<br>' +
+      '<img class="pxi" src="../assets/ui/ico_sword_hd.webp" alt=""> 连打 <b>5 关主题 NPC 擂台</b>，累计 <b>2 败出局</b>，按胜场阶梯发放金币、卡包与猫薄荷。</div>' +
       '<div class="aladder">' + ARENA_ROUNDS.map((r, i)=>
         '<div class="astep"><img src="../assets/cards/avatar/cast_' + r.cast + '.webp" alt="">' +
         '<div class="anm">第 ' + (i+1) + ' 关</div>' +
         '<div class="atag">' + r.name + '</div>' +
-        '<div class="arew">' + ARENA_REWARDS[i+1].label + '</div></div>'
+        '<div class="arew">' + ARENA_REWARDS[i+1].label.replace(/🪙/g,'<img class="pxi" src="../assets/ui/ico_coin_hd.webp" alt="">').replace(/🏆/g,'<img class="pxi" src="../assets/ui/ico_chal_trophy_hd.webp" alt="">') + '</div></div>'
       ).join('') + '</div>' +
       '<div class="aacts"><button class="abtn gold" id="arenaGoBtn">' +
-      (free ? '🎁 首次免费开启轮抽！' : ('🎫 报名入场 · ' + ARENA_FEE + ' 金币（现有 ' + SAVE.coins + '）')) +
+      (free ? '<img class="pxi" src="../assets/ui/ico_gift_hd.webp" alt=""> 首次免费开启轮抽！' : ('<img class="pxi" src="../assets/ui/ico_coin_hd.webp" alt=""> 报名入场 · ' + ARENA_FEE + ' 金币（现有 ' + SAVE.coins + '）')) +
       '</button></div>';
     body.appendChild(div);
     const btn = div.querySelector('#arenaGoBtn');
@@ -4180,7 +4183,7 @@ function faceHTML(o){
      第39轮：便当 / 安眠曲 / 街角小宴同样没稿，走 CARD_GLYPH 的 emoji 主视觉 */
   const gl = CARD_GLYPH[o.id];
   const glyph = art ? '<img src="' + art + '" alt="" draggable="false">'
-                    : (o.id === 'luckycoin' ? '<span class="coinart">🐾</span>'
+                    : (o.id === 'luckycoin' ? '<span class="coinart"><img src="../assets/ui/ico_paw_coin_hd.webp" alt="" draggable="false"></span>'
                     : (gl ? '<span class="gart">' + gl.e + '</span>'
                     : (noArt ? '\u2726' : o.name[0])));
   const bgStyle = (!art && gl) ? ('background:' + gl.bg) : artStyle;
@@ -4688,12 +4691,14 @@ function renderMenuInfo(){
   const fr = $('#firstRow'), ft = $('#firstTxt');
   if(G.started && G.first){
     const meFirst = G.first === 'my';
-    fr.querySelector('.ic').textContent = meFirst ? '🌸' : '🪙';
+    fr.querySelector('.ic').innerHTML = meFirst
+      ? '<img class="pxi" src="../assets/ui/ico_barrage_lv_hd.webp" alt="">'
+      : '<img class="pxi" src="../assets/ui/ico_paw_coin_hd.webp" alt="">';
     ft.innerHTML = meFirst
       ? '本局你<b>先手</b>，对手后手（多 1 张牌 + 幸运币）'
       : '本局你<b>后手</b>，补偿：多抽 1 张 + 一张<b>幸运币</b>';
   } else {
-    fr.querySelector('.ic').textContent = '🎲';
+    fr.querySelector('.ic').innerHTML = '<img class="pxi" src="../assets/ui/ico_dice_hd.webp" alt="">';
     ft.textContent = '先手随机决定 · 后手多抽 1 张并获得幸运币';
   }
   $('#startBtn').textContent = G.started && !G.over ? '重新开局' : '开始对局';

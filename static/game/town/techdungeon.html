@@ -47,11 +47,12 @@ body{display:flex;align-items:center;justify-content:center}
 /* 单条：圆徽章图标 + 深棕描边轨道 + 每10点刻度 + 描边数字 */
 .gbar{position:relative;display:flex;align-items:center;height:calc(var(--u)*12)}
 .gbar .bicon{position:relative;z-index:2;flex:none;width:calc(var(--u)*13);height:calc(var(--u)*13);
-  border-radius:50%;background:var(--c);border:calc(var(--u)*1.2) solid #5a3340;
+  border-radius:50%;background:#fff9fb;border:calc(var(--u)*1.2) solid #5a3340;
   display:grid;place-items:center;margin-right:calc(var(--u)*-4);
-  box-shadow:inset 0 calc(var(--u)*-1.5) 0 rgba(0,0,0,.16),inset 0 calc(var(--u)*1) 0 rgba(255,255,255,.4)}
+  box-shadow:inset 0 0 0 calc(var(--u)*1.2) var(--c1),inset 0 calc(var(--u)*-1.2) 0 rgba(0,0,0,.1)}
 .gbar .bicon svg{width:62%;height:62%;fill:#fff;stroke:#5a3340;stroke-width:1.8;
   stroke-linejoin:round;paint-order:stroke}
+.gbar .bicon img{width:80%;height:80%;object-fit:contain;image-rendering:pixelated;display:block}
 .gbar .bicon.bounce{animation:iconBounce .4s}
 @keyframes iconBounce{40%{transform:scale(1.3) rotate(-10deg)}}
 .gbar.low .bicon{animation:iconBeat .75s infinite}
@@ -114,6 +115,8 @@ body{display:flex;align-items:center;justify-content:center}
   display:grid;place-items:center}
 .st .ic::before{content:'';position:absolute;inset:calc(var(--u)*1.2);border-radius:50%;background:#fff}
 .st .ic span{position:relative;font-size:calc(var(--u)*5.5);line-height:1}
+.st .ic img{position:relative;z-index:1;width:78%;height:78%;object-fit:contain;image-rendering:pixelated;display:block}
+.pxi{display:inline-block;width:1.25em;height:1.25em;object-fit:contain;image-rendering:pixelated;vertical-align:-0.22em}
 .st .nm{max-width:0;overflow:hidden;white-space:nowrap;font-size:calc(var(--u)*6.5);color:#5a3340;
   padding:0;transition:max-width .4s,padding .4s;font-weight:700}
 .st.open .nm,.st:hover .nm{max-width:calc(var(--u)*40);padding:0 calc(var(--u)*3) 0 calc(var(--u)*2)}
@@ -408,17 +411,17 @@ body{display:flex;align-items:center;justify-content:center}
         <div class="bars">
           <div class="hname">林悠怡</div>
           <div class="gbar bar" id="barHp" style="--c:#ff6b8a;--c1:#ffa8bb;--c3:#e2456a">
-            <div class="bicon"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.6-4.6-9.5-9.2C1.1 7.8 3.2 4.3 6.7 4.3c2.1 0 3.5 1.2 4.3 2.5.8-1.3 2.2-2.5 4.3-2.5 3.5 0 5.6 3.5 4.2 7-1.9 4.6-9.5 9.2-9.5 9.2z"/></svg></div>
+            <div class="bicon"><img src="../assets/ui/ico_hp_hd.webp" alt="生命"></div>
             <div class="tw"><div class="track"><div class="lag"></div><div class="prev"></div><div class="fill"></div><div class="ticks"></div></div><div class="pops"></div></div>
             <span class="vl"></span>
           </div>
           <div class="gbar bar sm" id="barSp" style="--c:#4fcf8f;--c1:#a2f0c6;--c3:#2fa86a">
-            <div class="bicon"><svg viewBox="0 0 24 24"><path d="M13.5 2 4.5 13.5h6l-1.2 8.5 9.2-12h-6.2z"/></svg></div>
+            <div class="bicon"><img src="../assets/ui/ico_sp_hd.webp" alt="体力"></div>
             <div class="tw"><div class="track"><div class="lag"></div><div class="prev"></div><div class="fill"></div><div class="ticks"></div></div><div class="pops"></div></div>
             <span class="vl"></span>
           </div>
           <div class="gbar bar sm" id="barFd" style="--c:#ffaa4d;--c1:#ffd59a;--c3:#e5862a">
-            <div class="bicon"><svg viewBox="0 0 24 24"><path d="M15.2 3a5.6 5.6 0 0 0-5.3 7.4l-3.6 3.6a2.3 2.3 0 1 0-2.5 3 2.3 2.3 0 1 0 3 2.5l3.6-3.6A5.6 5.6 0 1 0 15.2 3z"/></svg></div>
+            <div class="bicon"><img src="../assets/ui/ico_fd_hd.webp" alt="饱食"></div>
             <div class="tw"><div class="track"><div class="lag"></div><div class="prev"></div><div class="fill"></div><div class="ticks"></div></div><div class="pops"></div></div>
             <span class="vl"></span>
           </div>
@@ -2184,17 +2187,16 @@ function hudRetrig(node,cls){ if(!node) return; node.classList.remove(cls); void
 function hudTone(f,d,type,v,f2){ tone(f,d,type||'sine',v||.07,f2); }
 function hudSfxGain(base){ [1,1.25,1.5].forEach((m,i)=>setTimeout(()=>hudTone(base*m,.14,'sine',.06),i*55)); }
 const HUD_STATUS={
-  tired: {name:'疲惫',  icon:'💤',type:'debuff',desc:'体力耗尽，暂时不能奔跑<br>恢复到 30% 解除'},
-  hungry:{name:'饥饿',  icon:'🍙',type:'warn',  desc:'饱食 ≤20：攻/移速 -20%'},
-  hurt:  {name:'受伤',  icon:'🩹',type:'warn',  desc:'生命低于 30%，小心应战'},
-  full:  {name:'吃饱了',icon:'😋',type:'buff',  desc:'饱食 >80：攻/移速 +20%<br>体力恢复 +10%'},
-  lock:  {name:'锁定',  icon:'🎯',type:'buff',  desc:'C酱正瞄准目标<br>Tab 切换 · Q 解除'},
-  guard: {name:'举盾',  icon:'🛡️',type:'buff', desc:'防御面前伤害（耗体力）<br>松开 K 收盾'},
-  /* 第94轮：破防 / 蓄力徽章（与本体同一套机制） */
-  broken:{name:'破防',  icon:'💥',type:'debuff',desc:'盾被打散了！<br>体力回到 50 才能再举盾'},
-  charging:{name:'蓄力',icon:'🌀',type:'buff', desc:'按住 J 蓄力<br>蓄满松开 = 回旋斩（伤害 20）'},
-  pulse: {name:'过载',  icon:'⚡',type:'buff',  desc:'附近机关停摆中'},
-  ice:   {name:'打滑',  icon:'🧊',type:'warn',  desc:'冰面上停不下来<br>撞墙或滑出冰面才停'}
+  tired:   {name:'疲惫',  img:'ico_buff_tired_hd.webp',  type:'debuff',desc:'体力耗尽，暂时不能奔跑<br>恢复到 30% 解除'},
+  hungry:  {name:'饥饿',  img:'ico_buff_hungry_hd.webp', type:'warn',  desc:'饱食 ≤20：攻/移速 -20%'},
+  hurt:    {name:'受伤',  img:'ico_buff_hurt_hd.webp',   type:'warn',  desc:'生命低于 30%，小心应战'},
+  full:    {name:'吃饱了',img:'ico_buff_full_hd.webp',   type:'buff',  desc:'饱食 >80：攻/移速 +20%<br>体力恢复 +10%'},
+  lock:    {name:'锁定',  img:'ico_buff_lock_hd.webp',   type:'buff',  desc:'C酱正瞄准目标<br>Tab 切换 · Q 解除'},
+  guard:   {name:'举盾',  img:'ico_buff_shield_hd.webp', type:'buff',  desc:'防御面前伤害（耗体力）<br>松开 K 收盾'},
+  broken:  {name:'破防',  img:'ico_buff_break_hd.webp',  type:'debuff',desc:'盾被打散了！<br>体力回到 50 才能再举盾'},
+  charging:{name:'蓄力',  img:'ico_buff_charge_hd.webp', type:'buff',  desc:'按住 J 蓄力<br>蓄满松开 = 回旋斩（伤害 20）'},
+  pulse:   {name:'过载',  img:'ico_sp_hd.webp',          type:'buff',  desc:'附近机关停摆中'},
+  ice:     {name:'打滑',  img:'ico_buff_ice_hd.webp',    type:'warn',  desc:'冰面上停不下来<br>撞墙或滑出冰面才停'}
 };
 const hudActive=new Map();
 function hudOpenChip(a){ a.el.classList.add('open'); clearTimeout(a.ot); a.ot=setTimeout(()=>a.el.classList.remove('open'),2200); }
@@ -2204,7 +2206,7 @@ function hudAddStatus(id,dur){
   if(a){ if(dur!=null&&dur!==a.dur) a.dur=a.left=dur; hudOpenChip(a); return; }
   const el=document.createElement('div');
   el.className='st '+d.type;
-  el.innerHTML='<div class="ic"><span>'+d.icon+'</span></div><div class="nm">'+d.name+'</div>'
+  el.innerHTML='<div class="ic">'+(d.img?'<img src="../assets/ui/'+d.img+'" alt="">':'<span>'+(d.icon||'')+'</span>')+'</div><div class="nm">'+d.name+'</div>'
     +'<div class="tip"><b>'+d.name+'</b> <em></em><br>'+d.desc+'</div>';
   $('chips').appendChild(el);
   a={el,dur:dur||0,left:dur||0,em:el.querySelector('em')};
@@ -6469,7 +6471,7 @@ const BAG99={
     for(let i=0;i<shown;i++){
       const d=document.createElement('div');
       d.className='slot'; d.dataset.i=i;
-      if(i>=MX){ d.classList.add('locked'); d.innerHTML='<span class="lk">🔒</span>'; d.title='扩容后解锁'; grid.appendChild(d); continue; }
+      if(i>=MX){ d.classList.add('locked'); d.innerHTML='<span class="lk"><img class="pxi" src="../assets/ui/ico_lock_hd.webp" alt=""></span>'; d.title='扩容后解锁'; grid.appendChild(d); continue; }
       const s=slots[i];
       if(s){
         const ex=bagItemExt(s.id);
@@ -6522,7 +6524,7 @@ const BAG99={
       '<span class="tag" style="background:'+t.c+'">'+t.n+'</span>'+
       '<span class="tag" style="background:'+r.c+'">'+r.n+'</span></div></div>'+
       '<div class="t-d">'+ex.desc+'</div>'+eff+
-      '<div class="t-f"><span>数量 '+s.n+' / '+ex.stack+'</span><span>🪙 '+it.price+'</span></div>';
+      '<div class="t-f"><span>数量 '+s.n+' / '+ex.stack+'</span><span><img class="pxi" src="../assets/ui/ico_coin_hd.webp" alt=""> '+it.price+'</span></div>';
     this.tip.querySelector('.t-i').appendChild(bagIcon(s.id,this.slotPx()*0.8));
     this.tip.hidden=false;
     const Gm=$('game').getBoundingClientRect(), R=el.getBoundingClientRect();

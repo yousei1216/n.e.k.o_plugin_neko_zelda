@@ -260,6 +260,8 @@
     display:grid;place-items:center}
   .st .ic::before{content:'';position:absolute;inset:calc(var(--u)*1.2px);border-radius:50%;background:#fff}
   .st .ic span{position:relative;font-size:calc(var(--u)*5.5px);line-height:1}
+  .st .ic img{position:relative;z-index:1;width:78%;height:78%;object-fit:contain;image-rendering:pixelated;display:block}
+  .pxi{display:inline-block;width:1.25em;height:1.25em;object-fit:contain;image-rendering:pixelated;vertical-align:-0.22em;flex:0 0 auto}
   .st .nm{max-width:0;overflow:hidden;white-space:nowrap;font-size:calc(var(--u)*6.5px);
     color:#5a3340;padding:0;transition:max-width .4s,padding .4s;font-weight:700}
   .st.open .nm,.st:hover .nm{max-width:calc(var(--u)*40px);padding:0 calc(var(--u)*3px) 0 calc(var(--u)*2px)}
@@ -288,6 +290,26 @@
   #tip{transition:opacity .5s}
   #tip.idle{opacity:.3}
   #tip.off{opacity:0}
+  /* 第198轮：口琴首次获得「按 G 掏出」迷你教学浮卡（贴底栏上方，真正按一次 G 掏出口琴即自动收起） */
+  #harpTut{position:absolute;left:50%;bottom:calc(var(--u)*48px);transform:translateX(-50%) translateY(8px);
+    z-index:24;display:flex;align-items:center;gap:calc(var(--u)*7px);
+    padding:calc(var(--u)*5px) calc(var(--u)*10px);border-radius:calc(var(--u)*11px);
+    background:linear-gradient(180deg,rgba(255,250,253,.96),rgba(255,238,246,.96));
+    border:calc(var(--u)*1.5px) solid #e082a8;color:#5a2f43;
+    box-shadow:0 calc(var(--u)*3px) calc(var(--u)*12px) rgba(90,40,65,.28);
+    font-size:calc(var(--u)*8.5px);line-height:1.45;opacity:0;pointer-events:none;
+    transition:opacity .25s,transform .25s}
+  #harpTut.on{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+  #harpTut img{width:calc(var(--u)*22px);height:calc(var(--u)*22px);object-fit:contain;image-rendering:pixelated;flex:0 0 auto}
+  #harpTut kbd{display:inline-flex;align-items:center;justify-content:center;min-width:calc(var(--u)*13px);
+    padding:0 calc(var(--u)*3.5px);margin:0 calc(var(--u)*1.5px);border-radius:calc(var(--u)*3.5px);
+    background:#ff7eb3;color:#fff;font-weight:800;font-family:inherit;font-size:calc(var(--u)*8px);
+    box-shadow:0 calc(var(--u)*1.2px) 0 #b84976;animation:htPulse 1.3s ease-in-out infinite}
+  @keyframes htPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+  #harpTut button{margin-left:calc(var(--u)*3px);font:inherit;font-size:calc(var(--u)*7.5px);cursor:pointer;
+    padding:calc(var(--u)*2.5px) calc(var(--u)*7px);border-radius:calc(var(--u)*6px);
+    border:1px solid #df9cb8;background:#fff;color:#8a4a63;white-space:nowrap;flex:0 0 auto}
+  #harpTut button:hover{background:#ffe8f1}
   /* 通知堆栈（获得物品等）—— 第196轮：下移到 top:38% 彻底避开左上角状态条与 Buff 栏 */
   #toasts{position:absolute;left:calc(var(--u)*10px);top:38%;z-index:26;display:flex;
     flex-direction:column;gap:calc(var(--u)*4px);pointer-events:none}
@@ -298,6 +320,7 @@
     animation:ntIn .3s cubic-bezier(.3,1.4,.5,1)}
   .ntoast .ti{width:calc(var(--u)*16px);height:calc(var(--u)*16px);border-radius:50%;
     display:grid;place-items:center;background:#ffeef3;font-size:calc(var(--u)*10px)}
+  .ntoast .ti img{width:82%;height:82%;object-fit:contain;image-rendering:pixelated;display:block}
   .ntoast b{color:#e46d98}
   .ntoast.out{animation:ntOut .3s forwards}
   @keyframes ntIn{from{transform:translateX(-120%)}}
@@ -511,11 +534,12 @@
   /* 单条：圆徽章图标 + 深棕描边轨道 + 每10点刻度 + 49/100 描边数字 */
   .gbar{position:relative;display:flex;align-items:center;height:calc(var(--u)*12px)}
   .gbar .bicon{position:relative;z-index:2;flex:none;width:calc(var(--u)*13px);height:calc(var(--u)*13px);
-    border-radius:50%;background:var(--c);border:calc(var(--u)*1.2px) solid #5a3340;
+    border-radius:50%;background:#fff9fb;border:calc(var(--u)*1.2px) solid #5a3340;
     display:grid;place-items:center;margin-right:calc(var(--u)*-4px);
-    box-shadow:inset 0 calc(var(--u)*-1.5px) 0 rgba(0,0,0,.16),inset 0 calc(var(--u)*1px) 0 rgba(255,255,255,.4)}
+    box-shadow:inset 0 0 0 calc(var(--u)*1.2px) var(--c1),inset 0 calc(var(--u)*-1.2px) 0 rgba(0,0,0,.1)}
   .gbar .bicon svg{width:62%;height:62%;fill:#fff;stroke:#5a3340;stroke-width:1.8;
     stroke-linejoin:round;paint-order:stroke}
+  .gbar .bicon img{width:80%;height:80%;object-fit:contain;image-rendering:pixelated;display:block}
   .gbar .bicon.bounce{animation:iconBounce .4s}
   @keyframes iconBounce{40%{transform:scale(1.3) rotate(-10deg)}}
   .gbar.low .bicon{animation:iconBeat .75s infinite}
@@ -910,8 +934,8 @@
   /* 第111轮：战斗态和原 #hudRight 一样淡出（syncBattleHud 给 #hud 加 .battle） */
   #nkHud.nk-battle{opacity:0;pointer-events:none}
   #nkHud .nkTop{display:flex;align-items:center;gap:.45em}
-  #nkHud .nkDayIc{display:inline-flex;width:1.5em;height:1.5em}
-  #nkHud .nkDayIc svg{width:100%;height:100%}
+  #nkHud .nkDayIc{display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.5em}
+  #nkHud .nkDayIc svg,#nkHud .nkDayIc img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
   #nkHud .nkDay{font-weight:800}
   #nkHud .nkClock{font-size:1.15em;font-weight:800;letter-spacing:.02em;font-variant-numeric:tabular-nums}
   #nkHud .nkPh{margin-left:auto;padding:.05em .6em;border-radius:1em;font-size:.8em;font-weight:800;background:var(--pc,#ccc);color:var(--pt,var(--nk-ink))}
@@ -1053,6 +1077,9 @@
 .cc-key.miss{background:#ffc2cf}
 .chal-sec{font-size:calc(var(--u)*7.8px);font-weight:900;color:#7a3550;margin:calc(var(--u)*4px) 0 calc(var(--u)*3px);
   display:flex;align-items:center;justify-content:space-between}
+.chal-sec .sec-t{display:inline-flex;align-items:center;gap:calc(var(--u)*4px)}
+.chal-sec-ico{width:calc(var(--u)*13px);height:calc(var(--u)*13px);object-fit:contain;image-rendering:pixelated;flex:0 0 auto}
+.chal-ico{width:calc(var(--u)*18px);height:calc(var(--u)*18px);object-fit:contain;image-rendering:pixelated;flex:0 0 auto}
 .chal-card{display:flex;align-items:center;gap:calc(var(--u)*6px);padding:calc(var(--u)*4.5px) calc(var(--u)*7px);
   border-radius:calc(var(--u)*6px);background:#fff;border:1.5px solid rgba(90,51,64,.22);margin-bottom:calc(var(--u)*3.5px)}
 .chal-card.done{background:#f1fff7;border-color:#5bc7a0}
@@ -1081,17 +1108,17 @@
         <div class="bars" id="col">
           <div class="hname">林悠怡</div>
           <div class="gbar" id="barHp" style="--c:#ff6b8a;--c1:#ffa8bb;--c3:#e2456a">
-            <div class="bicon"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.6-4.6-9.5-9.2C1.1 7.8 3.2 4.3 6.7 4.3c2.1 0 3.5 1.2 4.3 2.5.8-1.3 2.2-2.5 4.3-2.5 3.5 0 5.6 3.5 4.2 7-1.9 4.6-9.5 9.2-9.5 9.2z"/></svg></div>
+            <div class="bicon"><img src="../assets/ui/ico_hp_hd.webp" alt="生命"></div>
             <div class="tw"><div class="track"><div class="lag"></div><div class="prev"></div><div class="fill"></div><div class="ticks"></div></div><div class="pops"></div></div>
             <span class="vl"></span>
           </div>
           <div class="gbar" id="barSp" style="--c:#4fcf8f;--c1:#a2f0c6;--c3:#2fa86a">
-            <div class="bicon"><svg viewBox="0 0 24 24"><path d="M13.5 2 4.5 13.5h6l-1.2 8.5 9.2-12h-6.2z"/></svg></div>
+            <div class="bicon"><img src="../assets/ui/ico_sp_hd.webp" alt="体力"></div>
             <div class="tw"><div class="track"><div class="lag"></div><div class="prev"></div><div class="fill"></div><div class="ticks"></div></div><div class="pops"></div></div>
             <span class="vl"></span>
           </div>
           <div class="gbar" id="barFd" style="--c:#ffaa4d;--c1:#ffd59a;--c3:#e5862a">
-            <div class="bicon"><svg viewBox="0 0 24 24"><path d="M15.2 3a5.6 5.6 0 0 0-5.3 7.4l-3.6 3.6a2.3 2.3 0 1 0-2.5 3 2.3 2.3 0 1 0 3 2.5l3.6-3.6A5.6 5.6 0 1 0 15.2 3z"/></svg></div>
+            <div class="bicon"><img src="../assets/ui/ico_fd_hd.webp" alt="饱食"></div>
             <div class="tw"><div class="track"><div class="lag"></div><div class="prev"></div><div class="fill"></div><div class="ticks"></div></div><div class="pops"></div></div>
             <span class="vl"></span>
           </div>
@@ -1114,6 +1141,7 @@
   <div id="toasts"></div>
   <!-- 第65轮（A1704）：顶部小胶囊提示 + 战斗按键栏 -->
   <div id="capToasts"></div>
+  <div id="harpTut"><img src="../assets/items/harp_hd.webp" alt=""><div><b>学会掏出口琴！</b><br>按 <kbd id="harpTutKey">G</kbd> 随时掏出口琴吹奏，再按或 Esc 收起</div><button type="button" id="harpTutOk">知道了</button></div>
   <div id="keybar"></div>
   <!-- 第172轮：花苑/荆棘地牢右上角快捷按钮（刷新Boss + 重置地牢，仅地牢内可见） -->
   <div id="ruinCtrl">
@@ -2296,6 +2324,9 @@ const NPC_DEFS = [
     talk:['你好，我是[intro]琉璃[/intro]~欢迎光临便利店。','食物饮料卡包都有哦。','想找点事做？店里正好缺人手。'],
     chat:['打工四小时结一次，底薪七十，小费看你表现。','晚上六点以后就不招人了哦。','卡包六十块一包，买了放进背包慢慢拆，祝你好运~',
       '悄悄说，街区游戏厅那台[c=#e04848]抓娃娃机[/c]里好像有宝贝拿。'],
+    /* 第198轮：补全角色001 琉璃的打牌邀约台词 */
+    cardScript:[{who:'y', t:'来局喵特牌吗？'},
+      {who:'n', t:'诶，跟我打牌吗？正好店里这会儿不忙~我天天看着大家拆卡包，组牌的手艺可没落下哦，来吧！'}],
     /* 第71轮：下班后（锁门回家/早上还没到店）的台词——街上搭话不再谈生意 */
     offTalk:['今天营业结束啦，我正要回家呢。','你也早点回去休息哦，晚安~'],
     offChat:['忙了一天，腿都站酸了…','明早开店再见啦，卡包给你留着~','夜里的街道好安静，走回家正好醒醒神。']
@@ -2308,6 +2339,9 @@ const NPC_DEFS = [
     bubble:['蛋糕要尝尝吗？','布丁今天也很滑哦。','烤箱还是热的~'],
     talk:['欢迎光临蛋糕店，我是[intro]樱花[/intro]~','蛋糕和布丁都有哦。','草莓蛋糕是招牌呢。'],
     chat:['布丁要冷藏才好吃。','奶油是每天现打的。','带一份回去当夜宵吧~'],
+    /* 第198轮：补全角色006 樱花的打牌邀约台词 */
+    cardScript:[{who:'y', t:'来局喵特牌吗？'},
+      {who:'n', t:'好呀~正好新烤的蛋糕还在烤箱里慢慢上色呢，趁这会儿来一局吧，赢了请你尝尝我新做的布丁哦~'}],
     offTalk:['蛋糕店打烊啦，我锁好门正要回家。','夜里走路要小心哦，晚安~'],
     offChat:['烤箱已经关掉了，明天再烤新的。','今天卖出去好多草莓蛋糕，开心~','回家的路上闻得到别人家的晚饭香…']
   },
@@ -2479,7 +2513,9 @@ const NPC_DEFS = [
     scene:'town', x:300, y:300, dir:'right', lv:1,
     bubble:['今天也要加油。','店里人手不够呢…','这条街真安静。'],
     talk:['你好呀。','我在蛋糕店帮忙，今天店里挺安静的。','大家都说路封了以后生意淡了好多。'],
-    chat:['蛋糕店里草莓蛋糕最抢手啦。','等路通了请你吃蛋糕。','你头上那只小猫…是真猫吗？']
+    chat:['蛋糕店里草莓蛋糕最抢手啦。','等路通了请你吃蛋糕。','你头上那只小猫…是真猫吗？'],
+    cardScript:[{who:'y', t:'来局喵特牌吗？'},
+      {who:'n', t:'好呀，正好店里今天挺安静的~让我热热身，输了可别笑我哦。'}]
   },
   {
     id:'p2', name:'围裙姐姐', sheet:'../assets/char/p2_hd.webp',
@@ -2488,21 +2524,27 @@ const NPC_DEFS = [
     /* 第66轮：同伴代介绍示例——聊到咖啡店店员时 [know=clerk] 零宽标记，
      * 打字机扫到「虹音」二字时悠怡就认识了 clerk（即使从未进过咖啡店） */
     talk:['哟，小姑娘。','我在咖啡店帮忙，可惜现在没豆子了。','那位[know=clerk]虹音倒是站得住，说是站着就有工资。'],
-    chat:['你听过喵特牌吗？最近街上流行这个。','我年轻的时候也爱玩两把。','别老熬夜呀。']
+    chat:['你听过喵特牌吗？最近街上流行这个。','我年轻的时候也爱玩两把。','别老熬夜呀。'],
+    cardScript:[{who:'y', t:'来局喵特牌吗？'},
+      {who:'n', t:'哈哈，小姑娘敢找我约牌？行啊，我年轻时候牌技可不差，让你见识见识！'}]
   },
   {
     id:'p3', name:'运动少女', sheet:'../assets/char/p3_hd.webp',
     scene:'town', x:428, y:700, dir:'right', lv:3,
     bubble:['跑一圈！','一二一二——','出出汗真舒服。'],
     talk:['嗨！','我每天早上都绕着这条街跑步。','南边被封了，只好绕回来。'],
-    chat:['运动完最想喝一杯咖啡。','可惜咖啡店没豆子了。','你要不要也来跑两圈？']
+    chat:['运动完最想喝一杯咖啡。','可惜咖啡店没豆子了。','你要不要也来跑两圈？'],
+    cardScript:[{who:'y', t:'来局喵特牌吗？'},
+      {who:'n', t:'好耶！脑力热身也算运动嘛！一二一二——准备好了吗，我要全力冲刺咯！'}]
   },
   {
     id:'p4', name:'小狐', sheet:'../assets/char/p4_hd.webp',
     scene:'map2', x:177, y:304, dir:'right', lv:2,
     bubble:['这边也封着…','耳朵痒痒。','嗯？'],
     talk:['你好。','听说北边那几个路口终于开放了，不过我还是在这儿等人吧。','街区那边一直很热闹。'],
-    chat:['施工牌立了三天了。','你是从主城过来的吧？','小心别踩到水坑。']
+    chat:['施工牌立了三天了。','你是从主城过来的吧？','小心别踩到水坑。'],
+    cardScript:[{who:'y', t:'来局喵特牌吗？'},
+      {who:'n', t:'打牌？正好等人无聊呢~不过狐狸出牌可是很狡猾的，你小心别被我骗到哦。'}]
   },
   {
     id:'p5', name:'小狼', sheet:'../assets/char/p5_hd.webp',
@@ -2512,14 +2554,18 @@ const NPC_DEFS = [
     anon:true,
     bubble:['…','风有点大。','尾巴不能碰。'],
     talk:['……嗯。','我不太爱说话。','不过你要打牌的话，我可以奉陪。'],
-    chat:['这条街晚上很安静。','我喜欢安静。','你的机器人挺吵的…开玩笑的。','[small]……名字？没必要知道吧。[/small]']
+    chat:['这条街晚上很安静。','我喜欢安静。','你的机器人挺吵的…开玩笑的。','[small]……名字？没必要知道吧。[/small]'],
+    cardScript:[{who:'y', t:'来局喵特牌吗？'},
+      {who:'n', t:'……嗯，说好了奉陪。废话少说，发牌吧。'}]
   },
   {
     id:'p6', name:'兔耳妹妹', sheet:'../assets/char/p6_hd.webp',
     scene:'map3', x:673, y:959, dir:'left', lv:1,
     bubble:['喷泉好漂亮~','耳朵会动哦。','嘿嘿。'],
     talk:['哇，你来了！','中央公园的喷泉今天也在喷水呢。','这里没有被封路，太好了。'],
-    chat:['我每天都来这儿坐一会儿。','你要摸摸我的耳朵吗？…不行啦。','听说主城那边在修路。']
+    chat:['我每天都来这儿坐一会儿。','你要摸摸我的耳朵吗？…不行啦。','听说主城那边在修路。'],
+    cardScript:[{who:'y', t:'来局喵特牌吗？'},
+      {who:'n', t:'哇，打牌打牌！嘿嘿，我的兔耳朵已经竖起来啦，今天手气一定超级好~'}]
   },
   /* ---- 第50轮：小橙(fox) / 灰灰(gray) 暂时下线 ----
    * 素材复核发现：fox_hd 与 p4_hd 同出「路人角色04.webp」，
@@ -2535,21 +2581,27 @@ const NPC_DEFS = [
     scene:'town', x:190, y:290, dir:'down', lv:1,
     bubble:['今天的蔬菜很新鲜~','篮子有点沉…','晚饭做什么好呢。'],
     talk:['你好呀。','我刚去市场买了菜，篮子里还有胡萝卜哦。','我家就住在旁边那栋公寓，很近的。'],
-    chat:['炖汤的时候满楼道都是香味。','我的耳朵？是天生的啦，会动哦。','便利店新进的牛奶不错，推荐~']
+    chat:['炖汤的时候满楼道都是香味。','我的耳朵？是天生的啦，会动哦。','便利店新进的牛奶不错，推荐~'],
+    cardScript:[{who:'y', t:'来局喵特牌吗？'},
+      {who:'n', t:'诶，打一局吗？那我先把菜篮子放脚边~等打完再回去炖胡萝卜汤也来得及！'}]
   },
   {
     id:'p8', name:'邮差先生', sheet:'../assets/char/p8_hd.webp',
     scene:'town', x:540, y:300, dir:'left', lv:2,
     bubble:['还有三封没送到…','这条路我熟。','今天信件不多。'],
     talk:['你好，送信路过。','封路以后有些信送不到了，只好先存着。','放心，你的信我一封都不会弄丢。'],
-    chat:['这顶帽子戴了五年啦。','邮包里最重的不是信，是大家的牵挂。','等路通了，第一批就把积压的信全送出去。']
+    chat:['这顶帽子戴了五年啦。','邮包里最重的不是信，是大家的牵挂。','等路通了，第一批就把积压的信全送出去。'],
+    cardScript:[{who:'y', t:'来局喵特牌吗？'},
+      {who:'n', t:'哈哈，送信路上歇歇脚也不错。把牌当成信封一样一张张发好——请指教啦，小姑娘！'}]
   },
   {
     id:'p9', name:'相机猫娘', sheet:'../assets/char/p9_hd.webp',
     scene:'town', x:240, y:600, dir:'right', lv:3,
     bubble:['这光线正好！','咔嚓~','尾巴别入镜呀。'],
     talk:['嗨，别动——好，拍到了！','我在给这条街做摄影记录，每天一张。','等路修好了，我要办个小影展。'],
-    chat:['傍晚的路灯是最好拍的。','你那只小机器人很上镜哦。','贝雷帽？拍照人的仪式感啦。']
+    chat:['傍晚的路灯是最好拍的。','你那只小机器人很上镜哦。','贝雷帽？拍照人的仪式感啦。'],
+    cardScript:[{who:'y', t:'来局喵特牌吗？'},
+      {who:'n', t:'好呀！先别动——咔嚓！「对局前的认真表情」拍下来啦，来一局精彩的让我多抓拍几张吧~'}]
   },
   /* ---- 第51轮：路人角色10-15 到货，p10~p15 复用编号重新上岗 ----
    * 素材是「路人角色10-12.webp / 13-15.webp」两张纯路人表（兽耳娘，
@@ -2563,14 +2615,18 @@ const NPC_DEFS = [
     scene:'town', x:396, y:600, dir:'right', lv:1,
     bubble:['发夹是新买的~','今天风好舒服。','喵呜？'],
     talk:['你好呀！','我叫[intro]银铃[/intro]，就住在左边那栋大玻璃楼里。','要不要一起去便利店看看新品？'],
-    chat:['我的发夹会叮当响哦，骗你的啦。','这条街的傍晚最好看。','你那只小机器人好可爱！']
+    chat:['我的发夹会叮当响哦，骗你的啦。','这条街的傍晚最好看。','你那只小机器人好可爱！'],
+    cardScript:[{who:'y', t:'来局喵特牌吗？'},
+      {who:'n', t:'喵呜？要和我打喵特牌吗！刚好我昨天拆到几张超可爱的卡，快来看看我的卡组吧~'}]
   },
   {
     id:'p11', name:'栗子', sheet:'../assets/char/p11_hd.webp',
     scene:'town', x:596, y:632, dir:'left', lv:2,
     bubble:['蜂蜜面包…','耳朵不能揉啦。','唔嗯。'],
     talk:['你好。','我在找一家卖蜂蜜面包的店，你知道在哪吗？','啊，面包房在街区那边？谢谢你。'],
-    chat:['熊耳是天生的，冬天特别暖和。','我最喜欢秋天的味道。','公园的长椅很适合打盹。']
+    chat:['熊耳是天生的，冬天特别暖和。','我最喜欢秋天的味道。','公园的长椅很适合打盹。'],
+    cardScript:[{who:'y', t:'来局喵特牌吗？'},
+      {who:'n', t:'唔嗯…好呀。打牌虽然有点费脑子，不过赢了的话说不定能买到蜂蜜面包呢，加油！'}]
   },
   {
     id:'p12', name:'雪绒', sheet:'../assets/char/p12_hd.webp',
@@ -2578,14 +2634,18 @@ const NPC_DEFS = [
     bubble:['围巾有点热…','尾巴别踩到。','雪什么时候来呢。'],
     talk:['你好呀，旅行者。','这条街的大楼晚上会亮灯，很好看哦。','游戏厅的抓娃娃机里有幸运猫脚！'],
     chat:['我的尾巴比围巾还暖。','NEKO 大楼里住着大人物呢。','听说公园的喷泉许愿很灵。',
-      '听说[c=#e04848]泉水[/c]好像有神明耶。虽然我觉得多半是经典的不可思议传说那种谣言啦~']
+      '听说[c=#e04848]泉水[/c]好像有神明耶。虽然我觉得多半是经典的不可思议传说那种谣言啦~'],
+    cardScript:[{who:'y', t:'来局喵特牌吗？'},
+      {who:'n', t:'哎呀，旅行者邀请我打牌呀~那我就把尾巴垫好坐下来咯，来一局悠闲的对决吧。'}]
   },
   {
     id:'p13', name:'松果', sheet:'../assets/char/p13_hd.webp',
     scene:'map2', x:1050, y:1150, dir:'left', lv:1,
     bubble:['橡果存好了！','尾巴蓬松吧~','咔嚓咔嚓。'],
     talk:['嗨！','我在给冬天囤零食，面包房的面包边最好吃了。','你要不要也囤一点？'],
-    chat:['我的尾巴可以当被子盖。','游戏厅的奶糖抓起来最容易啦。','这条街晚上安安静静，适合散步。']
+    chat:['我的尾巴可以当被子盖。','游戏厅的奶糖抓起来最容易啦。','这条街晚上安安静静，适合散步。'],
+    cardScript:[{who:'y', t:'来局喵特牌吗？'},
+      {who:'n', t:'咔嚓咔嚓~打牌可以哦！我攒了好多零食和好牌，才不会轻易被你掏空库存呢！'}]
   },
   {
     id:'p14', name:'墨墨', sheet:'../assets/char/p14_hd.webp',
@@ -2594,7 +2654,9 @@ const NPC_DEFS = [
     talk:['你好。','我喜欢喷泉北边这个位置，人少。','黑猫会带来好运哦，虽然大家都不信。'],
     chat:['夜里水面会映出月亮。','我的尾巴有自己的想法。','你走路的声音很轻，我喜欢。',
       /* 第74轮：夫诸传闻（泉水标红） */
-      '听说[c=#e04848]泉水[/c]好像有神明耶。虽然我觉得多半是经典的不可思议传说那种谣言啦~']
+      '听说[c=#e04848]泉水[/c]好像有神明耶。虽然我觉得多半是经典的不可思议传说那种谣言啦~'],
+    cardScript:[{who:'y', t:'来局喵特牌吗？'},
+      {who:'n', t:'……喵。正好湖边安静，来一局吧。让你见识一下黑猫的好运。'}]
   },
   {
     id:'p15', name:'桃桃', sheet:'../assets/char/p15_hd.webp',
@@ -2603,7 +2665,9 @@ const NPC_DEFS = [
     talk:['哇，你来啦！','我每天都绕着湖滑滑板，要不要比赛？','输的人请吃菠萝包！'],
     chat:['垂耳兔也可以很酷的。','公园西边的路最平了。','面包房的烤箱游戏好难哦…',
       /* 第74轮：夫诸传闻（泉水标红） */
-      '听说[c=#e04848]泉水[/c]好像有神明耶。虽然我觉得多半是经典的不可思议传说那种谣言啦~']
+      '听说[c=#e04848]泉水[/c]好像有神明耶。虽然我觉得多半是经典的不可思议传说那种谣言啦~'],
+    cardScript:[{who:'y', t:'来局喵特牌吗？'},
+      {who:'n', t:'嘿嘿，滑板比赛先放一边，牌桌上也要比速度！谁输了就请吃菠萝包哦，一言为定！'}]
   },
   /* ================= 第80轮：星夜之馆（山脚酒馆 1F）三人 =================
    * 妖精截图钦定工位：
@@ -8934,12 +8998,12 @@ function menuAchList(){
   const ccCnt = Object.keys(cc.grades || {}).length;
   const cardCnt = Object.keys(ECO.owned || {}).length;
   return [
-    { id:'ach_skip5',   ico:'🌊', name:'星泉水漂达人',   desc:'单次打水漂达到 5 连跳以上', done:!!DLG.flags.pondSkip5, coins:40, packs:0 },
-    { id:'ach_arena3',  ico:'🏆', name:'竞技场新星',     desc:'喵特牌轮抽竞技场单轮达成 3 胜', done:(ar.bestWins||0) >= 3, coins:50, packs:0 },
-    { id:'ach_arena5',  ico:'👑', name:'牌桌五胜制霸',   desc:'喵特牌轮抽竞技场达成 5 胜全胜', done:(ar.trophies||0) >= 1, coins:80, packs:1 },
-    { id:'ach_harp3',   ico:'🎵', name:'林间知音',       desc:'妖精桑口琴演奏会通关至少 3 首经典曲目', done:ccCnt >= 3, coins:50, packs:0 },
-    { id:'ach_harp8',   ico:'🎼', name:'林间口琴大师',   desc:'妖精桑口琴演奏会 8 首经典曲目全通关', done:ccCnt >= 8, coins:100, packs:1 },
-    { id:'ach_cards35', ico:'🃏', name:'喵特牌收藏家',   desc:'图鉴累计收集至少 35 种不同喵特牌', done:cardCnt >= 35, coins:60, packs:1 },
+    { id:'ach_skip5',   ico:'ico_chal_wave_hd.webp',   name:'星泉水漂达人',   desc:'单次打水漂达到 5 连跳以上', done:!!DLG.flags.pondSkip5, coins:40, packs:0 },
+    { id:'ach_arena3',  ico:'ico_chal_trophy_hd.webp', name:'竞技场新星',     desc:'喵特牌轮抽竞技场单轮达成 3 胜', done:(ar.bestWins||0) >= 3, coins:50, packs:0 },
+    { id:'ach_arena5',  ico:'ico_chal_crown_hd.webp',  name:'牌桌五胜制霸',   desc:'喵特牌轮抽竞技场达成 5 胜全胜', done:(ar.trophies||0) >= 1, coins:80, packs:1 },
+    { id:'ach_harp3',   ico:'ico_chal_note_hd.webp',   name:'林间知音',       desc:'妖精桑口琴演奏会通关至少 3 首经典曲目', done:ccCnt >= 3, coins:50, packs:0 },
+    { id:'ach_harp8',   ico:'ico_chal_clef_hd.webp',   name:'林间口琴大师',   desc:'妖精桑口琴演奏会 8 首经典曲目全通关', done:ccCnt >= 8, coins:100, packs:1 },
+    { id:'ach_cards35', ico:'ico_chal_cards_hd.webp',  name:'喵特牌收藏家',   desc:'图鉴累计收集至少 35 种不同喵特牌', done:cardCnt >= 35, coins:60, packs:1 },
   ];
 }
 function menuDailyList(){
@@ -8947,10 +9011,10 @@ function menuDailyList(){
   const cc = readJsonLS('neko_concert_v1', { plays:0, grades:{} });
   const day = W.day || 1;
   const pool = [
-    { id:'d_arena',   ico:'🏆', name:'街角轮抽试手',   desc:'在喵特牌开启 1 轮轮抽竞技场', done:(ar.runs||0) >= 1, coins:45, packs:0 },
-    { id:'d_concert', ico:'🎵', name:'林间吹奏一曲',   desc:'在妖精桑口琴演奏会通关任意 1 首经典曲谱', done:Object.keys(cc.grades||{}).length >= 1, coins:40, packs:0 },
-    { id:'d_pond',    ico:'🌊', name:'星泉闲趣',       desc:'在星泉公园湖边打一次水漂', done:(POND.best||0) >= 2, coins:30, packs:0 },
-    { id:'d_cards',   ico:'🃏', name:'牌桌切磋',       desc:'完成至少 1 局喵特牌对局', done:(ECO.plays||0) >= 1, coins:35, packs:0 },
+    { id:'d_arena',   ico:'ico_chal_trophy_hd.webp', name:'街角轮抽试手',   desc:'在喵特牌开启 1 轮轮抽竞技场', done:(ar.runs||0) >= 1, coins:45, packs:0 },
+    { id:'d_concert', ico:'ico_chal_note_hd.webp',   name:'林间吹奏一曲',   desc:'在妖精桑口琴演奏会通关任意 1 首经典曲谱', done:Object.keys(cc.grades||{}).length >= 1, coins:40, packs:0 },
+    { id:'d_pond',    ico:'ico_chal_wave_hd.webp',   name:'星泉闲趣',       desc:'在星泉公园湖边打一次水漂', done:(POND.best||0) >= 2, coins:30, packs:0 },
+    { id:'d_cards',   ico:'ico_chal_cards_hd.webp',  name:'牌桌切磋',       desc:'完成至少 1 局喵特牌对局', done:(ECO.plays||0) >= 1, coins:35, packs:0 },
   ];
   const picks = [];
   for(let i = 0; i < 3; i++) picks.push(pool[(day + i) % pool.length]);
@@ -9028,9 +9092,10 @@ function menuBagDetail(i){
     '<span class="tag" style="background:' + t.c + '">' + t.n + '</span>' +
     '<span class="tag" style="background:' + r.c + '">' + r.n + '</span>' +
     '<p>' + ex.desc + '</p>' + eff +
-    '<p>数量 ' + s.n + ' / ' + ex.stack + ' · 🪙 ' + it.price + '</p>' +
+    '<p>数量 ' + s.n + ' / ' + ex.stack + ' · <img class="pxi" src="../assets/ui/ico_coin_hd.webp" alt=""> ' + it.price + '</p>' +
     '<div class="acts">' + kcH('J') + '使用　' + kcH('X') + '扔1个　' + kcH('R') + '整理</div>';
 }
+function pxi(f){ return '<img class="pxi" src="../assets/ui/' + f + '" alt="">'; }
 function menuRender(){
   const S = SCENES[W.scene];
   document.getElementById('menuWhere').textContent = S.title + ' · 第' + W.day + '天 ' + todAt(W.clock).clock;
@@ -9043,29 +9108,29 @@ function menuRender(){
     const card = (ic,n,v,m,c) => '<div class="scard"><div class="h"><span>' + ic + ' ' + n + '</span><b>' + Math.round(v) + ' / ' + m + '</b></div>' +
       '<div class="tr"><div class="fl" style="width:' + Math.round(v/m*100) + '%;background:' + c + '"></div></div></div>';
     h = '<div class="big3">' +
-        card('❤️','生命',hp(),mx.hp,'linear-gradient(90deg,#ff4f73,#ff8fa3)') +
-        card('⚡','体力',stam(),mx.sp,'linear-gradient(90deg,#2fbf7f,#7fe6b0)') +
-        card('🍗','饱食',satiety(),mx.fd,'linear-gradient(90deg,#ff9a3a,#ffcd7a)') + '</div>' +
+        card(pxi('ico_hp_hd.webp'),'生命',hp(),mx.hp,'linear-gradient(90deg,#ff4f73,#ff8fa3)') +
+        card(pxi('ico_sp_hd.webp'),'体力',stam(),mx.sp,'linear-gradient(90deg,#2fbf7f,#7fe6b0)') +
+        card(pxi('ico_fd_hd.webp'),'饱食',satiety(),mx.fd,'linear-gradient(90deg,#ff9a3a,#ffcd7a)') + '</div>' +
         '<div class="mrow"><span>身体状态</span><b>' + modTxt + '</b></div>' +
-        '<div class="mrow"><span>金币</span><b>' + ECO.coins + '</b></div>' +
-        '<div class="mrow"><span>卡册</span><b>' + Object.keys(ECO.owned||{}).length + ' / 70 种</b></div>' +
-        '<div class="mrow"><span>牌局战绩</span><b>' + (ECO.wins||0) + ' 胜 / ' + (ECO.plays||0) + ' 场</b></div>' +
+        '<div class="mrow"><span>' + pxi('ico_coin_hd.webp') + ' 金币</span><b>' + ECO.coins + '</b></div>' +
+        '<div class="mrow"><span>' + pxi('ico_chal_cards_hd.webp') + ' 卡册</span><b>' + Object.keys(ECO.owned||{}).length + ' / 70 种</b></div>' +
+        '<div class="mrow"><span>' + pxi('ico_chal_trophy_hd.webp') + ' 牌局战绩</span><b>' + (ECO.wins||0) + ' 胜 / ' + (ECO.plays||0) + ' 场</b></div>' +
         ((ECO.comm || DLG.flags.commGot)
-          ? '<div class="mrow"><span>📻 索菲娅通信器</span><button type="button" class="fi" data-act="callSophia" style="padding:2px 10px;border-radius:10px;border:1px solid #6ec8b8;background:#e6faf6;color:#1d6f62;font-weight:bold;cursor:pointer">呼叫索菲娅</button></div>' : '') +
+          ? '<div class="mrow"><span><img class="pxi" src="../assets/ui/face/cast/011_call.webp" alt="" style="border-radius:3px"> 索菲娅通信器</span><button type="button" class="fi" data-act="callSophia" style="padding:2px 10px;border-radius:10px;border:1px solid #6ec8b8;background:#e6faf6;color:#1d6f62;font-weight:bold;cursor:pointer">呼叫索菲娅</button></div>' : '') +
         (JOB.active ? '<div class="mrow"><span>打工中</span><b>剩 ' + Math.max(1, Math.ceil((JOB.end-absMin())/60)) + ' 小时</b></div>' : '') +
         (ECO.drinkBuff && ECO.drinkBuff.until > absMin()
-          ? '<div class="mrow"><span>🥤 ' + ECO.drinkBuff.name + '</span><b>⚡恢复×' + ECO.drinkBuff.mult + ' · 剩 ' + Math.max(1, Math.ceil(ECO.drinkBuff.until - absMin())) + ' 分钟</b></div>' : '') +
+          ? '<div class="mrow"><span>' + pxi('ico_drink_hd.webp') + ' ' + ECO.drinkBuff.name + '</span><b>' + pxi('ico_sp_hd.webp') + '恢复×' + ECO.drinkBuff.mult + ' · 剩 ' + Math.max(1, Math.ceil(ECO.drinkBuff.until - absMin())) + ' 分钟</b></div>' : '') +
         (painLeft() > 0
-          ? '<div class="mrow"><span>💊 止痛药</span><b>受伤×' + ECO.painkill.mult + ' · 剩 ' + Math.max(1, Math.ceil(painLeft())) + ' 分钟</b></div>' : '') +
+          ? '<div class="mrow"><span>' + pxi('ico_buff_pill_hd.webp') + ' 止痛药</span><b>受伤×' + ECO.painkill.mult + ' · 剩 ' + Math.max(1, Math.ceil(painLeft())) + ' 分钟</b></div>' : '') +
         (beansOn()
-          ? '<div class="mrow"><span>☕ 咖啡店供应</span><b>剩 ' + Math.max(1, Math.ceil(beanLeft()/60)) + ' 小时</b></div>' : '') +
+          ? '<div class="mrow"><span>' + pxi('ico_buff_coffee_hd.webp') + ' 咖啡店供应</span><b>剩 ' + Math.max(1, Math.ceil(beanLeft()/60)) + ' 小时</b></div>' : '') +
         '<div style="opacity:.55;font-size:calc(var(--u)*7.5px);margin-top:6px">Shift 跑步耗体力；坐下/睡觉恢复更快；坐长椅额外 +50 体力。饮料限时加速体力恢复；医院药品回血/减伤。</div>';
   } else if(MENU.tab === 'bag'){
     const slots = bagSlots();
     if(MENU.bagSel >= BAG_MAX) MENU.bagSel = 0;
     let g = '';
     for(let i=0;i<BAG_MAX+3;i++){
-      if(i >= BAG_MAX){ g += '<div class="bslot lock">🔒</div>'; continue; }
+      if(i >= BAG_MAX){ g += '<div class="bslot lock">' + pxi('ico_lock_hd.webp') + '</div>'; continue; }
       const s = slots[i];
       g += '<div class="bslot fi' + (s?' has':'') + '" data-act="muse:' + i + '"' +
         (s ? ' style="--r:' + BAG_RAR[itemExt(s.id).rarity].c + '"' : '') + ' data-i="' + i + '"></div>';
@@ -9110,15 +9175,21 @@ function menuRender(){
       ((ECO.comm || DLG.flags.commGot)
         ? '已戴上 <button type="button" class="fi" data-act="callSophia" style="margin-left:6px;padding:1px 8px;border-radius:10px;border:1px solid #6ec8b8;background:#e6faf6;color:#1d6f62;font-weight:bold;cursor:pointer">呼叫</button>'
         : '未解锁') + '</b></div>' +
+      /* 第198轮：永久菜单收录妖精桑的口琴，并用像素图替换磁力牵引与弹幕熟练度的 Emoji 图标 */
       '<div class="mrow"><span style="display:flex;align-items:center;gap:calc(var(--u)*5px)">' +
-      '<i style="display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;' +
-      'width:calc(var(--u)*16px);height:calc(var(--u)*16px);font-style:normal;font-size:calc(var(--u)*11px)">' +
-      (ECO.magGot ? '🧲' : '？') + '</i>' + (ECO.magGot ? '磁力牵引' : '？？？') + '</span><b>' +
+      (harpHas()
+        ? '<img src="../assets/items/harp_hd.webp" style="width:calc(var(--u)*16px);height:calc(var(--u)*16px);object-fit:contain;image-rendering:pixelated">妖精桑的口琴'
+        : '<i style="display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:calc(var(--u)*16px);height:calc(var(--u)*16px);font-style:normal;opacity:.55">？</i>？？？') +
+      '</span><b>' + (harpHas() ? ('已获得 · ' + harpKeyLabel() + ' 吹奏') : '未解锁') + '</b></div>' +
+      '<div class="mrow"><span style="display:flex;align-items:center;gap:calc(var(--u)*5px)">' +
+      (ECO.magGot
+        ? '<img src="../assets/ui/ico_magnet_hd.webp" style="width:calc(var(--u)*16px);height:calc(var(--u)*16px);object-fit:contain;image-rendering:pixelated">磁力牵引'
+        : '<i style="display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:calc(var(--u)*16px);height:calc(var(--u)*16px);font-style:normal;opacity:.55">？</i>？？？') +
+      '</span><b>' +
       (ECO.magGot ? (ECO.magOpen ? '已获得 · 东林封锁已解除' : '已获得 · 只对机械生效') : '未解锁') + '</b></div>' +
       (ECO.overChip
         ? '<div class="mrow"><span style="display:flex;align-items:center;gap:calc(var(--u)*5px)">' +
-          '<i style="display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;' +
-          'width:calc(var(--u)*16px);height:calc(var(--u)*16px);font-style:normal;font-size:calc(var(--u)*11px)">✨</i>弹幕熟练度</span><b>Lv.' +
+          '<img src="../assets/ui/ico_barrage_lv_hd.webp" style="width:calc(var(--u)*16px);height:calc(var(--u)*16px);object-fit:contain;image-rendering:pixelated">弹幕熟练度</span><b>Lv.' +
           C60.shotLv() + ' · CD ' + C60.shotCdNow().toFixed(2) + 's</b></div>'
         : '') +
       '<div style="opacity:.55;font-size:calc(var(--u)*7.5px);margin-top:6px">永久道具与成长宝石不会占用背包格；继续探索城镇与城外世界即可逐步解锁。</div>';
@@ -9128,15 +9199,15 @@ function menuRender(){
     const mode = MENU.qMode || 'quest';
     const unlockedN = STORY_REPLAY_R185.filter(r=> r.unlocked()).length;
     const bar = '<div style="display:flex;gap:8px;margin-bottom:8px">' +
-      '<button type="button" class="fi" data-act="qmode:quest" style="padding:3px 12px;border-radius:10px;border:1px solid #e4a8c8;cursor:pointer;font-weight:bold;background:' + (mode==='quest'?'#ff86b8;color:#fff':'#fff;color:#6b4a62') + '">📋 任务列表</button>' +
-      '<button type="button" class="fi" data-act="qmode:replay" style="padding:3px 12px;border-radius:10px;border:1px solid #9cc8e8;cursor:pointer;font-weight:bold;background:' + (mode==='replay'?'#5aa8e6;color:#fff':'#fff;color:#3d5c78') + '">📖 剧情回顾（' + unlockedN + ' / ' + STORY_REPLAY_R185.length + '）</button>' +
+      '<button type="button" class="fi" data-act="qmode:quest" style="padding:3px 12px;border-radius:10px;border:1px solid #e4a8c8;cursor:pointer;font-weight:bold;background:' + (mode==='quest'?'#ff86b8;color:#fff':'#fff;color:#6b4a62') + '">' + pxi('ico_quest_hd.webp') + ' 任务列表</button>' +
+      '<button type="button" class="fi" data-act="qmode:replay" style="padding:3px 12px;border-radius:10px;border:1px solid #9cc8e8;cursor:pointer;font-weight:bold;background:' + (mode==='replay'?'#5aa8e6;color:#fff':'#fff;color:#3d5c78') + '">' + pxi('ico_book_hd.webp') + ' 剧情回顾（' + unlockedN + ' / ' + STORY_REPLAY_R185.length + '）</button>' +
       '</div>';
     if(mode === 'replay' && MENU.qReplayId){
       const rec = STORY_REPLAY_R185.find(r=> r.id === MENU.qReplayId);
       const lines = rec ? rec.getLines() : [];
       h = bar +
         '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">' +
-        '<b style="color:#4a3550">📖 ' + escH(rec ? rec.title : '') + '</b>' +
+        '<b style="color:#4a3550">' + pxi('ico_book_hd.webp') + ' ' + escH(rec ? rec.title : '') + '</b>' +
         '<button type="button" class="fi" data-act="qreplayBack" style="padding:2px 10px;border-radius:8px;border:1px solid #d4b8c8;background:#fff;color:#5a4056;cursor:pointer">← 返回目录</button></div>' +
         '<div style="max-height:calc(var(--u)*125px);overflow-y:auto;padding:8px 10px;background:rgba(255,255,255,.78);border:1px solid #ecd6e4;border-radius:10px;line-height:1.7">' +
         lines.map(l=> '<div style="margin-bottom:4px"><b style="color:' + l.col + '">' + escH(l.who) + '：</b>' + escH(stripMarks(l.t)) + '</div>').join('') +
@@ -9145,7 +9216,7 @@ function menuRender(){
       h = bar + STORY_REPLAY_R185.map((r, idx)=>{
         const ok = r.unlocked();
         return '<div class="quest fi' + (ok?' done':'') + '" data-act="' + (ok ? ('qreplay:' + r.id) : 'qreplayLock') + '" style="' + (ok?'cursor:pointer':'opacity:.55') + '">' +
-          '<div class="qt">' + (ok ? ('📖 ' + r.title) : ('🔒 第 ' + (idx + 1) + ' 章 · ？？？')) + '</div>' +
+          '<div class="qt">' + (ok ? (pxi('ico_book_hd.webp') + ' ' + r.title) : (pxi('ico_lock_hd.webp') + ' 第 ' + (idx + 1) + ' 章 · ？？？')) + '</div>' +
           '<div class="qd">' + (ok ? r.sub + '（点击或按 J 查看完整对白）' : '推进冒险解锁该章节回顾') + '</div></div>';
       }).join('');
     } else {
@@ -9157,23 +9228,23 @@ function menuRender(){
     const daily = menuDailyList();
     const achs = menuAchList();
     const gotA = achs.filter(a => a.done).length;
-    h = '<div class="chal-sec"><span>📅 第 ' + (W.day||1) + ' 天 · 小镇日常挑战</span><small>完成即可领奖</small></div>' +
+    h = '<div class="chal-sec"><span class="sec-t"><img class="chal-sec-ico" src="../assets/ui/ico_chal_daily_hd.webp" alt="">第 ' + (W.day||1) + ' 天 · 小镇日常挑战</span><small>完成即可领奖</small></div>' +
       daily.map(d => {
         const claimed = !!DLG.flags[d.key];
         const btn = claimed ? '<span class="cbtn got">已领取 ✓</span>'
-          : d.done ? '<button class="cbtn fi" data-act="claimDaily:' + d.key + ':' + d.coins + ':' + d.packs + '">领 ' + d.coins + '🪙</button>'
+          : d.done ? '<button class="cbtn fi" data-act="claimDaily:' + d.key + ':' + d.coins + ':' + d.packs + '">领 ' + d.coins + ' ' + pxi('ico_coin_hd.webp') + '</button>'
           : '<span class="cbtn lock">进行中</span>';
-        return '<div class="chal-card' + (d.done?' done':'') + '"><span>' + d.ico + '</span><div><div class="ct">' + d.name +
+        return '<div class="chal-card' + (d.done?' done':'') + '"><img class="chal-ico" src="../assets/ui/' + d.ico + '" alt=""><div><div class="ct">' + d.name +
           '</div><div class="cd">' + d.desc + '</div></div>' + btn + '</div>';
       }).join('') +
-      '<div class="chal-sec"><span>🏅 成就徽章墙（' + gotA + ' / ' + achs.length + '）</span><small>全模式通用</small></div>' +
+      '<div class="chal-sec"><span class="sec-t"><img class="chal-sec-ico" src="../assets/ui/ico_chal_medal_hd.webp" alt="">成就徽章墙（' + gotA + ' / ' + achs.length + '）</span><small>全模式通用</small></div>' +
       achs.map(a => {
         const claimed = !!DLG.flags['cl_' + a.id];
-        const rwTxt = a.coins + '🪙' + (a.packs ? ('+' + a.packs + '包') : '');
+        const rwTxt = a.coins + ' ' + pxi('ico_coin_hd.webp') + (a.packs ? ('+' + a.packs + '包') : '');
         const btn = claimed ? '<span class="cbtn got">已解锁 ✓</span>'
           : a.done ? '<button class="cbtn fi" data-act="claimAch:' + a.id + ':' + a.coins + ':' + a.packs + '">领 ' + rwTxt + '</button>'
           : '<span class="cbtn lock">' + rwTxt + '</span>';
-        return '<div class="chal-card' + (a.done?' done':'') + '"><span>' + a.ico + '</span><div><div class="ct">' + a.name +
+        return '<div class="chal-card' + (a.done?' done':'') + '"><img class="chal-ico" src="../assets/ui/' + a.ico + '" alt=""><div><div class="ct">' + a.name +
           '</div><div class="cd">' + a.desc + '</div></div>' + btn + '</div>';
       }).join('');
   } else if(MENU.tab === 'save'){
@@ -9214,6 +9285,7 @@ function menuRender(){
         '<div><b>K</b>' + (C60.hasShield() ? '按住举盾防御' : '？？？') + '</div>' +
         '<div><b>L</b>' + (C60.hasChip() ? ('C酱弹幕（CD ' + C60.shotCdNow().toFixed(2) + 's）· 对话中=记录') : '？？？ · 对话中=记录') + '</div>' +
         '<div><b>Q</b>' + ((ECO.sword || C60.hasChip()) ? '锁定/解除目标 · 锁定中 <b>Tab</b>切换目标' : '？？？') + '</div>' +
+        '<div><b>' + harpKeyLabel() + '</b>' + (harpHas() ? '掏出 / 收起妖精桑的口琴' : '？？？') + '</div>' +
         '<div><b>O</b>主菜单 · <b>P</b>对话自动播放</div>' +
         '<div><b>U / I</b>菜单背包页（再按关闭）</div>' +
         '<div><b>1-9</b>对话选项直达 · 菜单中 1-8 切页 · 对话中 P 自动播放</div>' +
@@ -9360,21 +9432,19 @@ function hudTone(f, d, type, v, f2){
   }catch(e){}
 }
 function hudSfxGain(base){ [1,1.25,1.5].forEach((m,i)=> setTimeout(()=>hudTone(base*m,.14,'sine',.07), i*55)); }
-/* 状态徽章表：type buff绿/debuff紫/warn橙；dur>0 显示倒计时圈 */
+/* 状态徽章表（第199轮全像素图标）：type buff绿/debuff紫/warn橙；dur>0 显示倒计时圈 */
 const HUD_STATUS = {
-  tired:  { name:'疲惫', icon:'💤', type:'debuff', desc:'体力耗尽，暂时不能奔跑<br>恢复到 30% 解除' },
-  hungry: { name:'饥饿', icon:'🍙', type:'warn',   desc:'饱食 ≤20：攻/移速 -20%<br>每 5 分钟 -1 生命' },
-  hurt:   { name:'受伤', icon:'🩹', type:'warn',   desc:'生命低于 30%，小心应战' },
-  full:   { name:'吃饱了', icon:'😋', type:'buff', desc:'饱食 >80：攻/移速 +20%<br>体力恢复 +10%，每 5 分钟 +1 生命' },
-  /* 第119轮：蛋糕 / 咖啡的新状态（图标用单字，避免 emoji 字体差异） */
-  sugar:  { name:'高糖', icon:'糖', type:'buff',   desc:'饱食度下降速度 -20%' },
-  vigor:  { name:'精神充沛', icon:'啡', type:'buff', desc:'体力上限 +20%' },
-  drink:  { name:'饮料', icon:'🥤', type:'buff',   desc:'体力恢复加速中' },
-  /* 第74轮：止痛药药效徽章（倒计时圈同饮料） */
-  pain:   { name:'止痛药', icon:'💊', type:'buff', desc:'药效期内受到的伤害减半<br>医院药房有售' },
-  lock:   { name:'锁定', icon:'🎯', type:'buff',   desc:'C酱正瞄准目标<br>Tab 切换 · Q 解除' },
-  guard:  { name:'举盾', icon:'🛡️', type:'buff',  desc:'防御面前伤害<br>松开 K 收盾' },
-  break:  { name:'破防', icon:'💔', type:'debuff', desc:'护盾被打穿！<br>体力回到 50 前不能再举盾' },
+  tired:  { name:'疲惫', img:'ico_buff_tired_hd.webp',  type:'debuff', desc:'体力耗尽，暂时不能奔跑<br>恢复到 30% 解除' },
+  hungry: { name:'饥饿', img:'ico_buff_hungry_hd.webp', type:'warn',   desc:'饱食 ≤20：攻/移速 -20%<br>每 5 分钟 -1 生命' },
+  hurt:   { name:'受伤', img:'ico_buff_hurt_hd.webp',   type:'warn',   desc:'生命低于 30%，小心应战' },
+  full:   { name:'吃饱了', img:'ico_buff_full_hd.webp', type:'buff',   desc:'饱食 >80：攻/移速 +20%<br>体力恢复 +10%，每 5 分钟 +1 生命' },
+  sugar:  { name:'高糖', img:'ico_gift_hd.webp',        type:'buff',   desc:'饱食度下降速度 -20%' },
+  vigor:  { name:'精神充沛', img:'ico_buff_coffee_hd.webp', type:'buff', desc:'体力上限 +20%' },
+  drink:  { name:'饮料', img:'ico_drink_hd.webp',       type:'buff',   desc:'体力恢复加速中' },
+  pain:   { name:'止痛药', img:'ico_buff_pill_hd.webp', type:'buff',   desc:'药效期内受到的伤害减半<br>医院药房有售' },
+  lock:   { name:'锁定', img:'ico_buff_lock_hd.webp',   type:'buff',   desc:'C酱正瞄准目标<br>Tab 切换 · Q 解除' },
+  guard:  { name:'举盾', img:'ico_buff_shield_hd.webp', type:'buff',   desc:'防御面前伤害<br>松开 K 收盾' },
+  break:  { name:'破防', img:'ico_buff_break_hd.webp',  type:'debuff', desc:'护盾被打穿！<br>体力回到 50 前不能再举盾' },
 };
 const hudActive = new Map();
 function hudOpenChip(a){ a.el.classList.add('open'); clearTimeout(a.ot); a.ot = setTimeout(()=>a.el.classList.remove('open'), 2200); }
@@ -9388,7 +9458,8 @@ function hudAddStatus(id, dur, extra){
   }
   const el = document.createElement('div');
   el.className = 'st ' + d.type;
-  el.innerHTML = '<div class="ic"><span>' + d.icon + '</span></div><div class="nm">' + d.name + '</div>' +
+  const icHtml = d.img ? '<img src="../assets/ui/' + d.img + '" alt="">' : '<span>' + (d.icon || '') + '</span>';
+  el.innerHTML = '<div class="ic">' + icHtml + '</div><div class="nm">' + d.name + '</div>' +
     '<div class="tip"><b>' + d.name + '</b> <em></em><br>' + d.desc + '</div>';
   document.getElementById('chips').appendChild(el);
   a = { el, dur:dur||0, left:dur||0, em:el.querySelector('em'), extra:extra||null };
@@ -9614,11 +9685,29 @@ setInterval(()=>{
     document.getElementById('banner').classList.remove('on');
   }
 }, 1000);
-/* 第35轮（A1548）：通知堆栈（获得物品等），与居中 toast 并存 */
+/* 第35/199轮：通知堆栈（获得物品等），自动把常见 Emoji 映射到统一像素图标 */
+const NOTIFY_PX_MAP = {
+  '🎵':'../assets/ui/ico_chal_note_hd.webp', '🎼':'../assets/ui/ico_chal_clef_hd.webp',
+  '🌊':'../assets/ui/ico_chal_wave_hd.webp', '🏆':'../assets/ui/ico_chal_trophy_hd.webp',
+  '👑':'../assets/ui/ico_chal_crown_hd.webp','🃏':'../assets/ui/ico_chal_cards_hd.webp',
+  '🎴':'../assets/ui/ico_chal_cards_hd.webp','🎁':'../assets/ui/ico_gift_hd.webp',
+  '⚔️':'../assets/ui/ico_sword_hd.webp',     '⚔':'../assets/ui/ico_sword_hd.webp',
+  '☕':'../assets/ui/ico_buff_coffee_hd.webp','🩹':'../assets/ui/ico_buff_hurt_hd.webp',
+  '💊':'../assets/ui/ico_buff_pill_hd.webp', '🥤':'../assets/ui/ico_drink_hd.webp',
+  '🍗':'../assets/ui/ico_fd_hd.webp',        '❤️':'../assets/ui/ico_hp_hd.webp',
+  '⚡':'../assets/ui/ico_sp_hd.webp',        '🪙':'../assets/ui/ico_coin_hd.webp',
+  '🧊':'../assets/ui/ico_buff_ice_hd.webp',  '🔒':'../assets/ui/ico_lock_hd.webp',
+  '🧲':'../assets/ui/ico_magnet_hd.webp',    '✨':'../assets/ui/ico_barrage_lv_hd.webp',
+  '🎒':'../assets/ui/ico_bag_hd.webp',       '📻':'../assets/ui/face/cast/011_call.webp',
+  '🛡️':'../assets/ui/ico_buff_shield_hd.webp','🔥':'../assets/ui/ico_fire_hd.webp',
+  '🐾':'../assets/ui/ico_paw_coin_hd.webp',  '✚':'../assets/ui/ico_hp_hd.webp'
+};
 function notify(icon, html){
   const box = document.getElementById('toasts');
   const t = document.createElement('div'); t.className = 'ntoast';
-  t.innerHTML = '<span class="ti">' + icon + '</span><span>' + html + '</span>';
+  const mapped = NOTIFY_PX_MAP[icon];
+  const ic = mapped ? '<img src="' + mapped + '" alt="">' : icon;
+  t.innerHTML = '<span class="ti">' + ic + '</span><span>' + html + '</span>';
   box.append(t);
   while(box.children.length > 4) box.firstChild.remove();
   setTimeout(()=>{ t.classList.add('out'); setTimeout(()=>t.remove(), 300); }, 2600);
@@ -9715,7 +9804,7 @@ const KBAR = { el:{}, built:false, mode:null, ctxKey:null, badges:{},
             return '<i class="kmini" data-k="'+p2[0]+'">'+(t || p2[0])+'</i>';
           }).join('')
         : '';
-      const KEYACT = { J:'attack', K:'shield', L:'barrage', Q:'lock', Tab:'lockNext', O:'menu', bag:'menuBag' };
+      const KEYACT = { J:'attack', K:'shield', L:'barrage', G:'harp', Q:'lock', Tab:'lockNext', O:'menu', bag:'menuBag' };
       const keyTxt = (h.id === 'run') ? (capOf('run') || h.key)
                    : (KEYACT[h.id] ? (capOf(KEYACT[h.id]) || h.key) : h.key);
       const caps = h.wasd
@@ -12625,12 +12714,41 @@ function harpLearnedSongs(){
 /* ---------------- 第130轮：送琴 / 修琴 ----------------
  * 唯一入口：真的把口琴放进背包时才落 harpGot 档（中途 Esc 也算拿到，不会卡死）。
  * heal=true 是「存档里旗标说给过了、包里却没有」的补发（旧版中途关对话留下的坑）。 */
+function harpKeyMatch(e){
+  if(e && e.__nk) return e.code === 'KeyG';
+  if(window.Keys && typeof window.Keys.is === 'function') return window.Keys.is(e, 'harp');
+  return e.code === 'KeyG';
+}
+function harpKeyLabel(){
+  if(window.Keys && typeof window.Keys.label === 'function') return window.Keys.label('harp') || 'G';
+  return 'G';
+}
+function syncHarpTut(){
+  const el = document.getElementById('harpTut'); if(!el) return;
+  const show = !!(DLG.flags && DLG.flags.harpGot && !DLG.flags.harpTutDone && DLG.flags.harpTutPending)
+    && !HARP.open && !DLG.open && !MENU.open && !bagOpen && !fridgeOpen && !MG.open && !MG50.open && !W.intro && !W.storyLock;
+  if(show){
+    const kEl = document.getElementById('harpTutKey');
+    if(kEl) kEl.textContent = harpKeyLabel();
+  }
+  el.classList.toggle('on', show);
+}
+const _htOkBtn = document.getElementById('harpTutOk');
+if(_htOkBtn) _htOkBtn.addEventListener('click', ()=>{
+  DLG.flags.harpTutDone = true; DLG.flags.harpTutPending = false; saveDlgFlags(); syncHarpTut();
+});
+
 function harpGrant(heal){
-  DLG.flags.harpGot = true; saveDlgFlags();
-  if(harpHas()) return false;
+  const had = harpHas();
+  DLG.flags.harpGot = true;
+  if(!had && !heal && !DLG.flags.harpTutDone) DLG.flags.harpTutPending = true;
+  saveDlgFlags();
+  if(had) return false;
   /* 不再往背包里放：口琴是永久能力 */
-  KBAR.badge('bag', (KBAR.badges.bag || 0) + 1);
-  if(!heal) notify('🎵', '获得 <b>口琴</b>（按 <b>G</b> 吹奏）');
+  if(!heal){
+    notify('🎵', '获得 <b>妖精桑的口琴</b>（按 <b>' + harpKeyLabel() + '</b> 掏出吹奏）');
+    syncHarpTut();
+  }
   return true;
 }
 /* 旗标说给过了、包里却没有 → 补发（读档/启动各来一次） */
@@ -12738,6 +12856,12 @@ function harpCanOpen(){
 }
 function harpOpen(){
   if(HARP.open || !harpCanOpen()) return;
+  /* 第198轮：玩家首次亲手按召唤键掏出口琴时完成小教学 */
+  if(DLG.flags && DLG.flags.harpTutPending && !DLG.flags.harpTutDone){
+    DLG.flags.harpTutDone = true; DLG.flags.harpTutPending = false; saveDlgFlags();
+    syncHarpTut();
+    toast('🎵 棒极了！按 A S D F H J K L 吹奏，R 切换纯演奏模式');
+  }
   harpInit();
   HARP.open = true;
   HARP.seq = []; HARP.lastT = 0; HARP.ask = null;
@@ -14135,9 +14259,9 @@ function harpDrawHead(cx, cy, ox, oy){
 function harpKeyDown(e){
   if(HARP.ask){
     if(e.code === 'Enter' || e.code === 'Space'){ e.preventDefault(); e.stopPropagation(); harpAnswer(true); return true; }
-    if(e.code === 'Escape' || e.code === 'KeyG'){ e.preventDefault(); e.stopPropagation(); harpAnswer(false); return true; }
+    if(e.code === 'Escape' || harpKeyMatch(e)){ e.preventDefault(); e.stopPropagation(); harpAnswer(false); return true; }
   }
-  if(e.code === 'KeyG' || e.code === 'Escape'){
+  if(harpKeyMatch(e) || e.code === 'Escape'){
     e.preventDefault(); e.stopPropagation();
     if(!e.repeat) harpClose();
     return true;
@@ -14162,15 +14286,15 @@ function harpKeyDown(e){
 function harpKeyUp(e){
   const i = HARP_CFG.keys.indexOf(e.code);
   if(i >= 0){ e.preventDefault(); e.stopPropagation(); harpRelease(i); return true; }
-  if(e.code === 'KeyG' || e.code === 'Escape'){ e.stopPropagation(); return true; }
+  if(harpKeyMatch(e) || e.code === 'Escape'){ e.stopPropagation(); return true; }
   return false;
 }
 window.addEventListener('keydown', e=>{
   if(!HARP.open){
-    if(e.code === 'KeyG' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey
+    if(harpKeyMatch(e) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey
        && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')){
       if(harpCanOpen()){ e.preventDefault(); e.stopPropagation(); harpOpen(); return; }
-      if(harpHas()){ e.preventDefault(); e.stopPropagation(); toast('现在拿不出口琴'); return; }
+      if(harpHas() && !MENU.open && !DLG.open && !bagOpen && !fridgeOpen){ e.preventDefault(); e.stopPropagation(); toast('现在拿不出口琴'); return; }
     }
     return;
   }
@@ -15138,17 +15262,22 @@ const HARP_REACT_R182 = {
   _def:   ['哇，哪里传来的口琴声，真好听~','小姑娘吹得挺像样嘛！','逛街还能听免费演奏，今天赚到了~','这调子听着心情真好！']
 };
 function harpStreetReact(noteNum){
-  if(HARP.teach || HARP.demoing || DLG.open) return;
+  if(HARP.teach || HARP.demoing || DLG.open || (typeof CONCERT !== 'undefined' && CONCERT.open)) return;
   const now = W.t;
   if(!HARP.streetNotes) HARP.streetNotes = [];
   HARP.streetNotes.push({ n: noteNum, t: now });
-  HARP.streetNotes = HARP.streetNotes.filter(x => now - x.t <= 2.6);
-  /* 1. 跑调抽搐彩蛋：连续 4 音相邻半音反复折返 (1-2-1-2 / 3-4-3-4 / 7-8-7-8 等) */
-  if(HARP.streetNotes.length >= 4){
-    const L = HARP.streetNotes.slice(-4).map(x => x.n);
-    const discordant = (L[0] === L[2] && L[1] === L[3] && Math.abs(L[0] - L[1]) === 1);
-    if(discordant && now - (HARP.sourToastT || -99) > 8){
+  HARP.streetNotes = HARP.streetNotes.filter(x => now - x.t <= 2.4);
+  /* 1. 跑调抽搐彩蛋（第198轮调严阈值）：需在 2.4s 内连续 8 音相邻反复折返（如 1-2-1-2-1-2-1-2），
+   *    且排除所有正式乐谱（如传送主城 2212456 6565 42）中的合法旋律，冷却 30s，避免正常吹曲误触 */
+  if(HARP.streetNotes.length >= 8){
+    const L = HARP.streetNotes.slice(-8).map(x => x.n);
+    const a = L[0], b = L[1];
+    const discordant = (Math.abs(a - b) === 1) && L.every((v, idx) => v === (idx % 2 === 0 ? a : b));
+    const tailStr = L.join('');
+    const inOfficialSong = (HARP_CFG.songs || []).some(s => String(s.notation || '').replace(/\s+/g, '').includes(tailStr));
+    if(discordant && !inOfficialSong && now - (HARP.sourToastT || -99) > 30){
       HARP.sourToastT = now;
+      HARP.streetNotes = [];
       toast('C酱：「……悠怡，妖精桑的跑调传染给你了吗？」');
       return;
     }
@@ -15982,6 +16111,7 @@ function render(){
   syncBubbles(cx, cy, ox, oy, U);
   /* 第82轮（A1805）：先同步胶囊栏，syncUI 才能按「栏亮不亮」决定长条提示让位 */
   syncKeybar();   /* 第65轮（A1704）：胶囊按键栏每帧同步 */
+  syncHarpTut();  /* 第198轮：首次获得口琴按 G 掏出小教学浮卡同步 */
   syncUI();
   syncWcap(cx, cy, ox, oy, U);   /* 第82轮（A1805）：交互目标头顶小 J */
   syncBattleHud();   /* 第82轮：战斗态收起生活HUD */
@@ -16511,9 +16641,9 @@ window.__nkToast = NekoToast.push;
 const NekoHud=(()=>{
   const H=NKCFG.hud, Q=s=>s?document.querySelector(s):null, p2=n=>String(n).padStart(2,'0'), fmt=n=>Number(n).toLocaleString('en-US');
   const SVG={
-    sun:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-    dusk:'<svg viewBox="0 0 24 24"><path d="M5 16a7 7 0 0 1 14 0z" fill="currentColor"/><path d="M2 20h20M12 4.5v3M4.4 9l2 2M19.6 9l-2 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-    moon:'<svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="currentColor"/></svg>',
+    sun:'<img src="../assets/ui/ico_sun_hd.webp" alt="白天">',
+    dusk:'<img src="../assets/ui/ico_dusk_hd.webp" alt="黄昏">',
+    moon:'<img src="../assets/ui/ico_moon_hd.webp" alt="夜晚">',
     menu:'<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>'
   };
   // 时段：标签底色 c、标签字色 t、图标色 ci、图标 ic。本体的时段名是 早晨/白天/黄昏/夜晚，直接用它的字
@@ -16664,8 +16794,17 @@ if(window.__NKX_SET_ADAPTER){
     isActUnlocked(id){
       if(id === 'shield') return !!(ECO.shieldBracelet || (typeof C60 !== 'undefined' && C60.hasShield()));
       if(id === 'barrage') return !!(ECO.overChip || (typeof C60 !== 'undefined' && C60.hasChip()));
+      if(id === 'harp') return harpHas();
       if(id === 'lock' || id === 'lockNext') return !!(ECO.sword || ECO.overChip || (typeof C60 !== 'undefined' && (C60.sword || C60.hasChip())));
       return true;
+    },
+    forbidKey(id, code){
+      if(id === 'harp'){
+        if(HARP_CFG.keys.includes(code) || code === 'KeyR' || code === 'Tab'){
+          return '口琴的 8 个音键（A S D F H J K L）与 R/Tab 切换键不能设为召唤键';
+        }
+      }
+      return '';
     },
     actLabel(a){
       if(a.id === 'attack' && !ECO.sword) return '交互';
