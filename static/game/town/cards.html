@@ -388,10 +388,18 @@
     color:#ffe9c4;letter-spacing:.04em}
   .firstrow b{color:#ffd97a}
   .firstrow .ic{font-size:15px}
-  .macts{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr 1fr;gap:8px}
-  .macts .btn{padding:11px 4px;font-size:12.5px;text-align:center;letter-spacing:.04em}
+  .macts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .macts .btn{padding:11px 6px;font-size:12.5px;text-align:center;letter-spacing:.04em;white-space:nowrap}
   .macts .btn.p{background:linear-gradient(180deg,#ffe0ec,#ffb4cf);color:#4a1024;
     border-color:#ffd0e2;font-weight:700;font-size:14px}
+  .deckbadge{position:absolute;right:18px;z-index:8;display:flex;align-items:center;gap:5px;
+    padding:4px 10px;border-radius:14px;font-size:11.5px;font-weight:700;letter-spacing:.04em;
+    background:rgba(44,18,32,.78);border:1.5px solid rgba(255,195,220,.48);color:#ffe4f0;
+    box-shadow:0 3px 10px rgba(0,0,0,.3);pointer-events:none;transition:border-color .2s,color .2s}
+  .deckbadge.op{top:138px}
+  .deckbadge.me{bottom:176px}
+  .deckbadge.low{border-color:#ffb86c;color:#ffd89b}
+  .deckbadge.empty{background:rgba(120,24,42,.86);border-color:#ff7b9c;color:#ffd6df}
   .mnote{margin-top:14px;font-size:11px;color:rgba(255,215,232,.42);text-align:center;
     letter-spacing:.06em;line-height:1.7}
 
@@ -597,6 +605,10 @@
     <div class="wslot me" id="wMe"><span class="lab">武器</span></div>
     <div class="fslot op" id="fOp"><span class="lab">场地</span></div>
     <div class="fslot me" id="fMe"><span class="lab">场地</span></div>
+
+    <!-- 第196轮：双方牌库剩余张数徽章（防盲目进疲劳） -->
+    <div class="deckbadge op" id="deckOpp" title="敌方牌库剩余张数">🎴 <span id="deckOppN">20</span></div>
+    <div class="deckbadge me" id="deckMy" title="我方牌库剩余张数">🎴 <span id="deckMyN">20</span></div>
 
     <div class="op-hand" id="aiHand"><div class="oh-count" id="aiHandN">0</div></div>
     <div class="board op" id="aiBoard"></div>
@@ -1075,7 +1087,10 @@ function arenaSettle(retire){
 function arenaLaunchMatch(){
   if(!ARENA.active || ARENA.drafting || ARENA.deck.length < DECK_SIZE) return;
   arenaMode = true;
-  const rd = ARENA_ROUNDS[Math.min(ARENA_ROUNDS.length - 1, ARENA.wins)];
+  const roundIdx = Math.min(ARENA_ROUNDS.length - 1, ARENA.wins);
+  const rd = ARENA_ROUNDS[roundIdx];
+  /* 第196轮：把本场擂主快照固定下来，胜利弹窗出来时背景不再提前跳成下一关对手 */
+  G.arenaRound = { idx: roundIdx, name: rd.name, cast: rd.cast, diff: rd.diff };
   G.diff = rd.diff;
   $('#arenaModal').classList.remove('show');
   newGame();
@@ -1201,6 +1216,9 @@ function openArenaModal(){
 
 /* 对手头像：花名册编号优先（001~012），无编号回退难度剪影 */
 function oppFaceSrc(){
+  if(arenaMode && G.arenaRound){
+    return '../assets/cards/avatar/cast_' + G.arenaRound.cast + '.webp';
+  }
   if(arenaMode && ARENA.active){
     const rd = ARENA_ROUNDS[Math.min(ARENA_ROUNDS.length - 1, ARENA.wins)];
     return '../assets/cards/avatar/cast_' + rd.cast + '.webp';
@@ -2795,7 +2813,7 @@ function attack(att, defSide, defUnit){
   if(!mega && taunts.length && (!defUnit || !has(defUnit,'taunt'))){
     deny('必须先攻击守护随从'); return false;
   }
-  if(!defUnit && rushFaceBlocked(att)){ deny('突袭刚上场这回合只能攻击随从'); return false; }
+  if(!defUnit && rushFaceBlocked(att)){ deny('突袭刚上场这回合只能攻击随从，下回合可直击英雄'); return false; }
 
   att.attacksLeft--;
   if(att.attacksLeft <= 0) att.canAttack = false;
@@ -3279,8 +3297,11 @@ function aiTurn(){
  * · 抽牌/跳费这类没有目标的法术不出演出，只记一条记录，别把节奏拖成幻灯片。
  * · ANIM.instant（批量模拟/取证）时完全跳过演出，直接结算，跟以前一模一样。 */
 function histCard(c){
+  const gl = CARD_GLYPH[c.id];
   return { name:c.name, cost:c.cost, text:cardText(c), rarity:c.rarity,
-           img:(typeof artPath === 'function' ? artPath(c.id) : null) };
+           img:(typeof artPath === 'function' ? artPath(c.id) : null),
+           glyph: c.id === 'luckycoin' ? '🐾' : (gl ? gl.e : ''),
+           bg: c.id === 'luckycoin' ? 'radial-gradient(circle at 38% 32%,#fff4bd,#e6a622 72%,#9c6410)' : (gl ? gl.bg : '') };
 }
 /* 第123轮：随从 / 武器 / 场地这类不演法术的牌，也记一条出牌记录。
  * pre 传结算前的快照，能把这一手顺带打死的随从一起写进悬停提示。 */
@@ -3522,11 +3543,11 @@ function dragStart(c, el, e){
   if(G.paused || ANIM.playing || DRAG || AIM) return;
   if(G.over || G.phase !== 'my') return;
   if(G.bcPending){ deny('先给 ' + G.bcPending.name + ' 的战吼选个目标'); return; }
-  /* 第39轮：需要指定目标的法术也可以拖（拖到目标上松手）；
-     无目标法术 / 武器 / 场地 仍然点一下就走 */
+  /* 第39轮 + 第196轮：所有可出手牌（随从 / 目标法术 / 无目标法术 / 武器 / 场地）均支持拖拽打出，
+     同时保留短点即出（无目标法术/武器/场地）或点选目标（目标法术） */
   const kind = kindOf(c);
   const targeted = kind === 'spell' && !!spellTargetKind(c);
-  if(kind !== 'unit' && !targeted) return;
+  const freeCast = !targeted && kind !== 'unit';
   if(!canPlay(c)){ deny(c.cost > G.my.mana ? '法力不够' : '现在不能出牌'); return; }
   sfx('select');   /* 第108轮：抓起来了 */
   if(G.pending){ G.pending = null; render(); }
@@ -3562,7 +3583,9 @@ function dragStart(c, el, e){
   DRAG = {
     card:c, el, ph,
     spell: targeted,                 // 第39轮：这张是拖向目标的法术
+    freeCast,                        // 第196轮：无目标法术 / 武器 / 场地（拖到战场任意区域松手即出，短点也直接出）
     spellTgt: null,
+    castReady: false,
     gx: px - cx, gy: py - cy,
     x: px, y: py, vx:0, tilt:0, index:idx0,
     sx: px, sy: py, moved:false,     // 第44轮：没挪过 = 点击，不当失败的拖动
@@ -3622,6 +3645,13 @@ function dragHover(){
   if(!d) return;
   /* 第39轮：目标型法术 —— 不走战场落点，而是拾取目标 */
   if(d.spell){ spellHover(); return; }
+  /* 第196轮：无目标法术 / 武器 / 场地 —— 拖出底栏（y < 525）即亮战场提示可松手释放 */
+  if(d.freeCast){
+    const ready = d.y < 525;
+    d.castReady = ready;
+    $('#myBoard').classList.toggle('hover', ready);
+    return;
+  }
   const host = $('#myBoard');
   const hr = host.getBoundingClientRect();
   const ar = APPEL().getBoundingClientRect();
@@ -3745,6 +3775,20 @@ function dragEnd(){
       return;
     }
     if(d.spellTgt === null) toast('拖到目标身上松手，或点一下牌再点目标');
+    returnToHand(d);
+    updateHint();
+    return;
+  }
+
+  /* 第196轮：无目标法术 / 武器 / 场地 —— 短点或拖到战场上方松手均可顺畅释放 */
+  if(d.freeCast){
+    if((!d.moved || d.castReady) && canPlay(d.card)){
+      d.el.remove();
+      if(d.ph.parentNode) d.ph.remove();
+      playCard(d.card);
+      updateHint();
+      return;
+    }
     returnToHand(d);
     updateHint();
     return;
@@ -3904,6 +3948,13 @@ function aimPick(px, py){
     side = 'ai'; unit = null; box = av;
   }
   const ok = side && canAimAt(a.u, side, unit);
+  /* 第195轮：拖到非法目标上松手时给出明确原因，不再静默取消 */
+  a.badReason = '';
+  if(side && !ok){
+    if(unit && unit.stealth) a.badReason = '潜行随从暂时无法被指定';
+    else if(!unit && rushFaceBlocked(a.u)) a.badReason = '突袭刚上场这回合只能攻击随从，下回合可直击英雄';
+    else if(tauntUnits(side).length && !(unit && has(unit, 'taunt') && !unit.stealth)) a.badReason = '必须先攻击守护随从';
+  }
   const key = ok ? (unit ? 'u' + unit.uid : 'hero') : null;
   a.target = ok ? { side, unit } : null;
   if(a.tkey === key){ updateHint(); return; }
@@ -3972,7 +4023,8 @@ function aimEnd(){
     clickMyUnit(a.u);
     return;
   }
-  if(!tgt){                           // 空白处松手 = 取消
+  if(!tgt){                           // 空白处松手 = 取消；若停在非法目标上则给出规则提示
+    if(a.badReason) deny(a.badReason);
     G.sel = null;
     render(); updateHint();
     return;
@@ -4174,15 +4226,12 @@ function cardEl(c){
   el.innerHTML = faceHTML(faceOpt(c));
   el.addEventListener('click', e=>{ e.stopPropagation(); clickHand(c); });
   bindTip(el, ()=> ({ card:c }));
-  // 随从 + 目标型法术：按住拖动（Pointer Events，触屏也能拖）
-  if(kind === 'unit' || (kind === 'spell' && spellTargetKind(c))){
-    el.addEventListener('pointerdown', e=>{
-      if(e.button != null && e.button !== 0) return;
-      // 第38轮：无论能不能出牌都先吃掉默认行为，否则浏览器接管成原生图片拖拽
-      e.preventDefault(); e.stopPropagation();
-      dragStart(c, el, e);
-    });
-  }
+  // 所有可出手牌均支持拖动（随从 / 目标法术 / 无目标法术 / 武器 / 场地）
+  el.addEventListener('pointerdown', e=>{
+    if(e.button != null && e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation();
+    dragStart(c, el, e);
+  });
   return el;
 }
 
@@ -4204,7 +4253,13 @@ function unitEl(u, side){
   if(u.thawed) el.classList.add('thawed');
   if((CARD_BY_ID[u.id] || {}).rarity === 'legend') el.classList.add('leg');
 
-  const segs = (u.kw || []).map(k=> KW[k] ? KW[k].short : k);
+  /* 第196轮：场上实时状态与词条同步——破盾/现身/复生消耗后立刻移除对应词条，不再残留误导文字 */
+  const liveKw = (u.kw || []).filter(k =>
+    !(k === 'shield' && !u.shield) &&
+    !(k === 'stealth' && !u.stealth) &&
+    !(k === 'reborn' && !u.reborn)
+  );
+  const segs = liveKw.map(k=> KW[k] ? KW[k].short : k);
   /* 第41轮：被沉默的随从挂个标记 */
   if(u.silenced) segs.unshift('已沉默');
   /* 第40轮：专属被动 / 倒数状态也进候选（短标签） */
@@ -4241,7 +4296,7 @@ function unitEl(u, side){
                         : s === '回合末法伤' ? '末法伤'
                         : s === '回合末+3/+3' ? '末+3/+3'
                         : s === '超级嘲讽' ? '超嘲讽'
-                        : s === '受击成长' ? '受击长'
+                        : s === '受击成长' ? '成长'
                         : s;
   let kwTxt = '';
   if(u.frozen){
@@ -4250,7 +4305,10 @@ function unitEl(u, side){
   } else if(u.thawed){
     kwTxt = '刚解冻';                        // 第122轮：这回合打不了，写清楚
   } else if(segs.length){
-    kwTxt = shortLabel(segs[0]);
+    /* 第196轮：配合 fitCardTexts 缩放最多展示 2 条核心词条（如 守护·受击长 / 复生·吸血 / 潜行·回潜），防止关键被动在场上隐身 */
+    const uniq = [];
+    for(const s of segs){ const lb = shortLabel(s); if(lb && !uniq.includes(lb)) uniq.push(lb); }
+    kwTxt = uniq.slice(0, 2).join('·');
   }
   el.innerHTML = faceHTML({
     id:u.id, name:u.name, cost:u.cost, atk:u.atk, hp:u.hp, c:u.c,
@@ -4258,7 +4316,7 @@ function unitEl(u, side){
     rarity:(CARD_BY_ID[u.id] || {}).rarity,
     low: u.hp < u.maxHp
   });
-  bindTip(el, ()=> ({ card:CARD_BY_ID[u.id] || u, unit:u }));
+  bindTip(el, ()=> ({ card:CARD_BY_ID[u.id] || u, unit:u, side }));
   el.addEventListener('click', e=>{
     e.stopPropagation();
     if(side === 'ai'){ clickEnemyUnit(u); return; }
@@ -4322,14 +4380,25 @@ function tipHTML(data){
     h += '<div class="row"><span class="tag s">当前耐久</span><span class="tx">还能攻击 ' +
       data.weapon.dur + ' 次' + (G.my.heroAttacksLeft > 0 && G.phase === 'my' ? '，本回合可攻击' : '，本回合已攻击过') + '</span></div>';
   }
-  if(kind === 'spell' && spellTargetKind(c)){
-    const t = spellTargetKind(c);
-    const tn = t === 'any' ? '任意随从或英雄（敌我皆可）'
-             : t === 'enemy' ? '敌方随从或敌方英雄'
-             : '友方随从';
-    h += '<div class="hintline">目标：' + tn + ' · 按住拖到目标上松手，或点一下牌再点目标</div>';
-  } else if(kind === 'unit'){
-    h += '<div class="hintline">按住往我方战场拖，松手放下</div>';
+  /* 第196轮：区分手牌、我方场上随从、敌方场上随从与法术/武器，不再把我方手牌提示套到敌方随从头上 */
+  if(u){
+    if(data.side === 'ai'){
+      h += '<div class="hintline">敌方场上随从 · 点击或拖我方随从攻击</div>';
+    } else {
+      h += '<div class="hintline">' + (canAttackNow(u) ? '按住拖向敌方随从或英雄攻击，或点选目标' : '我方场上随从') + '</div>';
+    }
+  } else if(!data.weapon){
+    if(kind === 'spell' && spellTargetKind(c)){
+      const t = spellTargetKind(c);
+      const tn = t === 'any' ? '任意随从或英雄（敌我皆可）'
+               : t === 'enemy' ? '敌方随从或敌方英雄'
+               : '友方随从';
+      h += '<div class="hintline">目标：' + tn + ' · 按住拖到目标上松手，或点一下牌再点目标</div>';
+    } else if(kind === 'unit'){
+      h += '<div class="hintline">按住往我方战场拖，松手放下</div>';
+    } else {
+      h += '<div class="hintline">点一下即可打出，或按住拖到战场松手</div>';
+    }
   }
   return h;
 }
@@ -4460,9 +4529,25 @@ function renderNow(){
   paintBar($('#barMyMp'), G.my.mana, Math.max(1, G.my.maxMana, G.my.mana));
   paintAvatars();
   $('#coins').textContent = SAVE.coins;
-  $('#diffChip').textContent = (arenaMode && ARENA.active)
+  $('#diffChip').textContent = (arenaMode && G.arenaRound)
+    ? ('🏆 竞技场 ' + (G.arenaRound.idx + 1) + '/5 · ' + G.arenaRound.name.split(' · ')[0])
+    : (arenaMode && ARENA.active)
     ? ('🏆 竞技场 ' + (ARENA.wins + 1) + '/5 · ' + ARENA_ROUNDS[Math.min(4, ARENA.wins)].name.split(' · ')[0])
     : ((OPP_LOCK && OPP_NAME ? OPP_NAME + ' · ' : '') + 'Lv.' + G.diff + ' ' + DIFFS[Math.min(DIFFS.length - 1, G.diff - 1)].name);
+
+  /* 第196轮：同步双方牌库剩余张数徽章 */
+  const dnMy = G.my.deck.length, dnOp = G.ai.deck.length;
+  const bMy = $('#deckMy'), bOp = $('#deckOpp');
+  if(bMy){
+    $('#deckMyN').textContent = dnMy > 0 ? ('牌库 ' + dnMy) : '疲劳!';
+    bMy.classList.toggle('low', dnMy > 0 && dnMy <= 4);
+    bMy.classList.toggle('empty', dnMy === 0);
+  }
+  if(bOp){
+    $('#deckOppN').textContent = dnOp > 0 ? ('牌库 ' + dnOp) : '疲劳!';
+    bOp.classList.toggle('low', dnOp > 0 && dnOp <= 4);
+    bOp.classList.toggle('empty', dnOp === 0);
+  }
 
   paintOpHand();
 
@@ -4643,13 +4728,28 @@ $('#arenaNextBtn').addEventListener('click', ()=>{
   if(ARENA.active && !ARENA.drafting) arenaLaunchMatch();
   else openArenaModal();
 });
+/* 第196轮：去商店前记住当前约战对手参数，点「去打一局」回来不丢对手 */
+function gotoShopFromCards(url){
+  try{
+    if(OPP_LOCK){
+      const qs = new URLSearchParams();
+      qs.set('opp', String(G.diff));
+      if(OPP_NAME) qs.set('oppName', OPP_NAME);
+      if(OPP_CAST) qs.set('oppCast', OPP_CAST);
+      sessionStorage.setItem('neko_card_opp_v1', qs.toString());
+    } else {
+      sessionStorage.removeItem('neko_card_opp_v1');
+    }
+  }catch(e){}
+  location.href = url;
+}
 $('#contBtn').addEventListener('click', closeMenu);
-$('#deckBtn').addEventListener('click', ()=>{ location.href = 'shop.html?tab=deck'; });
-$('#menuShopBtn').addEventListener('click', ()=>{ location.href = 'shop.html'; });
+$('#deckBtn').addEventListener('click', ()=> gotoShopFromCards('shop.html?tab=deck'));
+$('#menuShopBtn').addEventListener('click', ()=> gotoShopFromCards('shop.html'));
 $('#menuHomeBtn').addEventListener('click', ()=>{ location.href = 'city_town.html?back=1'; });
 $('#againBtn').addEventListener('click', newGame);
-$('#shopBtn').addEventListener('click', ()=> location.href = 'shop.html');
-$('#shopBtn2').addEventListener('click', ()=> location.href = 'shop.html');
+$('#shopBtn').addEventListener('click', ()=> gotoShopFromCards('shop.html'));
+$('#shopBtn2').addEventListener('click', ()=> gotoShopFromCards('shop.html'));
 $('#backBtn').addEventListener('click', ()=>{
   // 第35轮：退出对战回开战前位置（neko_return_v1），不再固定传送便利店
   location.href = 'city_town.html?back=1';
@@ -4704,7 +4804,11 @@ fitStage();
 G.diff = OPP_LOCK || Math.max(1, Math.min(DIFFS.length, SAVE.diff || 2));
 newGame();
 if(_q27.get('arena')) openArenaModal();
-else openMenu();
+else {
+  /* 第195轮：首次进牌桌尚未真正开打，置 started=false 让主菜单显示「准备好就开局 / 开始对局」而非「对局暂停中 / 重新开局」 */
+  G.started = false;
+  openMenu();
+}
 updateHint();
 /* 第99轮：关页/切后台也把当前 SAVE 落盘。
  * 牌局本身不持久化（重开一局是既定规则），但难度/卡组偏好等

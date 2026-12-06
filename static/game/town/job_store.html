@@ -32,6 +32,11 @@ body{margin:0;min-height:100vh;background:#0a1420;display:flex;align-items:cente
   translate:-50% -190%;opacity:0;
   transition:translate .34s cubic-bezier(.3,.7,.3,1) .18s,opacity .3s ease .18s}
 #hud.on{translate:-50% 0;opacity:1}
+#exitJobBtn{pointer-events:auto;cursor:pointer;font-family:inherit;font-size:.76em;font-weight:700;
+  padding:.18em .72em;border-radius:1.4em;border:1.5px solid #b56586;
+  background:#fff6fa;color:#9b3e67;box-shadow:0 1.5px 0 rgba(122,74,54,.25);transition:filter .12s,transform .08s}
+#exitJobBtn:hover{filter:brightness(1.04);background:#ffe9f2}
+#exitJobBtn:active{transform:translateY(1px)}
 #hud span+span:not(:empty){border-left:1px solid rgba(90,58,42,.22);padding-left:.9em}
 #hud b{color:#c2497a;font-variant-numeric:tabular-nums}
 /* 剩 30 秒变红脉动，剩 10 秒加快 */
@@ -77,7 +82,7 @@ small{color:#a07a8c}
 
 <div id="scBg"><i></i></div>
 <div id="scStage">
-<div id="hud"><span id="hTime"></span><span id="hMoney"></span><span id="hServed"></span><span id="hCombo"></span></div>
+<div id="hud"><span id="hTime"></span><span id="hMoney"></span><span id="hServed"></span><span id="hCombo"></span><button id="exitJobBtn" type="button" title="提前结束本班次并按时长折算工资">提前下班 (Esc)</button></div>
 <div id="wrap">
   <canvas id="cv" width="688" height="688"></canvas>
 
@@ -575,10 +580,10 @@ function afterScan(){
   G.change={ need:Math.max(0,paid-total), given:0 };
   if(!G.change.need) return finishCheckout();
   G.mode='change';
-  $('#chTxt').textContent = '一共 ¥'+total+'，客人给了 ¥'+paid+'，应找 ¥'+G.change.need;
+  $('#chTxt').textContent = '一共 '+total+' 金币，客人给了 '+paid+' 金币，应找 '+G.change.need+' 金币';
   renderChange(); $('#change').classList.add('show');
 }
-function renderChange(){ $('#chGiven').textContent='已找 ¥'+G.change.given; }
+function renderChange(){ $('#chGiven').textContent='已找 '+G.change.given+' 金币'; }
 function coin(v){
   if(G.mode!=='change' || !G.change) return;
   const ch=G.change; ch.given+=v;
@@ -612,7 +617,7 @@ function finishCheckout(){
   G.money+=total; G.tips+=tip; G.served++; G.combo++; G.best=Math.max(G.best,G.combo);
   SND.comboUp(G.combo);           // 第111轮：连击升级（级数越高音越多越快越亮）
   if(tip>0) SND.tip(tip);         // 第111轮：小费（金额越大硬币越多）
-  toast('+¥'+total+'  小费¥'+tip+(G.combo>1?'  连击×'+G.combo:''),REG,'#d08a10');
+  toast('+'+total+' 金币  小费+'+tip+' 金币'+(G.combo>1?'  连击×'+G.combo:''),REG,'#d08a10');
   leave(c,true);
   G.scan=null; G.change=null; G.mode='play';
 }
@@ -625,7 +630,7 @@ function endShift(){
   $('#endTitle').textContent = '下班啦';
   $('#endTxt').innerHTML = '★'.repeat(st)+'☆'.repeat(3-st)+'<br>' +
     '服务客人 '+G.served+' 位　气走 '+G.angry+' 位<br>' +
-    '营业额 ¥'+G.money+'　最高连击 ×'+G.best+'<br>' +
+    '营业额 '+G.money+' 金币　最高连击 ×'+G.best+'<br>' +
     '<b style="color:#c2497a">工资：底薪 70 + 小费 '+tips+' = '+(70+tips)+' 金币</b><br>' +
     '<small>干了 4 小时，饱食度 -20</small>';
   $('#end').classList.add('show');
@@ -644,6 +649,7 @@ function earlyEnd(){
   $('#end').classList.add('show');
   SND.shiftEnd(0);                // 第111轮：提前下班只响下班铃，没有星级
 }
+$('#exitJobBtn').onclick = earlyEnd;
 let settledOnce = false;
 $('#backBtn').onclick = ()=>{
   if(settledOnce) return; settledOnce = true;
@@ -700,7 +706,7 @@ function update(dt){
   hudEl.classList.toggle('warn', left<=30 && left>10);
   hudEl.classList.toggle('warn2', left<=10 && left>0);
   $('#hTime').innerHTML = '⏰ <b>'+Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0')+'</b>';
-  $('#hMoney').innerHTML = '小费 <b>¥'+Math.min(50,G.tips)+'</b>（底薪70）';
+  $('#hMoney').innerHTML = '小费 <b>'+Math.min(50,G.tips)+' 金币</b>（底薪70）';
   $('#hServed').textContent = '😺 '+G.served+'　💢 '+G.angry;
   $('#hCombo').textContent = G.combo>1?'🔥 连击 ×'+G.combo:'';
 }

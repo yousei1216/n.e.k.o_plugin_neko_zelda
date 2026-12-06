@@ -16,25 +16,30 @@ window.HACHI_BOSS = (function(){
   const DRAW_SZ = 64;   /* 128px 源帧按 64px 绘，人物实高 ~49px，与悠怡 47px 几乎完全等高 */
   const FOOT_Y = 58;
 
-  /* ---- 预载 16 套动作精灵表 + 炸弹 / 龙虾抱枕 ---- */
+  /* ---- 第197轮：按需懒加载 16 套动作精灵表 + 炸弹 / 龙虾抱枕（只在进入奇怪的房间 2F 时才请求，避免主城退商店排队） ---- */
   const IMG = {};
+  let imgsLoaded = false;
   function loadImg(k, file){
     const im = new Image();
     im.onload = function(){ im.ok = true; };
     im.src = '../assets/hachi/' + file;
     IMG[k] = im;
   }
-  ['walk','atk','leap','throw'].forEach(function(act){
-    ['down','up','left','right'].forEach(function(dir){
-      loadImg(act + '_' + dir, act + '_' + dir + '.webp');
+  function ensureImgs(){
+    if(imgsLoaded) return;
+    imgsLoaded = true;
+    ['walk','atk','leap','throw'].forEach(function(act){
+      ['down','up','left','right'].forEach(function(dir){
+        loadImg(act + '_' + dir, act + '_' + dir + '.webp');
+      });
     });
-  });
-  loadImg('pillow', 'pillow.webp');
-  loadImg('bomb0', 'bomb0.webp');
-  loadImg('bomb1', 'bomb1.webp');
-  loadImg('bomb_hot', 'bomb_hot.webp');
+    loadImg('pillow', 'pillow.webp');
+    loadImg('bomb0', 'bomb0.webp');
+    loadImg('bomb1', 'bomb1.webp');
+    loadImg('bomb_hot', 'bomb_hot.webp');
+  }
 
-  function sp(k){ const im = IMG[k]; return (im && im.ok) ? im : null; }
+  function sp(k){ ensureImgs(); const im = IMG[k]; return (im && im.ok) ? im : null; }
 
   let H = null;          /* Boss 主状态对象 */
   let items = [];        /* 空中/地面的炸弹与龙虾抱枕 */

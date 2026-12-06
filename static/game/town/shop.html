@@ -57,9 +57,10 @@
     animation:float 3.4s ease-in-out infinite}
   /* 第85轮：新卡包是正面竖版插画，不再左右歪斜（旧紫方块才需要斜着摆） */
   @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-  .pack::after{content:'5';position:absolute;right:-8px;top:-8px;width:30px;height:30px;
-    border-radius:50%;display:flex;align-items:center;justify-content:center;
-    font-size:14px;font-weight:700;color:#4a1024;
+  .pack::after{content:'5张';position:absolute;right:-10px;top:-8px;width:auto;min-width:34px;height:24px;
+    padding:0 7px;border-radius:999px;display:flex;align-items:center;justify-content:center;
+    font-size:11.5px;font-weight:800;color:#4a1024;letter-spacing:.02em;white-space:nowrap;
+    border:2px solid #5a3340;box-shadow:0 2px 0 rgba(60,25,35,.25);
     background:radial-gradient(circle at 38% 32%,#fff,#ffc0d8 60%,#e06c95)}
   .buy{width:100%;padding:12px;border-radius:10px;cursor:pointer;font-size:15px;font-family:inherit;
     letter-spacing:.1em;color:#4a1024;font-weight:700;
@@ -215,7 +216,17 @@
   .card .txt.tight{font-size:5.9cqw;line-height:1.12}
   .card .txt.tight2{font-size:4.6cqw;line-height:1.1}
   .card.leg{filter:drop-shadow(0 0 8px rgba(255,196,90,.5)) drop-shadow(0 5px 10px rgba(0,0,0,.5))}
-  .card.locked{filter:grayscale(1) brightness(.42);cursor:default}
+  .card.locked{filter:grayscale(1) brightness(.42);cursor:pointer}
+  /* 第196轮：未解锁传说卡走星辉紫金神秘剪影，防剧透且更有收藏质感 */
+  .card.masked{filter:brightness(.96) saturate(1.05);cursor:pointer}
+  .card.masked .art{position:relative;background:radial-gradient(circle at 50% 40%,#5b3868,#281534 78%,#1a0d24)!important}
+  .card.masked .art img{filter:brightness(.14) sepia(1) hue-rotate(245deg) saturate(1.6) opacity(.55)!important}
+  .card.masked .art::after{content:"✦";position:absolute;inset:0;display:grid;place-items:center;
+    font-size:32px;color:rgba(255,226,150,.72);text-shadow:0 0 12px rgba(255,205,110,.65);pointer-events:none}
+  .card.masked .nm{letter-spacing:.14em;opacity:.92}
+  #bagChip{cursor:pointer;transition:transform .1s,filter .12s}
+  #bagChip:hover{filter:brightness(1.04);transform:translateY(-1px)}
+  #bagChip:active{transform:translateY(1px)}
   .card.locked:hover{transform:none}
   .card .own{position:absolute;right:6%;bottom:3%;padding:1px 5px;border-radius:8px;
     font-size:9px;font-weight:700;color:#4a1024;background:rgba(255,235,245,.92)}
@@ -472,7 +483,7 @@
     border:5px solid transparent;border-top:7px solid var(--cream);border-bottom:0}
   .packbox{gap:8px}
   .pack{width:97px;height:148px}
-  .pack::after{width:26px;height:26px;font-size:12px}
+  .pack::after{min-width:32px;height:22px;padding:0 6px;font-size:11px}
   .pity{color:#8a6070}
   .pity b{color:#b07c00}
   .buy{border:2.5px solid var(--ink);box-shadow:0 4px 0 var(--ink);border-radius:12px;
@@ -542,14 +553,11 @@
     transform:translateY(-4px)}
   .good .gn{font-size:12.5px;color:var(--ink);font-weight:800}
   .good .gf{font-size:10.5px;color:#8a6070;font-weight:700}
-  .good .gb{width:auto;min-width:86%;padding:3px 10px 3px 16px;border-radius:5px 10px 10px 5px;
+  .good .gb{width:auto;min-width:86%;padding:3px 12px;border-radius:10px;
     background:#fff;border:2px solid var(--ink);color:var(--ink);font-weight:900;font-size:11.5px;
     position:relative;box-shadow:0 2px 0 rgba(60,25,35,.25);white-space:nowrap}
-  .good .gb::before{content:"";position:absolute;left:5px;top:50%;width:4px;height:4px;
-    margin-top:-2px;border-radius:50%;background:var(--ink)}
   .good .gb:disabled{opacity:.5}
   .good .gb.free{background:#e0fff0;border-color:#1f8a5a;color:#205e4b}
-  .good .gb.free::before{background:#1f8a5a}
   /* 第86轮：角标是 .good(flex列) 的绝对定位子项——只写 top/right 时 left/bottom
    * 落回 flex 静态位（center/flex-end），四边全定 → 被拉成整格紫巨块。
    * 显式 left/bottom:auto + max-content，钉死在右上角当小徽章。
@@ -689,7 +697,7 @@
                 <span class="df cost" data-dc="5">5费</span>
                 <span class="df cost" data-dc="6+">6+费</span>
                 <span class="spacer"></span>
-                <span class="dsep">左键加入 · 右键移出（普通/稀有2，史诗1，传说最多2）</span>
+                <span class="dsep">左键加入 · 右键移出（普通/稀有2张，史诗/传说各1张，全卡组最多2张传说）</span>
               </div>
               <div class="poolgrid" id="poolGrid"></div>
             </div>
@@ -832,7 +840,7 @@ const SHOP_CFG = {
   }
 };
 const CFG = SHOP_CFG[GOODS_MODE] || SHOP_CFG.store;
-/* 主题色注入 + 店内墙纸 + 店员立绘 */
+/* 主题色注入 + 店内墙纸 + 店员立绘 + 第195轮：记住当前店长姓名防止回主城变成？？？ */
 (function(){
   const app = $('#app');
   for(const k in CFG.theme) app.style.setProperty('--'+k, CFG.theme[k]);
@@ -840,7 +848,27 @@ const CFG = SHOP_CFG[GOODS_MODE] || SHOP_CFG.store;
   $('#keeperImg').src = CFG.keeper.src;
   $('#kName').textContent = CFG.keeper.name;
   $('#shopTitle').innerHTML = CFG.name + '<small>' + CFG.sub + '</small>';
+  const KEEPER_NPC_ID = { store:'s001', cake:'s006', cafe:'clerk', clinic:'touyu', tavern:'rin', bakery:'lasty' };
+  const kid = KEEPER_NPC_ID[GOODS_MODE || 'store'];
+  if(kid){
+    try{
+      const raw = JSON.parse(localStorage.getItem('neko_dlg_v1') || '{}') || {};
+      if(!raw.flags) raw.flags = {};
+      if(!raw.seen) raw.seen = {};
+      if(!raw.known) raw.known = {};
+      if(!raw.known[kid]){
+        raw.known[kid] = true;
+        localStorage.setItem('neko_dlg_v1', JSON.stringify(raw));
+      }
+    }catch(e){}
+  }
 })();
+function bumpBagBadge(n){
+  try{
+    const cur = parseInt(localStorage.getItem('neko_bag_badge_v1') || '0', 10) || 0;
+    localStorage.setItem('neko_bag_badge_v1', String(Math.max(0, cur + (n || 1))));
+  }catch(e){}
+}
 /* 店员说话（气泡弹一下）+ 买东西时跳一下 */
 let kSayT = 0;
 function keeperSay(s){
@@ -964,7 +992,8 @@ function cardNode(c, opts){
   opts = opts || {};
   const el = document.createElement('div');
   const kind = cardKind(c);
-  el.className = 'card k-' + kind + (c.rarity === 'legend' ? ' leg' : '') + (opts.locked ? ' locked' : '');
+  const masked = !!(opts.locked && c.rarity === 'legend');
+  el.className = 'card k-' + kind + (c.rarity === 'legend' ? ' leg' : '') + (opts.locked ? ' locked' : '') + (masked ? ' masked' : '');
   el.dataset.rarity = c.rarity;                    // 第122轮（A2019）：稀有度美化用
   const artStyle = kind === 'spell'
     ? 'background:linear-gradient(160deg,#9a72c4,#3d2a52);color:#f7e9ff'
@@ -980,20 +1009,20 @@ function cardNode(c, opts){
                    : (kind === 'unit' ? c.name[0] : '\u2726');
   const bgStyle = (!art && gl) ? ('background:' + gl.bg) : artStyle;
   /* 第39轮：武器左下攻击 / 右下耐久；法术与场地不显示数值 */
-  const nums = kind === 'unit'
+  const nums = masked ? '' : kind === 'unit'
     ? '<div class="atk">'+c.atk+'</div><div class="hp2">'+c.hp+'</div>'
     : kind === 'weapon'
     ? '<div class="atk">'+c.weapon.atk+'</div><div class="hp2 dur">'+c.weapon.dur+'</div>'
     : '';
   el.innerHTML =
-    '<div class="art" style="'+bgStyle+'">'+(art ? '<img src="'+art+'" alt="" draggable="false">' : glyph)+'</div>' +
+    '<div class="art" style="'+bgStyle+'">'+(art ? '<img src="'+art+'" alt="" draggable="false">' : (masked ? '<span class="gart">？</span>' : glyph))+'</div>' +
     '<img class="frame" src="'+framePath(c)+'" alt="" draggable="false">' +
-    '<div class="cost">'+c.cost+'</div>' +
-    '<div class="nm">'+c.name+'</div>' +
-    '<div class="txt">'+cardText(c)+'</div>' + nums +
+    '<div class="cost">'+(masked ? '?' : c.cost)+'</div>' +
+    '<div class="nm">'+(masked ? '？？？' : c.name)+'</div>' +
+    '<div class="txt">'+(masked ? '神秘传说卡' : cardText(c))+'</div>' + nums +
     (opts.rarity ? '<div class="rarity" style="background:'+RARITY[c.rarity].color+'"></div>' : '');
   if(opts.onClick) el.addEventListener('click', opts.onClick);
-  bindTip(el, c);
+  if(!masked) bindTip(el, c);
   return el;
 }
 
@@ -1062,10 +1091,13 @@ function bindTip(el, c){
 function render(){
   $('#coins').textContent = SAVE.coins;
   $('#mint').textContent = SAVE.mint;
+  const invNowTop = invLoad();
+  const bagUsed = new Set(invNowTop.bag).size;
+  if($('#bagChip')) $('#bagChip').textContent = '🎒 背包 ' + bagUsed + '/' + bagMax();
   const kinds = ownedKinds(SAVE);
   $('#prog').textContent = '已收集 ' + kinds + ' / ' + CARDS.length;
   $('#pity').innerHTML = SAVE.pity > 0
-    ? '距上次史诗 <b>' + (PITY_EPIC - SAVE.pity) + '</b> 包'
+    ? '再拆 <b>' + Math.max(1, PITY_EPIC - SAVE.pity) + '</b> 包必出史诗'
     : '每 10 包必出 1 张史诗';
   const bagN = bagPackCount();
   $('#buyBtn').disabled = SAVE.coins < PACK_PRICE && bagN === 0;
@@ -1158,6 +1190,8 @@ function setTab(t, silent){
   $('#deckPane').classList.toggle('on', t === 'deck');
   if(t === 'goods') renderGoods();
   if(t === 'sell') renderSell();
+  if(t === 'col') $('#prog').textContent = '已收集 ' + ownedKinds(SAVE) + ' / ' + CARDS.length;
+  if(t === 'deck') $('#prog').textContent = '卡组构筑 · ' + deckIds().length + ' / ' + DECK_SIZE + ' 张';
 }
 /* 第27轮：商品页签 */
 /* 图标裁切：外层 52px 溢出隐藏，内层整张 2x 表按格偏移（file:// 下 canvas 会污染，不用 toDataURL） */
@@ -1340,6 +1374,7 @@ function renderGoods(){
       inv.bag.push(id);
       if(isTavern) tavernMark(id, inv);
       localStorage.setItem('neko_inv_v1', JSON.stringify(inv));
+      bumpBagBadge(1);
       toast(isTavern ? '琳递给你一份' + it.name + '，不要钱哦~'
         : id === 'pack' ? '卡包放进背包啦，回主城打开背包拆包' : '买下 ' + it.name + '，放进背包');
       /* 第84轮：购买反馈——飞背包 + 金币飘字 + 收银叮 + 店员跳一下说一句 */
@@ -1650,27 +1685,32 @@ function renderDetail(){
   if(!detailId){ box.classList.remove('show'); return; }
   const c = CARD_BY_ID[detailId];
   const owned = ownedCount(SAVE, c.id);
+  const masked = !owned && c.rarity === 'legend';
   const cost = RARITY[c.rarity].craft;
   box.classList.add('show');
   box.innerHTML = '';
   const row = document.createElement('div');
   row.className = 'row';
-  row.appendChild(cardNode(c, {}));
+  row.appendChild(cardNode(c, { locked: !owned }));
   const meta = document.createElement('div');
   meta.className = 'meta';
   const kind = cardKind(c);
   const kindName = kind === 'spell' ? '法术' : kind === 'weapon' ? '武器' : kind === 'field' ? '场地' : '随从';
   const stat = kind === 'unit' ? ' · ' + c.atk + '/' + c.hp
              : kind === 'weapon' ? ' · ' + c.weapon.atk + ' 攻 / ' + c.weapon.dur + ' 耐久' : '';
-  meta.innerHTML = '<b>' + c.name + '</b>' +
-    '<div class="r" style="color:' + RARITY[c.rarity].color + '">' + RARITY[c.rarity].name +
-    ' · ' + c.cost + ' 费 · ' + kindName + stat + '</div>' +
-    '<div>' + (owned ? '已拥有 ×' + owned : '未拥有') + '</div>';
+  meta.innerHTML = masked
+    ? '<b>？？？</b>' +
+      '<div class="r" style="color:' + RARITY[c.rarity].color + '">' + RARITY[c.rarity].name + ' · 神秘传说卡</div>' +
+      '<div>未解锁（开包或合成即可揭晓真容）</div>'
+    : '<b>' + c.name + '</b>' +
+      '<div class="r" style="color:' + RARITY[c.rarity].color + '">' + RARITY[c.rarity].name +
+      ' · ' + c.cost + ' 费 · ' + kindName + stat + '</div>' +
+      '<div>' + (owned ? '已拥有 ×' + owned : '未拥有') + '</div>';
   /* 第122轮：说明区不再塞进窄栏、也不再写死浅粉 inline 色，整块挪到卡片下方。
    * 每一条 = 小标签胶囊 + 正文，深色/奶油两套皮肤各有一套配色。 */
   const desc = document.createElement('div');
   desc.className = 'desc';
-  const rows = cardDetail(c);
+  const rows = masked ? [{ tag:'神秘', text:'尚未收入图鉴的传说卡牌。开启卡包或在下方消耗猫薄荷合成即可解锁全貌！' }] : cardDetail(c);
   desc.innerHTML = rows.length
     ? rows.map(r=>'<div class="drow"><span class="dtag">' + r.tag + '</span>' +
         '<span class="dtx">' + r.text + '</span></div>').join('')
@@ -1714,6 +1754,7 @@ function buyPackToBag(){
   sfx107('spend', .5);   /* 第107轮：买卡包=消费 */
   inv.bag.push('pack');
   localStorage.setItem('neko_inv_v1', JSON.stringify(inv));
+  bumpBagBadge(1);
   toast('卡包放进背包啦，回主城打开背包拆包');
   render();
   return true;
@@ -1972,7 +2013,16 @@ $('#clearBtn').addEventListener('click', ()=>{
 });
 
 /* ---- 其他 ---- */
-$('#playBtn').addEventListener('click', ()=> location.href = 'cards.html?from=shop');
+$('#bagChip').addEventListener('click', ()=>{
+  setTab('sell');
+  render();
+  toast('已切换到背包出售页（查看/回收背包物品）');
+});
+$('#playBtn').addEventListener('click', ()=>{
+  let savedOpp = '';
+  try{ savedOpp = sessionStorage.getItem('neko_card_opp_v1') || ''; }catch(e){}
+  location.href = savedOpp ? ('cards.html?' + savedOpp + '&from=shop') : 'cards.html?from=shop';
+});
 $('#arenaShopBtn').addEventListener('click', ()=> location.href = 'cards.html?arena=1&from=shop');
 /* 第83轮：「退出商店」——回进店前站的地方（saveReturnPoint 存的原位） */
 function exitShop(){ location.href = 'city_town.html?back=1'; }
@@ -1992,6 +2042,11 @@ function stepTab(d){
 addEventListener('keydown', e=>{
   if(e.repeat) return;
   const c = e.code;
+  if(c === 'Escape'){
+    if(detailId){ e.preventDefault(); detailId = null; renderDetail(); return; }
+    if(!opening){ const tp = $('#tip'); if(tp && tp.classList.contains('on')){ e.preventDefault(); hideTip(); return; } }
+    return;
+  }
   if(c !== 'KeyK' && c !== 'KeyQ' && c !== 'KeyE') return;
   /* 开包结果：K/E 都当「收下」（E 原本就能收） */
   if(opening){

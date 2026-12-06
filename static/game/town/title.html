@@ -111,12 +111,16 @@ canvas{inset:0;width:100%;height:100%}
 .srow .sn i{position:static;font-style:normal;font-size:1.7cqh;color:var(--cyan)}
 .srow .sd{position:static;flex:1;font-size:2.1cqh;line-height:1.5}
 .srow .sd small{position:static;display:block;opacity:.55;font-size:1.7cqh}
-#credits .roll{position:relative !important;height:34cqh;overflow:hidden;
-  -webkit-mask:linear-gradient(#0000,#000 15%,#000 85%,#0000);mask:linear-gradient(#0000,#000 15%,#000 85%,#0000)}
-#credits .inner{left:0;right:0;text-align:center;line-height:2.1;font-size:2.4cqh}
-#credits .inner b{position:static;display:block;color:var(--cyan);font-size:2cqh;margin-top:1.6cqh}
-#credits.on .inner{animation:roll 14s linear infinite}
-@keyframes roll{from{transform:translateY(34cqh)}to{transform:translateY(-100%)}}
+#credits .roll{position:relative !important;height:36cqh;overflow-y:auto;overflow-x:hidden;
+  padding:1.2cqh 1cqh;scrollbar-width:none;border-radius:1.4cqh;background:rgba(6,14,40,.42)}
+#credits .roll::-webkit-scrollbar{display:none}
+#credits .inner{position:relative !important;left:0;right:0;text-align:center;line-height:2.05;
+  font-size:2.35cqh;color:#fff7e3;text-shadow:0 1px 4px rgba(0,0,0,.75)}
+#credits .inner b{position:static;display:block;color:var(--cyan);font-size:2.1cqh;margin-top:1.5cqh;
+  letter-spacing:.12em}
+#credits .inner b:first-child{margin-top:0}
+#credits.on .inner{animation:roll 18s ease-in-out 1.4s infinite alternate}
+@keyframes roll{0%{transform:translateY(0)}100%{transform:translateY(min(0px, calc(33cqh - 100%)))}}
 
 /* iris transition */
 #iris{inset:0;background:#000;pointer-events:none;clip-path:circle(150% at 50% 50%);
@@ -196,7 +200,7 @@ canvas{inset:0;width:100%;height:100%}
 <script>
 // ===== Config（第32轮：A1529 样板接入 N.E.K.O）=====
 const LOGO_SRC = '../assets/ui/logo_hd.webp';
-const VERSION  = 'v0.0.5 · 试玩版';
+const VERSION  = 'v0.0.6 · 试玩版';
 const SAVE_KEY = 'neko_town_state_v1';        // 主城存档
 const SET_KEY  = 'neko_settings_v1';          // 与 city_town 的 SETTINGS 共用
 const FIREFLIES = 46, LEAVES = 10;

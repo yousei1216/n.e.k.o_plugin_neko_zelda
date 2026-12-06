@@ -8,15 +8,20 @@ window.RUIN_MAP = (function(){
   const TS = 48;
   const ROOMS = () => window.FD_ROOMS || [];
   const IMG = {};
-  ['bud_closed','bud_open','block','plate_off','plate_on','gate_closed','gate_open',
-   'pedal0','pedal1','pedal2','oneway_door','chest_closed','chest_open','rail','white','vine'
-  ].forEach(function(n){
-    const im = new Image();
-    im.onload = function(){ im.ok = true; };
-    im.src = '../assets/flowerdun/' + n + '.webp';
-    IMG[n] = im;
-  });
-  function sp(n){ const im = IMG[n]; return (im && im.ok) ? im : null; }
+  let imgsLoaded = false;
+  function ensureRuinImgs(){
+    if(imgsLoaded) return;
+    imgsLoaded = true;
+    ['bud_closed','bud_open','block','plate_off','plate_on','gate_closed','gate_open',
+     'pedal0','pedal1','pedal2','oneway_door','chest_closed','chest_open','rail','white','vine'
+    ].forEach(function(n){
+      const im = new Image();
+      im.onload = function(){ im.ok = true; };
+      im.src = '../assets/flowerdun/' + n + '.webp';
+      IMG[n] = im;
+    });
+  }
+  function sp(n){ ensureRuinImgs(); const im = IMG[n]; return (im && im.ok) ? im : null; }
   /* 第168轮：在 ruin_map.js 内建 RUIN_NIMG 加载器（之前只挂在 flowerdun.js 里，
    * 主城 city_town.html 不加载 flowerdun.js 导致全部 7 类深层新素材静默失效！） */
   const NIMG = {};

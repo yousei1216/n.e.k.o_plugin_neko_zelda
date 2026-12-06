@@ -1,6 +1,6 @@
 [project]
 name = "neko_zelda"
-version = "0.0.5"
+version = "0.0.6"
 description = "林悠怡传说 —— N.E.K.O 箱庭冒险 RPG 插件"
 requires-python = ">=3.11"
 dependencies = []

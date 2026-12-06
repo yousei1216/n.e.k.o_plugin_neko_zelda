@@ -76,7 +76,7 @@ const Keys=(()=>{
   {id:'barrage',g:'战斗',n:'C酱弹幕',d:['KeyL']},{id:'lock',g:'战斗',n:'锁定 / 解除目标',d:['KeyQ']},
   {id:'lockNext',g:'战斗',n:'切换目标（锁定中）',d:['Tab']},
   {id:'itemUse',g:'战斗',n:'使用当前道具',d:['Digit1'],nw:1},{id:'itemNext',g:'战斗',n:'切换下一个道具',d:['Digit2'],nw:1},
-  {id:'menu',g:'菜单',n:'主菜单（对话中=自动播放）',d:['KeyO']},{id:'menuBag',g:'菜单',n:'直达背包页',d:['KeyU','KeyI']},
+  {id:'menu',g:'菜单',n:'主菜单',d:['KeyO']},{id:'menuBag',g:'菜单',n:'直达背包页',d:['KeyU','KeyI']},
   {id:'menuPrev',g:'菜单',n:'上一个页签',d:['KeyQ']},{id:'menuNext',g:'菜单',n:'下一个页签',d:['KeyE']},
   {id:'invUse',g:'菜单',n:'使用选中物品',d:['KeyJ']},{id:'invDrop',g:'菜单',n:'扔1个',d:['KeyX']},
   {id:'invSort',g:'菜单',n:'整理背包',d:['KeyR']},{id:'invPick',g:'菜单',n:'拿起 / 放下（自定义位置）',d:['Space','KeyF'],nw:1},
@@ -339,20 +339,31 @@ const NekoKeysUI=(()=>{
    const card=nkEl('section','nkK-g'), t=nkEl('div','nkK-gt'), rb=nkEl('button','nkK-btn sm','恢复本组'); two(rb,()=>Keys.reset(g));
    t.append(nkEl('b','',g),rb); card.append(t);
    Keys.ACT.filter(a=>a.g===g).forEach(a=>{
+    const unlocked = !ADAPTER.isActUnlocked || ADAPTER.isActUnlocked(a.id);
+    const dispName = unlocked ? (ADAPTER.actLabel ? ADAPTER.actLabel(a) : a.n) : '？？？';
     const row=nkEl('div','nkK-row'), ks=nkEl('span','nkK-ks'), cur=Keys.get(a.id);
-    row.append(nkEl('span','nkK-n',a.n));
-    [0,1].forEach(i=>{ const c=cur[i], b=nkEl('button','nkK-slot'+(c?'':' empty')+(c&&Keys.conf(a.id,c)?' bad':''));
-     b.dataset.id=a.id; b.dataset.i=i; b.append(nkEl('kbd','nk-key',c?Keys.text(c):'+')); b.onclick=()=>listen(a.id,i,b); ks.append(b); });
-    row.append(ks); if(!cur.some(Boolean)) row.classList.add('none'); card.append(row); });
+    row.append(nkEl('span','nkK-n',dispName));
+    if(!unlocked){
+     const lockBadge=nkEl('span','nkK-sub','未解锁');
+     lockBadge.style.opacity='0.55';
+     ks.append(lockBadge);
+     row.style.opacity='0.65';
+    } else {
+     [0,1].forEach(i=>{ const c=cur[i], b=nkEl('button','nkK-slot'+(c?'':' empty')+(c&&Keys.conf(a.id,c)?' bad':''));
+      b.dataset.id=a.id; b.dataset.i=i; b.append(nkEl('kbd','nk-key',c?Keys.text(c):'+')); b.onclick=()=>listen(a.id,i,b); ks.append(b); });
+    }
+    row.append(ks); if(unlocked&&!cur.some(Boolean)) row.classList.add('none'); card.append(row); });
    body.append(card); });
-  body.append(nkEl('div','nkK-fix','固定键位：Esc 关闭/取消；对话中 1-9 选项；菜单里 1-7 切页；方向键选择格子。移动、战斗、调试同时生效，互相不能重复；菜单是另一个场景，可以和它们用同一个键（如 Q）。'));
+  body.append(nkEl('div','nkK-fix','固定键位：Esc 关闭/取消；对话中 P 自动播放 / K 跳过 / L 记录 / 1-9 选项；菜单里 1-8 切页；方向键选择格子。移动、战斗、调试同时生效，互相不能重复；菜单是另一个场景，可以和它们用同一个键（如 Q）。'));
   if(fk){ const b=body.querySelector('[data-id="'+fk.split(':')[0]+'"][data-i="'+fk.split(':')[1]+'"]'); if(b) b.focus(); } }
  function listen(id,i,b){ stopL(); hideConf(); L={id,i,b}; b.classList.add('on'); b.firstChild.textContent='请按下新按键…'; }
  function stopL(){ if(!L) return; const b=L.b; L=null; if(b.isConnected){ b.classList.remove('on'); render(); } }
  function showConf(){ const {id,i,c,o}=P, old=Keys.get(id)[i]; bar.textContent='';
-  const sw=nkEl('button','nkK-btn',old?'交换（「'+o.n+'」改用 '+Keys.text(old)+'）':'改绑（「'+o.n+'」变为未绑定）'), no=nkEl('button','nkK-btn sm','取消');
+  const oUnl = !ADAPTER.isActUnlocked || ADAPTER.isActUnlocked(o.id);
+  const oName = oUnl ? (ADAPTER.actLabel ? ADAPTER.actLabel(o) : o.n) : '？？？';
+  const sw=nkEl('button','nkK-btn',old?'交换（「'+oName+'」改用 '+Keys.text(old)+'）':'改绑（「'+oName+'」变为未绑定）'), no=nkEl('button','nkK-btn sm','取消');
   sw.onclick=()=>{ const q=P; hideConf(); Keys.swap(q.id,q.i,q.c); }; no.onclick=hideConf;
-  bar.append(nkEl('span','','「'+Keys.text(c)+'」已被「'+o.n+'」使用'),sw,no); bar.classList.add('show'); sw.focus(); }
+  bar.append(nkEl('span','','「'+Keys.text(c)+'」已被「'+oName+'」使用'),sw,no); bar.classList.add('show'); sw.focus(); }
  function hideConf(){ P=null; bar.classList.remove('show'); }
  Keys.hook((e,c)=>{
   if(!root||root.hidden||!root.isConnected) return false;

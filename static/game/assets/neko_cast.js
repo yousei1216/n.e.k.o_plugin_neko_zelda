@@ -363,8 +363,17 @@
     }
     const h = document.createElement('div');
     h.className = 'nkc-h nkc-new ' + histSide(side);
-    if (card.img) h.style.backgroundImage = 'url("' + card.img + '")';
-    h.innerHTML = '<span class="nkc-hc"></span><span class="nkc-hx"></span>' +
+    if (card.img) {
+      h.style.backgroundImage = 'url("' + card.img + '")';
+    } else if (card.glyph) {
+      h.style.background = card.bg || 'linear-gradient(155deg,#ffe9a8,#d99a32)';
+      h.style.display = 'flex';
+      h.style.alignItems = 'center';
+      h.style.justifyContent = 'center';
+      h.style.fontSize = '22px';
+    }
+    h.innerHTML = (card.img ? '' : (card.glyph ? '<span style="line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))">' + card.glyph + '</span>' : '')) +
+      '<span class="nkc-hc"></span><span class="nkc-hx"></span>' +
       '<div class="nkc-tip"><div class="nkc-who"></div><b></b><div class="nkc-txt"></div>' +
       '<div class="nkc-res"></div></div>';
     h.querySelector('.nkc-hc').textContent = card.cost != null ? card.cost : '';
