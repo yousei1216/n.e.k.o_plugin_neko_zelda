@@ -194,7 +194,7 @@ const MU = { cw:48, ch:48, foot:42, frames:5, atkFrames:6, hp:26, dmg:7, heavy:1
  * 和引擎通用的 DIR_ROW（下/右/上/左）不同，所以单独给一份 rows。 */
 /* 第129轮：攻击表重排成 280 宽格（每侧留 28px，跨帧溢出的"半个拳头"已裁掉），
  * 格宽单独用 acw，绘制仍按 ds 缩到和走路表一样大。 */
-const BIG = { cw:112, acw:140, ch:112, foot:109, ds:96/112, frames:5, atkFrames:5,
+const BIG = { cw:112, acw:140, ch:112, foot:99, moveFeet:[96, 98, 98.5, 98], ds:96/112, frames:5, atkFrames:5,
               rows:{ down:0, left:1, right:2, up:3 },
               hp:120, dmg:60, chase:210, windup:0.95, rushDur:0.45, rushSpeed:260,
               hitR:46, restDur:1.3, speed:14, gap:70 };
@@ -481,6 +481,7 @@ function spawnMob(type, x, y){
     /* 第64轮新小怪字段；第103轮 waterOk：泡泡蛙能下湖（黄遮罩豁免） */
     fly:type === 'bat', z:type === 'bat' ? 14 : 0, waterOk:type === 'frog',
     ph:Math.random()*6.28, ph2:Math.random()*6.28, homeX:x, homeY:y,
+    shotRes:0, shotResHold:0,
     dashCd:1 + Math.random()*1.5, fuse:0, fuseMax:0, cool:0 };
   ST.slimes.push(s);
   return s;
@@ -531,6 +532,11 @@ function touchUpdate(s){
 function slimeUpdate(s, dt){
   if(s.dead){ s.deadT += dt; return; }
   if(s.hurt > 0) s.hurt -= dt;
+  /* 第200轮：C酱弹幕击退抗性——停止受到弹幕 3.5s 后平滑衰减回 0 */
+  if(s.shotRes > 0){
+    if(s.shotResHold > 0) s.shotResHold = Math.max(0, s.shotResHold - dt);
+    else s.shotRes = Math.max(0, s.shotRes - dt * 0.45);
+  }
   /* 第82轮：野怪「视力 + 巡逻区」——
    * 玩家持剑进入视力圈（cfg.chase）→ 激怒，走各自完整的追击/攻击状态机；
    * 脱战（拉出 leash 或玩家没了战斗手段）→ 回家继续巡逻。
@@ -698,7 +704,7 @@ function bigmushUpdate(s, dt){
     s.wind += dt;
     faceTo(s, dx, dy);
     if(s.wind >= BIG.windup){
-      s.st = 'atk'; s.atkT = 0; s.hitDone = false;
+      s.st = 'atk'; s.atkT = 0; s.hitDone = false; s.punchFx = false;
       s.lx = dx/(d||1); s.ly = dy/(d||1);
       sfx('push', .5);
     }
@@ -707,12 +713,20 @@ function bigmushUpdate(s, dt){
   if(s.st === 'atk'){
     s.atkT += dt;
     if(s.atkT < BIG.rushDur){
-      const v = BIG.rushSpeed*dt;
+      /* 第200轮：先低姿冲刺贴近(帧1)，冲出后再摆臂出拳(帧2→帧3重拳) */
+      const u = s.atkT / BIG.rushDur;
+      const spdMul = u < 0.38 ? 1.35 : u < 0.85 ? 0.85 : 0.35;
+      const v = BIG.rushSpeed * spdMul * dt;
       let wall = false;
       const nx = s.x + s.lx*v, ny = s.y + s.ly*v;
       if(!mobBlk(s, nx, s.y)) s.x = nx; else wall = true;
       if(!mobBlk(s, s.x, ny)) s.y = ny; else wall = true;
-      if(!s.hitDone && Math.hypot(p.x-s.x, p.y-s.y) < BIG.hitR){
+      if(!s.punchFx && u >= 0.42){
+        s.punchFx = true;
+        dust(s.x, s.y, 4);
+        ST.arcs.push({ x:s.x + s.lx*22, y:s.y - 26 + s.ly*14, ang:Math.atan2(s.ly, s.lx), t:0, dur:0.18, r:26, heavy:true });
+      }
+      if(!s.hitDone && u >= 0.30 && Math.hypot(p.x-s.x, p.y-s.y) < BIG.hitR){
         s.hitDone = true;
         hurtPlayer(s, BIG.dmg, true);
         shake(0.26, -s.lx*7, -s.ly*7);
@@ -1240,7 +1254,7 @@ function safeRevive(){
   }
   return base;   /* 极端兜底：至少回到候选点而不是原地 */
 }
-function hurtSlime(s, dmg, fromX, fromY, heavy){
+function hurtSlime(s, dmg, fromX, fromY, heavy, isShot){
   if(s.dead) return false;
   /* 晶石缩壳：无敌，弹刀火花 + 叮当声（第103轮：野外首次弹刀顺带弹幕教学） */
   if(s.type === 'crab' && (s.st === 'shell' || s.st === 'hideIn')){
@@ -1265,12 +1279,29 @@ function hurtSlime(s, dmg, fromX, fromY, heavy){
   if(s.hpLag == null) s.hpLag = s.hp + dmg;
   s.lagT = 0.45;                       // 白残影延迟 0.45s 再退
   const dx = s.x - fromX, dy = s.y - fromY, d = Math.hypot(dx,dy)||1;
-  const kb = heavy ? 150 : 95;
-  s.kb = { vx:dx/d*kb, vy:dy/d*kb, t:0.16 };
-  /* 受击打断攻击/蓄力/扑击（缩壳中的晶石除外；松果引信不被打断——炸定了） */
-  if(s.st !== 'shell' && !(s.type === 'cone' && s.st === 'fuse')) s.st = 'idle';
-  if(!s.fly) s.z = 0;
-  s.hopT = 0.4;
+  /* 第200轮：C酱弹幕击退递减抗性——每次命中叠抗性（重型怪 3 发 / 普通怪 4 发满抗），
+   * 满抗后完全免疫弹幕击退与打断攻击，防止纯靠弹幕无限屈死任何怪物；停火 3.5s 后逐渐衰减。 */
+  let kbMult = 1, canInterrupt = true;
+  if(isShot){
+    const res = s.shotRes || 0;
+    const immune = res >= 0.99;
+    kbMult = immune ? 0 : Math.max(0, 1 - res * 0.85);
+    canInterrupt = !immune;
+    const step = (s.type === 'bigmush' || s.type === 'crab') ? 0.34 : 0.25;
+    s.shotRes = Math.min(1, res + step);
+    s.shotResHold = 3.5;
+    if(immune){
+      ST.rings.push({ x:s.x, y:s.y - (s.type === 'bigmush' ? 28 : 12), t:0, dur:0.24, r0:8, r1:s.type === 'bigmush' ? 30 : 18, col:[255,215,120], w:2 });
+    }
+  }
+  const kb = (heavy ? 150 : 95) * kbMult;
+  if(kb > 6) s.kb = { vx:dx/d*kb, vy:dy/d*kb, t:0.16 * Math.min(1, kbMult + 0.2) };
+  /* 受击打断攻击/蓄力/扑击（缩壳晶石、松果引信、或弹幕满抗霸体时除外） */
+  if(canInterrupt){
+    if(s.st !== 'shell' && !(s.type === 'cone' && s.st === 'fuse')) s.st = 'idle';
+    if(!s.fly) s.z = 0;
+    s.hopT = 0.4;
+  }
   dust(s.x, s.y, heavy ? 6 : 3);
   /* 第65轮（A1704）：重击=暴击金橙大数字+星芒+「暴击」小标；
    * 同一目标 0.45s 内连续命中合并（回旋斩多段/弹幕连发只跳一个总数） */
@@ -1997,7 +2028,7 @@ function shotUpdate(dt){
       if(s.dead) continue;
       const rr = s.fly ? 14 : 13;
       if(Math.hypot(s.x-b.x, (s.y-10-(s.z||0))-b.y) < rr){
-        hurtSlime(s, scaleDmg(SHOT.dmg), b.x - b.vx*0.05, b.y - b.vy*0.05, false);
+        hurtSlime(s, scaleDmg(SHOT.dmg), b.x - b.vx*0.05, b.y - b.vy*0.05, false, true);
         /* 第100轮：只有打到「机械敌人」才涨熟练度（外面的野怪都是自然生物，
          * mech 标记由宿主给；地牢里的机器人一律算机械）。 */
         if(s.mech) shotGain(1);
@@ -2425,15 +2456,24 @@ function drawSlime(s, cx, cy, ox, oy){
     col = s.st === 'wind' ? Math.min(1, Math.floor(s.wind/PEAR.windup*2))
       : s.st === 'atk' ? Math.min(5, Math.floor(s.atkT/PEAR.atkDur*6)) : s.frame;
   } else if(s.type === 'bigmush'){
-    /* 第125轮：大蘑菇——2 张表各 5 列：走路 / 挥拳冲锋 */
+    /* 第125/200轮：大蘑菇——蓄力蹲伏(帧0→1) → 低姿冲刺(帧1) → 冲刺后摆臂出拳(帧2→帧3重拳) → 收拳硬直(帧4) */
     cfg = BIG;
-    const atking = (s.st === 'atk' || s.st === 'wind');
+    const followRest = (s.st === 'rest' && (s.restT || 0) < 0.24);
+    const atking = (s.st === 'atk' || s.st === 'wind' || followRest);
     imKey = atking ? 'bigmushAtk' : 'bigmush';
     im = IMG[imKey];
     cw = atking ? BIG.acw : BIG.cw;      // 第129轮：攻击表 280 宽格
     nFrames = atking ? BIG.atkFrames : BIG.frames;
-    col = s.st === 'wind' ? Math.min(4, Math.floor(s.wind/BIG.windup*5))
-      : s.st === 'atk' ? Math.min(4, Math.floor(s.atkT/BIG.rushDur*5)) : s.frame;
+    if(s.st === 'wind'){
+      col = s.wind < BIG.windup * 0.22 ? 0 : 1;
+    } else if(s.st === 'atk'){
+      const u = Math.min(1, s.atkT / BIG.rushDur);
+      col = u < 0.25 ? 1 : u < 0.44 ? 2 : u < 0.90 ? 3 : 4;
+    } else if(followRest){
+      col = 4;
+    } else {
+      col = s.frame;
+    }
   } else if(s.type === 'mush'){
     cfg = MU;
     const atking = (s.st === 'atk' || s.st === 'wind');
@@ -2483,16 +2523,19 @@ function drawSlime(s, cx, cy, ox, oy){
   } else if(s.st === 'wind'){
     ctx.translate(Math.sin(s.wind*46)*1.2, 0);
   }
-  ctx.globalAlpha *= 0.22;
+  ctx.globalAlpha *= (s.type === 'bigmush' ? 0.28 : 0.22);
   ctx.fillStyle = '#000';
-  const shR = s.type === 'bigmush' ? 28 : s.type === 'crab' ? 13 : 10;
-  ctx.beginPath(); ctx.ellipse(sx, sy + 1, shR*Math.max(0.5,1-z/50), 3.2, 0, 0, 7); ctx.fill();
+  const shR = s.type === 'bigmush' ? 26 : s.type === 'crab' ? 13 : 10;
+  const shY = s.type === 'bigmush' ? sy - 2 : sy + 1;
+  const shRy = s.type === 'bigmush' ? 6.5 : 3.2;
+  ctx.beginPath(); ctx.ellipse(sx, shY, shR*Math.max(0.5,1-z/50), shRy, 0, 0, 7); ctx.fill();
   ctx.globalAlpha = s.dead ? (s.boom ? 0 : (1 - Math.min(1, s.deadT/0.5))) : 1;
-  /* 第126轮：ds = 绘制缩放（源格保持逻辑尺寸，避免取源错位）
-   * 不设 ds 的怪一律 1，行为与之前完全一致。 */
+  /* 第126/200轮：ds = 绘制缩放；大蘑菇走路表各朝向脚底高度按像素实测对齐，消除浮空感 */
   const ds = cfg.ds || 1;
   const dw = Math.round(cw*ds), dh = Math.round(cfg.ch*ds);
-  const dx = Math.round(sx - dw/2), dy = Math.round(sy - cfg.foot*ds - z);
+  const footY = (s.type === 'bigmush' && imKey === 'bigmush' && cfg.moveFeet && cfg.moveFeet[row] != null)
+    ? cfg.moveFeet[row] : cfg.foot;
+  const dx = Math.round(sx - dw/2), dy = Math.round(sy - footY*ds - z);
   E.smooth(true);
   ctx.drawImage(im, col*cw*RS, row*cfg.ch*RS, cw*RS, cfg.ch*RS,
     dx, dy, dw, dh);
@@ -3402,10 +3445,9 @@ const FIELD80 = {
   fantasy1: {
     aggro: true,
     bush: [],
-    /* 第126轮：刷怪点全部落在赛道可走格上（原 (300,600) 在花圃红块里，
-     * 怪会卡在花坛里动不了，玩家也打不着） */
-    mobs: [[628,250,'bigmush',120],[628,1050,'bigmush',120],
-           [304,624,'mush',90],[1104,592,'mush',90],[832,864,'mush',90]]
+    /* 第126/200轮：大蘑菇退至林地内圈对角安全位（距四口均 ≥246px > 仇恨圈210px），避免进图秒吃一拳 */
+    mobs: [[484,504,'bigmush',110],[848,820,'bigmush',110],
+           [304,624,'mush',90],[1104,592,'mush',90],[416,820,'mush',90]]
   },
   /* ---- 第103轮：map7 双湖林地（点位由 tools/build_maps103.py 逐点实测）----
    * 上湖 3 蛙 + 下湖 3 蛙（出生点四周 26px 全水，游动不出湖）；

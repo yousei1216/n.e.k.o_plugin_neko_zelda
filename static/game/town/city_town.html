@@ -60,6 +60,9 @@
     padding:calc(var(--u)*3px) calc(var(--u)*10px);border-radius:calc(var(--u)*2px);
     color:#b8e2f0;font-size:calc(var(--u)*9px);align-self:center;
     transition:opacity .18s}
+  #tip.restclick{pointer-events:auto;cursor:pointer;background:rgba(48,20,38,.9);
+    border-color:#ff9fbd;color:#ffeef5;border-radius:999px;box-shadow:0 calc(var(--u)*2px) calc(var(--u)*8px) rgba(0,0,0,.35)}
+  #tip.restclick:hover{background:rgba(72,28,54,.95);border-color:#ffd0e2}
   #tip b{color:#3ef0e0}
   /* ---- 对话 / 气泡：改用 DOM 渲染，文字按屏幕分辨率绘制，不再被画布放大糊掉 ---- */
   #ui{position:absolute;inset:0;pointer-events:none;z-index:20;
@@ -131,6 +134,7 @@
   .bubble.below.think::after{top:calc(var(--u)*-10.5px);bottom:auto;border:calc(var(--u)*1px) solid #5a3340}
   #dlg{position:absolute;left:7%;width:86%;bottom:calc(var(--u)*22px);height:calc(var(--u)*100px);
     display:none;background:url(../assets/ui/dlg2.webp) center/100% 100% no-repeat;
+    pointer-events:auto;cursor:pointer;
     filter:drop-shadow(0 calc(var(--u)*6px) calc(var(--u)*16px) rgba(0,0,0,.5))}
   #dlg.on{display:block}
   /* 粉色皮肤（对话框1）：浅色底，文字转深色 */
@@ -163,7 +167,7 @@
   /* 第29轮（Claude大小姐样板 A1523）：选项独立一层，放对话框上方右侧，
      不再压正文；同宽左对齐 + 数字键角标；超高滚动、>5 项两列 */
   /* 第33轮：选项整体调小一档（妖精反馈按钮太大） */
-  #dlg .opts{position:absolute;right:0;bottom:106%;width:38%;max-height:calc(var(--u)*120px);
+  #dlg .opts{position:absolute;right:2%;bottom:104%;width:38%;max-height:calc(var(--u)*96px);
     overflow-y:auto;display:none;flex-direction:column;align-items:stretch;
     gap:calc(var(--u)*3px);pointer-events:auto;padding:calc(var(--u)*2px);scrollbar-width:thin}
   #dlg .opts.on{display:flex}
@@ -327,8 +331,8 @@
   @keyframes ntOut{to{transform:translateX(-120%);opacity:0}}
 
   /* ==== 第65轮（A1704 样板）：顶部小胶囊提示 ==== */
-  #capToasts{position:absolute;left:50%;top:calc(var(--u)*26px);transform:translateX(-50%);
-    z-index:27;display:flex;flex-direction:column;align-items:center;
+  #capToasts{position:absolute;left:50%;top:calc(var(--u)*5px);transform:translateX(-50%);
+    z-index:27;display:flex;flex-direction:column;align-items:center;max-width:44%;
     gap:calc(var(--u)*3px);pointer-events:none}
   .ctoast{display:flex;align-items:center;gap:calc(var(--u)*4px);
     padding:calc(var(--u)*2px) calc(var(--u)*8px) calc(var(--u)*2px) calc(var(--u)*2.5px);
@@ -352,15 +356,18 @@
     z-index:12;display:none;gap:calc(var(--u)*4px);pointer-events:none;
     transition:opacity .5s,transform .5s}
   #keybar.on{display:flex}
-  /* A1805：6 秒没操作整排变淡 + 往下缩一点，不挡画面 */
+  /* A1805：6 秒没操作整排变淡 + 往下缩一点，不挡画面；第200轮：鼠标悬停立即唤醒支持左键点击/按住 */
   #keybar.dim{opacity:.4;transform:translateX(-50%) translateY(calc(var(--u)*2px)) scale(.94)}
+  #keybar:hover{opacity:1!important;transform:translateX(-50%)!important}
   .khint{display:flex;align-items:center;gap:calc(var(--u)*3px);
     padding:calc(var(--u)*2px) calc(var(--u)*6px) calc(var(--u)*2px) calc(var(--u)*2px);
     background:#fff6ec;border:calc(var(--u)*1.2px) solid #5a3340;border-radius:99px;
     box-shadow:0 calc(var(--u)*1.5px) 0 rgba(90,51,64,.3);
     max-width:calc(var(--u)*110px);overflow:hidden;white-space:nowrap;
-    transition:max-width .3s,opacity .3s,padding .3s,border-width .3s}
-  .khint.hide{max-width:0;opacity:0;padding:0;border-width:0}
+    pointer-events:auto;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;
+    transition:max-width .3s,opacity .3s,padding .3s,border-width .3s,background .12s,border-color .12s}
+  .khint:hover{background:#fff0f6;border-color:#d95b8c}
+  .khint.hide{max-width:0;opacity:0;padding:0;border-width:0;pointer-events:none}
   .khint.bump{animation:khBump .3s}
   @keyframes khBump{40%{transform:scale(1.12)}}
   .kkey{position:relative;overflow:hidden;min-width:calc(var(--u)*13px);height:calc(var(--u)*13px);
@@ -388,17 +395,23 @@
   .kico svg{width:calc(var(--u)*7px);height:calc(var(--u)*7px);display:block;
     fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
   /* ---- 第82轮（A1805）：日常/战斗共用同一套胶囊按键栏 ---- */
-  /* WASD 2×3 四颗小键帽 */
-  .kwasd{display:grid;grid-template-columns:repeat(3,calc(var(--u)*7px));
-    grid-template-rows:repeat(2,calc(var(--u)*7px));gap:calc(var(--u)*1px);
-    transform:translateY(calc(var(--u)*-0.5px))}
-  .kmini{display:grid;place-items:center;background:#fff;border:calc(var(--u)*0.9px) solid #5a3340;
-    border-radius:calc(var(--u)*1.8px);box-shadow:0 calc(var(--u)*1px) 0 #5a3340;
-    font-weight:800;font-size:calc(var(--u)*4.5px);line-height:1;font-style:normal;color:#5a3340;
+  /* WASD 2×3 四颗小键帽（第201轮放大热区并稳定邻键宽度，方便纯鼠标党按住滑移） */
+  .kwasd{display:grid;grid-template-columns:repeat(3,calc(var(--u)*10.5px));
+    grid-template-rows:repeat(2,calc(var(--u)*10.5px));gap:calc(var(--u)*1.2px);
+    padding:calc(var(--u)*0.8px);transform:translateY(calc(var(--u)*-0.4px))}
+  .kmini{display:grid;place-items:center;background:#fff;border:calc(var(--u)*1px) solid #5a3340;
+    border-radius:calc(var(--u)*2.4px);box-shadow:0 calc(var(--u)*1.1px) 0 #5a3340;
+    font-weight:800;font-size:calc(var(--u)*5.8px);line-height:1;font-style:normal;color:#5a3340;
+    pointer-events:auto;cursor:pointer;
     transition:transform .06s,box-shadow .06s,background .1s}
+  .kmini:hover{background:#ffe8f1;border-color:#d95b8c}
   .kmini[data-k=W]{grid-area:1/2}.kmini[data-k=A]{grid-area:2/1}
   .kmini[data-k=S]{grid-area:2/2}.kmini[data-k=D]{grid-area:2/3}
   .kmini.down{transform:translateY(calc(var(--u)*1px));box-shadow:0 0 0 #5a3340;background:#ffe3ec}
+  .khint[data-kid=run]{width:calc(var(--u)*48px);max-width:calc(var(--u)*48px);justify-content:center;box-sizing:border-box}
+  .khint[data-kid=J]{width:calc(var(--u)*86px);max-width:calc(var(--u)*86px);box-sizing:border-box}
+  .khint[data-kid=J] .klab{flex:1;min-width:0;overflow:hidden}
+  .khint[data-kid=J] .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   /* J 上下文：没目标变淡；有目标外圈粉光呼吸。
    * 光环画在 overflow:hidden 的胶囊里面（inset 正值），画外面会被自己裁掉 */
   .khint.dim{opacity:.55;filter:saturate(.25)}
@@ -632,13 +645,14 @@
     backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:.18s}
   #menuShade.on{opacity:1;pointer-events:auto}
   #gmenu{position:absolute;left:50%;top:50%;z-index:33;width:74%;max-width:calc(var(--u)*430px);
+    max-height:92%;display:flex;flex-direction:column;
     transform:translate(-50%,-48%) scale(.95);opacity:0;pointer-events:none;transition:.18s;
     background:linear-gradient(160deg,rgba(12,24,40,.97),rgba(8,16,30,.97));
     border:1px solid rgba(120,220,240,.35);border-radius:calc(var(--u)*10px);
     box-shadow:0 calc(var(--u)*10px) calc(var(--u)*30px) rgba(0,0,0,.6);
     color:#d6ecff;font-size:calc(var(--u)*9.5px);overflow:hidden}
   #gmenu.on{opacity:1;transform:translate(-50%,-50%);pointer-events:auto}
-  #gmenu .mhead{display:flex;align-items:center;gap:calc(var(--u)*6px);
+  #gmenu .mhead{flex:0 0 auto;display:flex;align-items:center;gap:calc(var(--u)*6px);
     padding:calc(var(--u)*7px) calc(var(--u)*10px);
     border-bottom:1px solid rgba(120,220,240,.2)}
   #gmenu .mhead .tt{font-size:calc(var(--u)*11px);font-weight:700;color:#8fe8ff;letter-spacing:.12em}
@@ -646,13 +660,25 @@
   #gmenu .mclose{cursor:pointer;font:inherit;font-size:calc(var(--u)*9px);color:#9fdcef;
     background:none;border:1px solid rgba(120,220,240,.35);border-radius:calc(var(--u)*6px);
     padding:calc(var(--u)*1px) calc(var(--u)*6px)}
-  #gmenu .mtabs{display:flex;gap:calc(var(--u)*2px);padding:calc(var(--u)*5px) calc(var(--u)*8px) 0}
+  #gmenu .mtabs{flex:0 0 auto;display:flex;gap:calc(var(--u)*2px);padding:calc(var(--u)*5px) calc(var(--u)*8px) 0}
   #gmenu .mtab{cursor:pointer;padding:calc(var(--u)*2.5px) calc(var(--u)*9px);
     border-radius:calc(var(--u)*6px) calc(var(--u)*6px) 0 0;font-size:calc(var(--u)*9px);
     color:rgba(180,220,245,.7);background:rgba(120,220,240,.07)}
   #gmenu .mtab.on{color:#05222e;background:#56e4f4;font-weight:700}
-  #gmenu .mbody{padding:calc(var(--u)*8px) calc(var(--u)*10px);min-height:calc(var(--u)*140px);
-    max-height:calc(var(--u)*210px);overflow-y:auto;scrollbar-width:thin}
+  #gmenu .mbody{flex:1 1 auto;padding:calc(var(--u)*8px) calc(var(--u)*10px);min-height:calc(var(--u)*100px);
+    overflow-y:auto;scrollbar-width:thin}
+  #gmenu .mset-ctrl{display:inline-flex;align-items:center;gap:calc(var(--u)*3px)}
+  #gmenu .mset-btn{cursor:pointer;font:inherit;font-weight:800;font-size:calc(var(--u)*8px);line-height:1;
+    min-width:calc(var(--u)*13px);height:calc(var(--u)*13px);padding:0;border-radius:calc(var(--u)*3.5px);
+    border:1px solid #f0b2c8;background:#fff;color:#b84874;display:inline-grid;place-items:center}
+  #gmenu .mset-btn:hover{background:#ffe5ef;border-color:#e46d98}
+  #gmenu .mset-bar{position:relative;display:inline-block;width:calc(var(--u)*64px);height:calc(var(--u)*7px);
+    border-radius:99px;background:#f6dfe8;overflow:hidden;vertical-align:middle;cursor:pointer;touch-action:none}
+  #gmenu .mset-bar i{display:block;height:100%;background:#ff8fb8;pointer-events:none}
+  #gmenu .mbact{cursor:pointer;font:inherit;font-size:calc(var(--u)*7.8px);font-weight:700;color:#6b3a50;
+    background:#fff;border:1px solid #f0b2c8;border-radius:calc(var(--u)*5px);
+    padding:calc(var(--u)*1.5px) calc(var(--u)*5px);margin-right:calc(var(--u)*4px);display:inline-flex;align-items:center;gap:calc(var(--u)*2px)}
+  #gmenu .mbact:hover{background:#ffe5ef;border-color:#e46d98}
   #gmenu .mrow{display:flex;justify-content:space-between;align-items:center;
     padding:calc(var(--u)*3px) 0;border-bottom:1px dashed rgba(120,220,240,.12)}
   #gmenu .mrow b{color:#8fe8ff;font-weight:600}
@@ -985,7 +1011,8 @@
     box-shadow:0 calc(var(--u)*1.5px) 0 rgba(90,51,64,.3);
     font-size:calc(var(--u)*7px);font-weight:700;color:#5a3340;white-space:nowrap;
     opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
-  #nkSwitch.on{opacity:1;transform:translateX(-50%)}
+  #nkSwitch.on{opacity:1;transform:translateX(-50%);pointer-events:auto;cursor:pointer}
+  #nkSwitch.on:hover{background:#fff0f6;border-color:#d95b8c}
   #nkSwitch .cap{display:grid;place-items:center;min-width:calc(var(--u)*13px);height:calc(var(--u)*13px);
     box-sizing:border-box;border:calc(var(--u)*1.2px) solid #5a3340;border-radius:calc(var(--u)*3.5px);
     background:linear-gradient(#fff,#ffe3ec);box-shadow:0 calc(var(--u)*1.5px) 0 #5a3340;
@@ -1607,7 +1634,7 @@ const SCENES = {
   diner:  {title:'NEKO 小食堂', sub:'热气腾腾的街角饭馆',
            bg:'../assets/rooms/diner_hd.webp', w:544, h:320, tod:'indoor', out:{to:'town'}},
   home1:  {title:'悠怡家 · 1F', bg:'../assets/rooms/home1_hd.webp', w:ROOM_W, h:ROOM_W, tod:'indoor', out:{to:'town'}},
-  home2:  {title:'悠怡家 · 2F', bg:'../assets/rooms/home2_hd.webp', w:ROOM_W, h:ROOM_W, tod:'indoor', out:{to:'town'}}
+  home2:  {title:'悠怡家 · 2F', bg:'../assets/rooms/home2_hd.webp', w:ROOM_W, h:ROOM_W, tod:'indoor'}
 };
 /* 第107轮：场景 → BGM 映射（妖精钦定）：
  * 主城=town+map2（NEKO大楼街区）；泉水=map3 夫诸喷泉；商店=四店+面包房；
@@ -6347,6 +6374,15 @@ document.getElementById('bSkip').addEventListener('click', e=>{ e.stopPropagatio
 document.getElementById('bAuto').addEventListener('click', e=>{ e.stopPropagation(); toggleDAuto(); });
 document.getElementById('bLog').addEventListener('click', e=>{ e.stopPropagation(); toggleDLog(); });
 document.getElementById('dlog').addEventListener('click', ()=> toggleDLog(false));
+/* 第200轮：鼠标左键点击对话框任意空白/正文区域即可翻页或跳过打字，方便纯鼠标游玩 */
+UI.dlg.addEventListener('click', e=>{
+  if(!DLG.open || DLG.opts) return;
+  if(e.target.closest('.dtools,.opts,button')) return;
+  if(typeof KBAR !== 'undefined' && KBAR._simKey){
+    KBAR._simKey('keydown', 'KeyJ');
+    KBAR._simKey('keyup', 'KeyJ');
+  }
+});
 /* 第71轮：店员是否「下班中」。锁门离店后 / 回家路上 / 早上还没进店
  * 都算下班——此时不给商店与打工选项，台词也换成下班版，
  * 免得在回家路上还能找琉璃买东西。 */
@@ -8963,8 +8999,8 @@ function questList(){
     ...(POND.best > 0 || DLG.flags.pondSkip5 ? [{ t:'星泉水漂达人（5 连跳）',
       d:'在星泉公园湖边打水漂，试着单次弹出 5 下以上的漂亮水漂吧。',
       done: !!DLG.flags.pondSkip5 }] : []),
-    ...(foundGems > 0 ? [{ t:'寻找隐藏的成长宝石（' + foundGems + ' / 4）',
-      d:'你发现了藏在隐蔽角落的发光成长宝石！城外偏僻的小巷与林荫深处似乎还藏着几颗。',
+    ...(foundGems > 0 ? [{ t:'寻找野外隐藏的成长宝石（' + foundGems + ' / 4）',
+      d:'你发现了藏在野外隐蔽角落的发光成长宝石！城外偏僻的小巷与林荫深处共藏着 4 颗（不含游戏厅抓娃娃获得）。',
       done: foundGems >= 4 }] : []),
     ...(DLG.flags.errandP2Asked || DLG.flags.errandP2Done ? [{ t:'围裙姐姐的现烤可颂',
       d:'主城的围裙姐姐很想吃街角面包房的黄油可颂，顺路帮她带一个回去吧。',
@@ -9093,7 +9129,19 @@ function menuBagDetail(i){
     '<span class="tag" style="background:' + r.c + '">' + r.n + '</span>' +
     '<p>' + ex.desc + '</p>' + eff +
     '<p>数量 ' + s.n + ' / ' + ex.stack + ' · <img class="pxi" src="../assets/ui/ico_coin_hd.webp" alt=""> ' + it.price + '</p>' +
-    '<div class="acts">' + kcH('J') + '使用　' + kcH('X') + '扔1个　' + kcH('R') + '整理</div>';
+    '<div class="acts">' +
+    '<button type="button" class="mbact" data-bact="use">' + kcH('J') + '使用</button>' +
+    '<button type="button" class="mbact" data-bact="drop">' + kcH('X') + '扔1个</button>' +
+    '<button type="button" class="mbact" data-bact="sort">' + kcH('R') + '整理</button></div>';
+  d.querySelectorAll('.mbact[data-bact]').forEach(btn=>{
+    btn.addEventListener('click', ev=>{
+      ev.stopPropagation();
+      const b = btn.dataset.bact;
+      if(b === 'use') menuBagUse(MENU.bagSel);
+      else if(b === 'drop') menuBagDrop(MENU.bagSel);
+      else if(b === 'sort') menuBagSort();
+    });
+  });
 }
 function pxi(f){ return '<img class="pxi" src="../assets/ui/' + f + '" alt="">'; }
 function menuRender(){
@@ -9273,10 +9321,18 @@ function menuRender(){
   } else if(MENU.tab === 'opt'){
     h = menuSetDefs().map((s,i)=>{
       const v = s.get();
-      const meter = s.range ? '<span style="display:inline-block;width:calc(var(--u)*60px);height:calc(var(--u)*5px);border-radius:3px;background:#f6dfe8;overflow:hidden;vertical-align:middle;margin-right:calc(var(--u)*4px)"><i style="display:block;height:100%;background:#ff8fb8;width:' + ((v-s.range[0])/(s.range[1]-s.range[0])*100) + '%"></i></span>' : '';
-      return '<div class="mrow fi" data-act="mset:' + i + '"><span>' + s.n + '</span><span>' + meter + '<b>' + v + '</b></span></div>';
+      if(s.range){
+        const pct = Math.max(0, Math.min(100, (v - s.range[0]) / (s.range[1] - s.range[0]) * 100));
+        return '<div class="mrow fi" data-act="mset:' + i + '"><span>' + s.n + '</span>' +
+          '<span class="mset-ctrl">' +
+          '<button type="button" class="mset-btn" data-mset-step="-1" data-mset-i="' + i + '">−</button>' +
+          '<span class="mset-bar" data-mset-bar="' + i + '"><i style="width:' + pct + '%"></i></span>' +
+          '<button type="button" class="mset-btn" data-mset-step="1" data-mset-i="' + i + '">+</button>' +
+          '<b style="min-width:calc(var(--u)*22px);text-align:right">' + v + '</b></span></div>';
+      }
+      return '<div class="mrow fi" data-act="mset:' + i + '" style="cursor:pointer"><span>' + s.n + '</span><span><b>' + v + '</b></span></div>';
     }).join('') +
-    '<div style="opacity:.55;font-size:calc(var(--u)*7.5px);margin-top:6px">←→ 调整 · J 切换。音乐/音效滑条与标题页设置同步。</div>';
+    '<div style="opacity:.55;font-size:calc(var(--u)*7.5px);margin-top:6px">←→ 或点击/拖动滑条调整 · J 或点击切换。音乐/音效滑条与标题页及卡牌菜单同步。</div>';
   } else {
     h = '<div class="mkeys">' +
         '<div><b>WASD</b>移动（方向键同）</div>' +
@@ -9307,15 +9363,29 @@ function menuRender(){
       if(s.n > 1){ const b = document.createElement('b'); b.className='cnt'; b.textContent=s.n; el.appendChild(b); }
     });
   }
-  /* 底部按键条 */
-  /* 第120轮（A1999）：底栏键位跟着键位设置走（Q/E 切页这种菜单专用键不映射） */
+  /* 底部按键条（第200轮：Q/E/Esc/J/X/R 全部支持鼠标左键点击） */
   const NKF = { J:'invUse', X:'invDrop', R:'invSort', O:'menu', U:'menuBag' };
-  document.getElementById('menuFoot').innerHTML =
+  const footEl = document.getElementById('menuFoot');
+  footEl.innerHTML =
     (MFOOT[MENU.tab]||[]).map(([k,n])=>{
-      const kk = k.split(' ').map(x =>
-        (window.Keys && MENU.tab === 'bag' && NKF[x]) ? (window.Keys.label(NKF[x]) || x) : x).join(' ');
-      return '<span>' + kk.split(' ').map(kcH).join('') + n + '</span>';
+      const raw = k.split(' ');
+      const chips = raw.map(x => {
+        const disp = (window.Keys && MENU.tab === 'bag' && NKF[x]) ? (window.Keys.label(NKF[x]) || x) : x;
+        const clickAct = x === 'Q' ? 'prevTab' : x === 'E' ? 'nextTab' : x === 'Esc' ? 'close'
+          : (MENU.tab === 'bag' && (x === 'J' || x === 'X' || x === 'R')) ? ('bag_' + x) : '';
+        return '<span class="kc"' + (clickAct ? (' data-mfoot="' + clickAct + '" style="cursor:pointer"') : '') + '>' + disp + '</span>';
+      }).join('');
+      return '<span>' + chips + n + '</span>';
     }).join('');
+  footEl.querySelectorAll('[data-mfoot]').forEach(el => el.addEventListener('click', ()=>{
+    const a = el.dataset.mfoot;
+    if(a === 'prevTab') menuSwitchTab(-1);
+    else if(a === 'nextTab') menuSwitchTab(1);
+    else if(a === 'close') menuClose();
+    else if(a === 'bag_J') menuConfirm();
+    else if(a === 'bag_X') menuBagDrop(menuFocus());
+    else if(a === 'bag_R') menuBagSort();
+  }));
   menuBodyEl.querySelectorAll('[data-act]').forEach(el=>{
     el.addEventListener('click', ()=>{
       const a = el.dataset.act;
@@ -9362,6 +9432,39 @@ function menuRender(){
       else if(a === 'qreplayLock'){ toast('尚未触发该段重要剧情'); }
       else if(a.startsWith('qreplay:')){ MENU.qReplayId = a.slice(8); menuRender(); }
       else if(a === 'title'){ saveState(); saveInv(); ecoWrite(ECO); slotWrite(SAVE_META.active); location.href = 'title.html'; }
+    });
+  });
+  /* 第201轮：设置页鼠标点击 +/- 与拖动滑条直接生效 */
+  menuBodyEl.querySelectorAll('.mset-btn[data-mset-i]').forEach(btn=>{
+    btn.addEventListener('click', ev=>{
+      ev.stopPropagation();
+      menuAdjust(+btn.dataset.msetI, +btn.dataset.msetStep);
+    });
+  });
+  menuBodyEl.querySelectorAll('.mset-bar[data-mset-bar]').forEach(bar=>{
+    const applyBar = ev=>{
+      const idx = +bar.dataset.msetBar;
+      const s = menuSetDefs()[idx]; if(!s || !s.range) return;
+      const rc = bar.getBoundingClientRect();
+      const u = Math.max(0, Math.min(1, (ev.clientX - rc.left) / Math.max(1, rc.width)));
+      const raw = s.range[0] + u * (s.range[1] - s.range[0]);
+      const val = Math.round(raw / s.range[2]) * s.range[2];
+      s.set(val);
+      try{ localStorage.setItem('neko_settings_v1', JSON.stringify(SETTINGS)); }catch(e){}
+      const fill = bar.querySelector('i');
+      if(fill) fill.style.width = Math.max(0, Math.min(100, (s.get() - s.range[0]) / (s.range[1] - s.range[0]) * 100)) + '%';
+      const bEl = bar.parentElement && bar.parentElement.querySelector('b');
+      if(bEl) bEl.textContent = s.get();
+    };
+    bar.addEventListener('click', ev=>{ ev.stopPropagation(); applyBar(ev); });
+    bar.addEventListener('pointerdown', ev=>{
+      if(ev.button !== 0) return;
+      ev.preventDefault(); ev.stopPropagation();
+      applyBar(ev);
+      const onMove = mv => applyBar(mv);
+      const onUp = ()=>{ window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
     });
   });
   /* hover 同步焦点 */
@@ -9771,10 +9874,12 @@ const KBAR = { el:{}, built:false, mode:null, ctxKey:null, badges:{},
       { id:'move', wasd:true, icon:'move', label:'移动' },
       { id:'run', key:'Shift', icon:'run', label:'跑' },
       { id:'J', key:'J', icon:'hand', label:'交互', daily:true },
+      { id:'G', key:'G', icon:'music', label:'口琴', ctx:true },
       { id:'bag', key:'U', icon:'bag', label:'背包' },
       { id:'O', key:'O', icon:'menu', label:'菜单' }
     ],
     ruin:[
+      { id:'move', wasd:true, icon:'move', label:'移动' },
       { id:'G', key:'G', icon:'music', label:'口琴' },
       { id:'J', key:'J', icon:'sword', label:'挥剑·互动' },
       { id:'T', key:'T', icon:'reset', label:'重置本间' },
@@ -9782,6 +9887,7 @@ const KBAR = { el:{}, built:false, mode:null, ctxKey:null, badges:{},
       { id:'O', key:'O', icon:'menu', label:'菜单' }
     ],
     battle:[
+      { id:'move', wasd:true, icon:'move', label:'移动' },
       { id:'J', key:'J', icon:'sword', label:'攻击' },
       { id:'K', key:'K', icon:'shield', label:'举盾', need:'shield' },
       { id:'L', key:'L', icon:'star', label:'弹幕', need:'chip' },
@@ -9790,12 +9896,93 @@ const KBAR = { el:{}, built:false, mode:null, ctxKey:null, badges:{},
       { id:'O', key:'O', icon:'menu', label:'菜单' }
     ]
   },
+  /* 第200轮：底栏小按键全面支持鼠标左键点击与长按（WASD 拖滑行走 / Shift 切换自动跑 / J 交互攻击与长按蓄力 / K 举盾 / L 连发弹幕） */
+  _mHeld:null, _mRun:false, _mWired:false,
+  _simKey(type, code){
+    const k = code === 'Tab' ? 'Tab' : code === 'ShiftLeft' ? 'Shift' : code.startsWith('Key') ? code.slice(3).toLowerCase() : code;
+    const ev = new KeyboardEvent(type, { code, key:k, bubbles:true, cancelable:true });
+    ev.__nk = 1;
+    window.dispatchEvent(ev);
+    lastInputT = performance.now();
+  },
+  _releaseMouse(){
+    if(!this._mHeld) return;
+    const c = this._mHeld; this._mHeld = null;
+    this._simKey('keyup', c);
+  },
+  wireMouse(){
+    if(this._mWired) return;
+    this._mWired = true;
+    const ID_CODE = { J:'KeyJ', K:'KeyK', L:'KeyL', Q:'KeyQ', Tab:'Tab', bag:'KeyU', O:'KeyO', G:'KeyG', T:'KeyT' };
+    const box = document.getElementById('keybar');
+    if(!box) return;
+    const dirFromWasd = (e)=>{
+      const mini = e.target && e.target.closest ? e.target.closest('.kmini[data-k]') : null;
+      if(mini) return 'Key' + mini.dataset.k;
+      const pad = box.querySelector('.kwasd');
+      if(!pad) return null;
+      const rc = pad.getBoundingClientRect();
+      if(e.clientX < rc.left - 12 || e.clientX > rc.right + 12 || e.clientY < rc.top - 12 || e.clientY > rc.bottom + 12) return null;
+      const rx = (e.clientX - rc.left) / Math.max(1, rc.width);
+      const ry = (e.clientY - rc.top) / Math.max(1, rc.height);
+      if(ry < 0.44 && rx >= 0.22 && rx <= 0.78) return 'KeyW';
+      if(rx < 0.34) return 'KeyA';
+      if(rx > 0.66) return 'KeyD';
+      return 'KeyS';
+    };
+    box.addEventListener('pointerdown', e=>{
+      if(e.button !== 0) return;
+      const wasdHit = e.target.closest('.kmini[data-k], .kwasd');
+      if(wasdHit){
+        const code = dirFromWasd(e);
+        if(!code) return;
+        e.preventDefault(); e.stopPropagation();
+        this._releaseMouse();
+        this._mHeld = code;
+        this._simKey('keydown', code);
+        return;
+      }
+      const pill = e.target.closest('.khint[data-kid]');
+      if(!pill || pill.classList.contains('hide')) return;
+      const kid = pill.dataset.kid;
+      if(kid === 'move') return;
+      e.preventDefault(); e.stopPropagation();
+      if(kid === 'run'){
+        this._mRun = !this._mRun;
+        held.run = this._mRun;
+        lastInputT = performance.now();
+        this.pop(pill);
+        toast(this._mRun ? '已开启跑步模式（再点恢复步行）' : '已切换回步行');
+        return;
+      }
+      const code = ID_CODE[kid];
+      if(!code) return;
+      this._releaseMouse();
+      this._mHeld = code;
+      this._simKey('keydown', code);
+    });
+    window.addEventListener('pointermove', e=>{
+      if(!this._mHeld || !/^Key[WASD]$/.test(this._mHeld)) return;
+      const under = document.elementFromPoint(e.clientX, e.clientY);
+      const mini = under && under.closest && under.closest('.kmini[data-k]');
+      const next = mini ? ('Key' + mini.dataset.k) : dirFromWasd(e);
+      if(next && next !== this._mHeld){
+        this._simKey('keyup', this._mHeld);
+        this._mHeld = next;
+        this._simKey('keydown', next);
+      }
+    });
+    window.addEventListener('pointerup', ()=> this._releaseMouse());
+    window.addEventListener('pointercancel', ()=> this._releaseMouse());
+    window.addEventListener('blur', ()=> this._releaseMouse());
+  },
   build(mode){
     const box = document.getElementById('keybar');
     box.innerHTML = ''; this.el = {};
     for(const h of this.SETS[mode]){
       const d = document.createElement('div');
       d.className = 'khint' + (h.ctx ? ' hide' : '');
+      d.dataset.kid = h.id;
       /* 第120轮（A1999）：键帽文字跟着键位设置走（原来写死 W A S D / J K L …） */
       const capOf = id => (window.Keys ? window.Keys.label(id) : null) || '';
       const wasdTxt = h.wasd
@@ -9817,6 +10004,7 @@ const KBAR = { el:{}, built:false, mode:null, ctxKey:null, badges:{},
       this.el[h.id] = d;
     }
     this.mode = mode; this.built = true; this.ctxKey = null;
+    this.wireMouse();
     /* 第195轮：跨页返回/新档开局时，从未读存储恢复背包红点并按当前背包物品数夹紧 */
     try{
       const savedBagBadge = parseInt(localStorage.getItem('neko_bag_badge_v1') || '0', 10) || 0;
@@ -10095,6 +10283,13 @@ function nswEnsure(){
   const el = document.createElement('div'); el.id = 'nkSwitch';
   el.innerHTML = '<i class="cap">R</i><span class="tx">切换 · 下一个：</span>' +
     '<span class="nx"></span><span class="dots"></span>';
+  el.addEventListener('click', e=>{
+    e.stopPropagation();
+    if(typeof KBAR !== 'undefined' && KBAR._simKey){
+      KBAR._simKey('keydown', 'KeyR');
+      KBAR._simKey('keyup', 'KeyR');
+    }
+  });
   (host && host.parentElement || document.body).appendChild(el);
   NSWT.el = el; return el;
 }
@@ -10241,12 +10436,16 @@ function syncKeybar(){
   KBAR.setMode(inRuin ? 'ruin' : (battle ? 'battle' : 'daily'));
   if(!KBAR.built) return;
   if(KBAR.mode === 'ruin'){
+    KBAR.pressKey('W', !!held.up);   KBAR.pressKey('A', !!held.left);
+    KBAR.pressKey('S', !!held.down); KBAR.pressKey('D', !!held.right);
     KBAR.press('J', !!held.act);
     KBAR.press('bag', !!held.bag);
     KBAR.press('O', menuFlashT > performance.now());
     if(wc) wc.classList.remove('on');
   } else if(KBAR.mode === 'battle'){
     /* 按键凹陷 */
+    KBAR.pressKey('W', !!held.up);   KBAR.pressKey('A', !!held.left);
+    KBAR.pressKey('S', !!held.down); KBAR.pressKey('D', !!held.right);
     KBAR.press('J', !!held.act);
     KBAR.press('K', !!held.guard);
     KBAR.press('L', !!held.ranged);
@@ -10282,7 +10481,8 @@ function syncKeybar(){
     KBAR.press('bag', !!held.bag);
     /* O 走 fired.menu（KEYMAP 里没有 menu），用一次性闪烁表示按下 */
     KBAR.press('O', menuFlashT > performance.now());
-    KBAR.setRunning(!!W.p.running);
+    KBAR.show('G', harpHas());
+    KBAR.setRunning(!!W.p.running || !!KBAR._mRun);
     const ctx = nearCtx();
     KBAR.setContext(ctx);
     /* 头顶小 J 的显隐与坐标统一由 render 尾部 syncWcap 按相机换算决定 */
@@ -10636,7 +10836,9 @@ function loadScene(key, spawn){
   else if(rd){ W.p.x = rd[0]; W.p.y = rd[1]; }
   else if(S.spawn){ W.p.x = S.spawn.x; W.p.y = S.spawn.y; }
   else { W.p.x = Math.round(W.mw/2); W.p.y = Math.round(W.mh/2); }
-  W.p.dir = 'down'; W.p.moving = false; W.p.walkT = 0;
+  W.p.dir = (key === 'fantasy1' && FAN && FAN.entrance)
+    ? ({ down:'up', up:'down', left:'right', right:'left' }[FAN.entrance] || 'up') : 'down';
+  W.p.moving = false; W.p.walkT = 0;
   cbotReset();                     // C酱 跟着瞬移，不从上一个场景飞过来
   /* 第176/180轮：进入奇怪的房间 2F → 初始化小八 Boss（首进先等战前偷袭剧情演出再开打；击败后小八已跳窗离开） */
   if(key === 'weird2' && window.HACHI_BOSS){
@@ -12025,8 +12227,8 @@ function update(dt){
   else if(DLG.open) tip = DLG.opts ? KH('↑↓') + '选择 · ' + KH('1-9') + '直达 · ' + KH('J') + '确认'
     : KH('J') + '继续 · ' + KH('K') + '跳过 · ' + KH('O') + '自动 · ' + KH('L') + '记录';
   else if(W.rest) tip = W.rest.kind === 'sleep'
-    ? '呼…呼… · ' + KH('J') + '或方向键 起床'
-    : (W.scene === 'home1' ? '坐在沙发上 · ' + KH('J') + '看电视 · 方向键 起身' : '坐一会儿 · ' + KH('J') + '或方向键 起身');
+    ? '呼…呼… · 点击或按 ' + KH('J') + ' 起床'
+    : (W.scene === 'home1' ? '坐在沙发上 · ' + KH('J') + '看电视 · 点击或方向键 起身' : '坐一会儿 · 点击或按 ' + KH('J') + ' 起身');
   else if(W.near && W.near.kind==='npc'){ tip = KH('J') + '和 ' + npcShownName(W.near.n) + ' 说话'; hot = true; }
   else if(W.near && W.near.kind==='rest'){ tip = KH('J') +
     (W.near.f.kind === 'sleep' ? '睡一会儿' : '坐在' + W.near.f.label + '上'); hot = true; }
@@ -12068,6 +12270,16 @@ function update(dt){
     tip = null;
   else tip = KH('WASD') + '移动 · ' + KH('Shift') + '跑 · ' + KH('J') + '交互 · ' + KH('U') + '背包 · ' + KH('O') + '菜单';
   const tipEl = document.getElementById('tip');
+  if(!tipEl._restWired){
+    tipEl._restWired = true;
+    tipEl.addEventListener('click', e=>{
+      if(!W.rest) return;
+      e.stopPropagation();
+      exitRest();
+      lastInputT = performance.now();
+    });
+  }
+  tipEl.classList.toggle('restclick', !!W.rest);
   if(tip != null && tipEl._last !== tip){ tipEl._last = tip; tipEl.innerHTML = tip; }
   /* 提示条显隐：设置 显示/自动隐藏/隐藏；对话时隐藏；6 秒无输入淡出（可交互时不淡） */
   const hintMode = SETTINGS.hints || '自动隐藏';
@@ -12214,7 +12426,8 @@ function fanAudInit(){
     FAN_AUD.st = 3;
   }
   if(FAN_AUD.want){
-    const harpBusy = !!(typeof HARP !== 'undefined' && (HARP.open || HARP.teach || HARP.demoing)) ||
+    /* 第202轮：只有和妖精对话、妖精教学曲谱或口琴演奏会时才停掉妖精背景琴声；玩家在雾林/林间自掏口琴不打断妖精 */
+    const harpBusy = !!(typeof HARP !== 'undefined' && (HARP.teach || HARP.demoing)) ||
                    !!(typeof CONCERT !== 'undefined' && CONCERT.open);
     if(harpBusy || DLG.open || FAN.talking) return;
     if(FAN_AUD.st === 2 && FAN.harmIdx >= 0) fanAudPlay(FAN.harmIdx);
@@ -12483,13 +12696,16 @@ function fanSceneIn(key){
     FAN.on = true;
     if(FAN.pendingEntry !== undefined){
       const e = FAN.pendingEntry; FAN.pendingEntry = undefined;
+      /* 第200轮：进入幻想区域后自动面朝林内（从下方入场则朝上） */
+      const inward = { down:'up', up:'down', left:'right', right:'left' };
+      if(inward[e]) W.p.dir = inward[e];
       fanStartRound(e);
     }
   } else if(key === 'fantasy2'){
     FAN.on = false;
     /* 第190轮：从迷幻雾林走进深处时不打断当前这一首口琴，自然吹完再换下一首；
      * 若尚未起曲且不在对话/吹口琴状态，才起新曲 */
-    const harpBusy = !!(typeof HARP !== 'undefined' && (HARP.open || HARP.teach || HARP.demoing)) ||
+    const harpBusy = !!(typeof HARP !== 'undefined' && (HARP.teach || HARP.demoing)) ||
                    !!(typeof CONCERT !== 'undefined' && CONCERT.open);
     if(!harpBusy && !DLG.open && !FAN.talking){
       if(!FAN.harm && !FAN_AUD.want && FAN.harmCd <= 0) fanHarmPlay();
@@ -12865,8 +13081,8 @@ function harpOpen(){
   harpInit();
   HARP.open = true;
   HARP.seq = []; HARP.lastT = 0; HARP.ask = null;
-  /* 第190轮：吹口琴或教学期间立即停掉妖精桑的背景口琴，避免两个口琴声重叠 */
-  if(W.scene === 'fantasy1' || W.scene === 'fantasy2'){
+  /* 第202轮：只有妖精教学/示范曲谱时才停掉妖精背景琴声；在雾林或林间单纯掏出口琴不打断妖精吹奏 */
+  if((HARP.teach || HARP.demoing) && (W.scene === 'fantasy1' || W.scene === 'fantasy2')){
     FAN.harmMute = 1;
     FAN.talkGap = Math.max(FAN.talkGap || 0, 3);
     fanHarmStop();
@@ -12882,12 +13098,15 @@ function harpOpen(){
 }
 function harpClose(){
   if(!HARP.open) return;
+  const wasTeach = !!(HARP.teach || HARP.demoing);
   harpAllOff();
   HARP.open = false; HARP.ask = null;
+  HARP._layout = null; HARP._mHole = -1; HARP._mHover = null;
+  if(typeof cv !== 'undefined' && cv) cv.style.cursor = '';
   HARP.head.length = 0; HARP.goldT = 0;
   HARP.demoing = false;
   if(HARP.teach){ HARP.teach = null; }
-  if(W.scene === 'fantasy2') FAN.talkGap = Math.max(FAN.talkGap || 0, 3);
+  if(wasTeach && W.scene === 'fantasy2') FAN.talkGap = Math.max(FAN.talkGap || 0, 3);
   try{
     const kb = document.getElementById('keybar');
     if(kb) kb.style.visibility = '';
@@ -14149,20 +14368,35 @@ function harpDrawPanel(){
   ctx.font = 'bold 9px "Microsoft YaHei","PingFang SC","Noto Sans SC","NekoRound",sans-serif';
   ctx.textAlign = 'left';
   ctx.fillText('口琴', px + 10, py + 13);
-  if(HARP.freePlay && !HARP.teach){
-    harpRR(px + 33, py + 4, 30, 12, 5);
-    ctx.fillStyle = '#38a878'; ctx.fill();
-    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 6.5px "Microsoft YaHei",sans-serif';
-    ctx.textAlign = 'center'; ctx.fillText('纯演奏', px + 48, py + 12.5);
-    ctx.textAlign = 'left';
+  /* 第202轮：右上角「纯演奏」与「收起」统一成同等大小的可点击圆角小按钮，支持鼠标左键操作 */
+  const hov = HARP._mHover || '';
+  const btnH = 13, btnY = py + 4, btnW = 44;
+  const btnClose = { x: px + PW - 52, y: btnY, w: btnW, h: btnH };
+  const btnPure = (!HARP.teach && !HARP.demoing) ? { x: px + PW - 100, y: btnY, w: btnW, h: btnH } : null;
+  if(btnPure){
+    const on = !!HARP.freePlay, isH = hov === 'pure';
+    harpRR(btnPure.x, btnPure.y, btnPure.w, btnPure.h, 5);
+    ctx.fillStyle = on ? (isH ? '#2e976a' : '#38a878') : (isH ? '#ffe4f0' : '#fff0f6'); ctx.fill();
+    ctx.strokeStyle = on ? '#227a54' : (isH ? '#d95b8c' : '#d9a6c8'); ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.fillStyle = on ? '#ffffff' : '#6e3a54';
+    ctx.font = 'bold 6.2px "Microsoft YaHei","NekoRound",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(on ? 'R 恢复' : 'R 纯演奏', btnPure.x + btnPure.w/2, btnPure.y + 9.2);
   }
-  ctx.font = fS;
-  ctx.fillStyle = 'rgba(74,53,80,.62)';
-  ctx.textAlign = 'right';
-  ctx.fillText((HARP.freePlay ? 'R/Tab 恢复正常' : 'R/Tab 纯演奏') + ' · G/Esc 收起', px + PW - 10, py + 13);
+  {
+    const isH = hov === 'close';
+    harpRR(btnClose.x, btnClose.y, btnClose.w, btnClose.h, 5);
+    ctx.fillStyle = isH ? '#ffdce9' : '#fff0f6'; ctx.fill();
+    ctx.strokeStyle = isH ? '#d95b8c' : '#d9a6c8'; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.fillStyle = '#6e3a54';
+    ctx.font = 'bold 6.2px "Microsoft YaHei","NekoRound",sans-serif';
+    ctx.textAlign = 'center';
+    const hk = (typeof harpKeyLabel === 'function' ? harpKeyLabel() : 'G');
+    ctx.fillText(hk + ' 收起', btnClose.x + btnClose.w/2, btnClose.y + 9.2);
+  }
   ctx.textAlign = 'left';
 
-  /* 8 个孔 */
+  /* 8 个孔（支持键盘或鼠标左键点击/按住拖滑吹奏） */
   const n = 8, hw = 19, gap = 4;
   const totalW = n*hw + (n-1)*gap;
   const hx0 = px + (PW - totalW)/2;
@@ -14172,13 +14406,18 @@ function harpDrawPanel(){
     let on = 0, col = null;
     if(HARP.held[i]) { on = 1; col = '#ffd76a'; }
     else if(HARP.vis && HARP.vis[i] > 0){ on = HARP.vis[i]*1.6; col = '#9fe0ff'; }
+    const isHoleHov = hov === ('h' + i);
     /* 教学时：当前该吹的那个孔描一圈绿边 */
     const want = HARP.teach ? HARP.teach.notes[HARP.teach.pos] : 0;
     harpRR(hx, hy, hw, 16, 5);
-    ctx.fillStyle = on > 0.05 ? (col || '#ffd76a') : '#3a2c3e';
+    ctx.fillStyle = on > 0.05 ? (col || '#ffd76a') : (isHoleHov ? '#5c415f' : '#3a2c3e');
     ctx.globalAlpha = on > 0.05 ? Math.min(1, 0.35 + on) : 1;
     ctx.fill();
     ctx.globalAlpha = 1;
+    if(isHoleHov && on <= 0.05){
+      ctx.strokeStyle = '#ff8fb8'; ctx.lineWidth = 1.2;
+      harpRR(hx - 0.5, hy - 0.5, hw + 1, 17, 5.5); ctx.stroke();
+    }
     if(on > 0.05){
       ctx.save();
       ctx.shadowColor = col || '#ffd76a'; ctx.shadowBlur = 6;
@@ -14207,26 +14446,106 @@ function harpDrawPanel(){
     ctx.fillText(HARP.seq.slice(-14).map(x=>x===8?1:x).join(' '), px + PW/2, py + PH - 6);
     ctx.textAlign = 'left';
   }
-  /* 传送确认（随多曲谱乐谱栏高度动态往上错开，绝不遮挡） */
+  /* 传送确认（随多曲谱乐谱栏高度动态往上错开，绝不遮挡；按钮同样支持鼠标点击） */
+  let btnYes = null, btnNo = null;
   if(HARP.ask){
     const askY = boxY - 40;
     const q = '要传送到「' + HARP.ask.song.targetName + '」吗？';
     ctx.globalAlpha = 0.95;
-    harpRR(px + 8, askY, PW - 16, 34, 8);
+    harpRR(px + 8, askY, PW - 16, 36, 8);
     ctx.fillStyle = '#fff8fc'; ctx.fill();
     ctx.strokeStyle = '#d9a6c8'; ctx.lineWidth = 2; ctx.stroke();
     ctx.globalAlpha = 1;
     ctx.textAlign = 'center';
     ctx.fillStyle = '#4a3550';
     ctx.font = 'bold 8px "NekoRound","Microsoft YaHei",sans-serif';
-    ctx.fillText(q, px + PW/2, askY + 14);
-    ctx.font = fS;
-    ctx.fillStyle = '#b2447c';
-    ctx.fillText('Enter 传送　·　Esc 算了', px + PW/2, askY + 26);
+    ctx.fillText(q, px + PW/2, askY + 13);
+    btnYes = { x: px + PW/2 - 58, y: askY + 18, w: 54, h: 13 };
+    btnNo  = { x: px + PW/2 + 4,  y: askY + 18, w: 54, h: 13 };
+    harpRR(btnYes.x, btnYes.y, btnYes.w, btnYes.h, 5);
+    ctx.fillStyle = hov === 'yes' ? '#ff6fa5' : '#ff8fb8'; ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 6.4px "Microsoft YaHei",sans-serif';
+    ctx.fillText('Enter 传送', btnYes.x + btnYes.w/2, btnYes.y + 8.8);
+    harpRR(btnNo.x, btnNo.y, btnNo.w, btnNo.h, 5);
+    ctx.fillStyle = hov === 'no' ? '#ffe0ec' : '#fff0f6'; ctx.fill();
+    ctx.strokeStyle = '#d9a6c8'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#6e3a54';
+    ctx.fillText('Esc 算了', btnNo.x + btnNo.w/2, btnNo.y + 8.8);
     ctx.textAlign = 'left';
   }
+  HARP._layout = { sx0, sy0, s, PW, PH, hx0, hy: py + 24, hw, gap, btnPure, btnClose, btnYes, btnNo };
   ctx.restore();
 }
+
+/* 第202轮：口琴面板鼠标交互（左键点击/按住/滑过 8 孔吹奏 + 点击「纯演奏」「收起」及传送确认按钮） */
+(function wireHarpMouse(){
+  const inRect = (x, y, r) => !!r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+  const hitTest = e => {
+    if(!HARP.open || !HARP._layout || !cv) return null;
+    const rc = cv.getBoundingClientRect();
+    if(!rc.width || !rc.height) return null;
+    const L = HARP._layout;
+    const lx = (e.clientX - rc.left) / rc.width * VW;
+    const ly = (e.clientY - rc.top) / rc.height * VH;
+    const mx = (lx - L.sx0) / L.s, my = (ly - L.sy0) / L.s;
+    if(inRect(mx, my, L.btnYes)) return { kind:'yes' };
+    if(inRect(mx, my, L.btnNo)) return { kind:'no' };
+    if(inRect(mx, my, L.btnClose)) return { kind:'close' };
+    if(inRect(mx, my, L.btnPure)) return { kind:'pure' };
+    for(let i = 0; i < 8; i++){
+      const hx = L.hx0 + i * (L.hw + L.gap);
+      if(mx >= hx - 1.5 && mx <= hx + L.hw + 1.5 && my >= L.hy - 2 && my <= L.hy + 36)
+        return { kind:'hole', idx:i };
+    }
+    return null;
+  };
+  const releaseMouseHole = ()=>{
+    if(HARP._mHole != null && HARP._mHole >= 0){
+      const prev = HARP._mHole; HARP._mHole = -1;
+      harpRelease(prev);
+    }
+  };
+  cv.addEventListener('pointerdown', e=>{
+    if(!HARP.open || e.button !== 0) return;
+    const h = hitTest(e);
+    if(!h) return;
+    e.preventDefault(); e.stopPropagation();
+    lastInputT = performance.now();
+    if(h.kind === 'yes'){ harpAnswer(true); return; }
+    if(h.kind === 'no'){ harpAnswer(false); return; }
+    if(h.kind === 'close'){ harpClose(); return; }
+    if(h.kind === 'pure'){
+      HARP.freePlay = !HARP.freePlay;
+      HARP.seq = [];
+      hudTone(HARP.freePlay ? 660 : 520, .09, 'sine', .07, HARP.freePlay ? 120 : -80);
+      toast(HARP.freePlay ? '🎵 已切入纯演奏模式（不触发传送/石头）' : '🎵 已切回正常口琴模式');
+      return;
+    }
+    if(h.kind === 'hole'){
+      if(HARP.ask) return;
+      releaseMouseHole();
+      HARP._mHole = h.idx;
+      harpPress(h.idx);
+    }
+  });
+  window.addEventListener('pointermove', e=>{
+    if(!HARP.open){ if(HARP._mHover){ HARP._mHover = null; if(cv) cv.style.cursor = ''; } return; }
+    const h = hitTest(e);
+    const hv = !h ? null : h.kind === 'hole' ? ('h' + h.idx) : h.kind;
+    HARP._mHover = hv;
+    if(cv) cv.style.cursor = hv ? 'pointer' : '';
+    if(HARP._mHole != null && HARP._mHole >= 0 && !HARP.ask){
+      if(h && h.kind === 'hole' && h.idx !== HARP._mHole){
+        harpRelease(HARP._mHole);
+        HARP._mHole = h.idx;
+        harpPress(h.idx);
+      }
+    }
+  });
+  window.addEventListener('pointerup', releaseMouseHole);
+  window.addEventListener('pointercancel', releaseMouseHole);
+  window.addEventListener('blur', releaseMouseHole);
+})();
 
 /* 头顶的音名：跟着角色走，往上飘一点再淡出 */
 function harpDrawHead(cx, cy, ox, oy){
@@ -14309,7 +14628,8 @@ window.addEventListener('blur', ()=>{ if(HARP.open) harpAllOff(); });
 /* ---------------- 每帧 ---------------- */
 function fanUpdate(dt){
   const P = FAN.portal;
-  const harpBusy = !!(typeof HARP !== 'undefined' && (HARP.open || HARP.teach || HARP.demoing)) ||
+  /* 第202轮：仅妖精教学曲谱 / 示范 / 演奏会小游戏期间静音妖精背景琴声；迷雾区或林间单纯掏出口琴不打断妖精吹奏 */
+  const harpBusy = !!(typeof HARP !== 'undefined' && (HARP.teach || HARP.demoing)) ||
                    !!(typeof CONCERT !== 'undefined' && CONCERT.open);
   if(harpBusy && (W.scene === 'fantasy1' || W.scene === 'fantasy2')){
     FAN.harmMute = 1;
@@ -14375,7 +14695,8 @@ function fanUpdate(dt){
       P.flash = Math.min(1, P.t/0.55);
       if(P.t > 0.62){
         P.state = 'open'; P.flash = 0; P.armed = false;
-        fanEnter('up');
+        /* 第200轮：从星泉传送门进入幻想区域，落点改在地图下方路口附近（面朝林内） */
+        fanEnter('down');
       }
     }
   }
@@ -14587,6 +14908,17 @@ function fanRenderPortal(cx, cy, ox, oy){
     ctx.globalAlpha = al*0.75;
     ctx.fillStyle = i%3===0 ? '#ffffff' : '#9df5e0';
     ctx.beginPath(); ctx.arc(sx, sy, 0.9 + al*0.9, 0, 7); ctx.fill();
+  }
+  /* 第201轮：午夜传送门开启且靠近时显示轻量浮标，提示可直接步入 */
+  if(P.state === 'open' && Math.hypot(W.p.x - FAN_CFG.portal.x, W.p.y - FAN_CFG.portal.y) < FAN_CFG.portal.openR){
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 0.78 + 0.2*Math.sin(W.t*3);
+    ctx.font = 'bold 8px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(18,12,34,.72)';
+    ctx.fillRect(x - 30, y - h - 13, 60, 11);
+    ctx.fillStyle = '#c8fff2';
+    ctx.fillText('✦ 步入星泉裂隙', x, y - h - 5);
   }
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
@@ -15704,6 +16036,21 @@ function render(){
     actors.push({ y: FAN_CFG.yousei.y, fy: FAN_CFG.yousei.y, f: ()=> fanRenderYousei(cx, cy, ox, oy) });
   if(W.scene === 'map4')
     actors.push({ y: MAP4_CAT_R182.y, fy: MAP4_CAT_R182.y, f: ()=> drawMap4Cat(cx, cy, ox, oy) });
+  /* 第201轮：旧矿道上层北端金属门地面青光引路环，避免玩家误把中段侧壁装饰终端当成入口 */
+  if(W.scene === 'cave1'){
+    actors.push({ y: 230, fy: 230, f: ()=>{
+      const dx = 760 - cx + ox, dy = 232 - cy + oy;
+      if(dx < -60 || dy < -60 || dx > VW + 60 || dy > VH + 60) return;
+      const ph = (W.t * 0.65) % 1;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = 'rgba(110,240,255,' + ((1 - ph) * 0.55).toFixed(2) + ')';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.ellipse(dx, dy, 10 + ph * 22, 4 + ph * 8, 0, 0, 7); ctx.stroke();
+      glowDot(dx, dy, 24, [96, 236, 255], 0.16 + 0.08 * Math.sin(W.t * 3));
+      ctx.restore();
+    }});
+  }
   if(W.scene === 'weird2' && window.HACHI_BOSS){
     HACHI_BOSS.setCtx(ctx);
     HACHI_BOSS.pushActors(actors, cx, cy, ox, oy);

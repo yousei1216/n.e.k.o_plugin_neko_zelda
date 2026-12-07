@@ -35,8 +35,7 @@
     font-size:13px;color:#ffe3ec}
   .coin{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;
     background:rgba(40,20,30,.55);border:1px solid rgba(255,190,215,.28);letter-spacing:.04em}
-  .coin i{width:14px;height:14px;border-radius:50%;display:inline-block;
-    background:radial-gradient(circle at 38% 32%,#fff3c4,#ffc53d 65%,#b07c00)}
+  .coin .coin-ico{width:17px;height:17px;vertical-align:middle}
   .mini{padding:6px 14px;border-radius:20px;cursor:pointer;font-size:12px;font-family:inherit;
     background:rgba(40,20,30,.55);border:1px solid rgba(255,190,215,.28);color:#ffd9e8}
   .mini:hover{background:rgba(70,34,48,.7)}
@@ -100,6 +99,8 @@
     filter:drop-shadow(0 0 12px rgba(150,215,255,.95))}
   .avatar.clickable:hover{transform:scale(1.06);
     filter:drop-shadow(0 0 12px rgba(255,150,180,.95))}
+  .avatar.me.ready{box-shadow:0 0 0 3px #42f59b,0 0 18px rgba(66,245,155,.95);
+    filter:drop-shadow(0 0 10px rgba(66,245,155,.85))}
   .avatar.tgt{filter:drop-shadow(0 0 13px rgba(255,90,120,1))}
   .avatar.hit{animation:avhit .36s ease-out}
   @keyframes avhit{
@@ -249,7 +250,8 @@
   .slot.filled::before{display:none}
   .slot .card{--w:110px;cursor:pointer}
   .slot .card .cost{color:rgba(150,110,130,.42)}
-  .slot .card.ready{filter:drop-shadow(0 0 10px rgba(90,240,180,.85)) drop-shadow(0 6px 12px rgba(0,0,0,.5))}
+  .slot .card.ready{border-radius:11px;box-shadow:0 0 0 3px #42f59b,0 0 15px rgba(66,245,155,.92);
+    filter:drop-shadow(0 0 10px rgba(70,245,170,.95)) drop-shadow(0 6px 12px rgba(0,0,0,.5))}
   .slot .card.sick{filter:grayscale(.3) brightness(.9)}
   .slot .card.sel{transform:translateY(-8px);
     filter:drop-shadow(0 0 14px rgba(255,215,235,1)) drop-shadow(0 8px 14px rgba(0,0,0,.55))}
@@ -279,6 +281,8 @@
   #endBtn:hover:not(:disabled){transform:scale(1.05);color:#9a3b1e}
   #endBtn:active:not(:disabled){transform:scale(.97)}
   #endBtn:disabled{color:#a98a79;filter:grayscale(.5);cursor:default}
+  #endBtn.busy{opacity:.58;filter:saturate(.6)}
+  #app:has(#over.show) #hint{opacity:0;pointer-events:none}
   #endBtn.ready{animation:endpulse 1.6s ease-in-out infinite}
   @keyframes endpulse{0%,100%{filter:drop-shadow(0 0 0 rgba(255,190,120,0))}
     50%{filter:drop-shadow(0 0 9px rgba(255,190,120,.85))}}
@@ -392,6 +396,26 @@
   .macts .btn{padding:11px 6px;font-size:12.5px;text-align:center;letter-spacing:.04em;white-space:nowrap}
   .macts .btn.p{background:linear-gradient(180deg,#ffe0ec,#ffb4cf);color:#4a1024;
     border-color:#ffd0e2;font-weight:700;font-size:14px}
+  /* 第201轮：街角斗牌内置游戏设置弹窗（与主城 neko_settings_v1 双向同步） */
+  .opt-modal{position:absolute;inset:0;z-index:74;background:rgba(16,6,14,.80);
+    backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center}
+  .opt-modal.show{display:flex}
+  .opt-box{width:460px;max-width:92%;border-radius:18px;padding:20px 24px 18px;
+    background:linear-gradient(180deg,#fffafc,#ffeff6);border:3px solid #f0b2c8;
+    box-shadow:0 8px 0 #d995ae,0 20px 52px rgba(0,0,0,.55);color:#5a3340}
+  .opt-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;
+    border-bottom:1.5px dashed #f0c2d4;margin-bottom:10px}
+  .opt-head h2{margin:0;font-size:18px;color:#d64f84;display:flex;align-items:center;gap:7px}
+  .opt-row{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:9px 2px;border-bottom:1px dashed #f5d3e0;font-size:13.5px;font-weight:700}
+  .opt-row:last-of-type{border-bottom:0}
+  .opt-ctrl{display:flex;align-items:center;gap:8px}
+  .opt-ctrl input[type=range]{width:150px;accent-color:#ff78ab;cursor:pointer}
+  .opt-ctrl .ov{min-width:34px;text-align:right;color:#d64f84;font-weight:800}
+  .opt-ctrl .obtn{padding:4px 12px;border-radius:999px;border:1.5px solid #e8a8c0;background:#fff;
+    color:#7a3854;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+  .opt-ctrl .obtn:hover{background:#ffe5ef;border-color:#d95b8c}
+  .opt-note{margin-top:10px;font-size:11.5px;color:#9b6c7e;text-align:center}
   .deckbadge{position:absolute;right:18px;z-index:8;display:flex;align-items:center;gap:5px;
     padding:4px 10px;border-radius:14px;font-size:11.5px;font-weight:700;letter-spacing:.04em;
     background:rgba(44,18,32,.78);border:1.5px solid rgba(255,195,220,.48);color:#ffe4f0;
@@ -560,6 +584,34 @@
   .abtn.pink{background:linear-gradient(180deg,#ffc6db,#ff7ba9);color:#fff;text-shadow:0 1px 0 rgba(90,51,64,.4)}
   .alives{display:flex;gap:5px;font-size:16px}
   .macts .btn.gold{background:linear-gradient(180deg,#fff0b8,#f5be48);color:#4a2600;border-color:#ffe594;font-weight:900}
+  /* 第200轮：卡牌新手教学按钮与四页图文引导弹窗 */
+  .tut-pill{display:inline-flex;align-items:center;gap:5px;padding:5px 14px;border-radius:999px;
+    background:rgba(255,234,244,.16);border:1.5px solid rgba(255,190,220,.55);color:#ffe4f0;
+    font-size:12.5px;font-weight:800;cursor:pointer;font-family:inherit;transition:background .15s,transform .08s}
+  .tut-pill:hover{background:rgba(255,214,234,.28);transform:translateY(-1px)}
+  .tut-modal{position:absolute;inset:0;z-index:72;background:rgba(24,10,20,.78);
+    backdrop-filter:blur(7px);display:none;align-items:center;justify-content:center}
+  .tut-modal.show{display:flex}
+  .tpanel{width:840px;max-width:92%;background:linear-gradient(180deg,#fff9fc,#fff0f6);
+    border:3px solid #5a3340;border-radius:20px;box-shadow:0 18px 46px rgba(0,0,0,.48);
+    padding:20px 24px 18px;color:#5a3340;display:flex;flex-direction:column;gap:14px}
+  .thead{display:flex;align-items:center;gap:10px;border-bottom:2px dashed rgba(90,51,64,.18);padding-bottom:10px}
+  .thead h2{margin:0;font-size:20px;font-weight:900;display:flex;align-items:center;gap:7px}
+  .tstep-tag{font-size:12px;font-weight:900;padding:3px 11px;border-radius:999px;
+    background:#ffe6f1;border:1.5px solid #e68cb2;color:#8a3358}
+  .tbody{min-height:270px;display:flex;flex-direction:column;gap:12px}
+  .tcard-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:11px}
+  .tbox{background:#fff;border:2px solid rgba(90,51,64,.22);border-radius:14px;padding:12px 14px;
+    display:flex;flex-direction:column;gap:5px;line-height:1.55;font-size:13px}
+  .tbox b.th{font-size:14.5px;color:#8a2c54;display:flex;align-items:center;gap:6px}
+  .tkw-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .tkw{background:#fff;border:2px solid rgba(90,51,64,.2);border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.5}
+  .tkw .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:900;color:#fff;margin-bottom:5px}
+  .ttip{background:#fff5db;border:1.5px solid #e8b85a;border-radius:12px;padding:9px 13px;font-size:12.8px;color:#6b4400;line-height:1.55}
+  .tfoot{display:flex;align-items:center;justify-content:space-between;padding-top:6px;border-top:2px dashed rgba(90,51,64,.14)}
+  .tdots{display:flex;gap:8px;align-items:center}
+  .tdot{width:10px;height:10px;border-radius:999px;background:#e4c5d3;border:none;cursor:pointer;padding:0;transition:width .2s,background .2s}
+  .tdot.on{width:26px;background:#ff6fa5}
 </style>
 </head>
 
@@ -567,8 +619,9 @@
 <div id="stage">
   <div id="app">
     <div class="topbar">
-      <div class="coin"><i></i><span id="coins">0</span></div>
+      <div class="coin"><img class="pxi coin-ico" src="../assets/ui/ico_coin_hd.webp" alt=""><span id="coins">0</span></div>
       <div class="coin" style="padding:6px 12px"><span id="diffChip">Lv.2 街头</span></div>
+      <button class="mini" id="tutTopBtn"><img class="pxi" src="../assets/ui/ico_book_hd.webp" alt=""> 新手教学</button>
       <button class="mini" id="shopBtn">商店 / 卡册</button>
       <button class="mini" id="menuBtn">菜单</button>
     </div>
@@ -646,10 +699,13 @@
           <button class="btn" id="contBtn">继续</button>
           <button class="btn" id="deckBtn">卡组编辑</button>
           <button class="btn" id="menuShopBtn">商店</button>
-          <button class="btn" id="menuHomeBtn">回主城</button>
+          <button class="btn" id="menuOptBtn"><img class="pxi" src="../assets/ui/ico_sound_on_hd.webp" alt=""> 游戏设置</button>
+          <button class="btn" id="menuHomeBtn" style="grid-column:1/-1">回主城</button>
         </div>
-        <div class="mnote">先手随机抽签 · 后手补偿：多抽 1 张，并获得一张 0 费「幸运币」（用掉 +1 法力）<br>
-          想换对手，回主城找别人邀一局。</div>
+        <div class="mnote" style="display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left">
+          <span>先手随机抽签 · 后手补偿：多抽 1 张 + 0 费「幸运币」（用掉 +1 法力）<br>想换对手，回主城找别人邀一局。</span>
+          <button type="button" class="tut-pill" id="tutMenuBtn"><img class="pxi" src="../assets/ui/ico_book_hd.webp" alt=""> 没玩过？看新手教学</button>
+        </div>
       </div>
     </div>
 
@@ -668,6 +724,18 @@
       <path id="aimBase"/>
       <path id="aimLine" marker-end="url(#aimHeadCool)"/>
     </svg>
+
+    <!-- 第201轮：街角斗牌游戏设置弹窗（同步 neko_settings_v1） -->
+    <div class="opt-modal" id="optModal">
+      <div class="opt-box">
+        <div class="opt-head">
+          <h2><img class="pxi" src="../assets/ui/ico_sound_on_hd.webp" alt=""> 游戏设置</h2>
+          <button type="button" class="tut-btn" id="optCloseBtn">✕ 关闭</button>
+        </div>
+        <div id="optBody"></div>
+        <div class="opt-note">音乐 / 音效与主城、标题页设置实时同步，无需退出对局即可调整。</div>
+      </div>
+    </div>
 
     <!-- 第39轮：悬停 1 秒的卡牌详情浮窗 -->
     <div id="tip"></div>
@@ -696,6 +764,23 @@
           <button class="aclose" id="arenaCloseBtn">返回菜单</button>
         </div>
         <div id="arenaBody"></div>
+      </div>
+    </div>
+    <!-- 第200轮：喵特牌 · 新手图文教学弹窗（4 页速成） -->
+    <div class="tut-modal" id="tutModal">
+      <div class="tpanel">
+        <div class="thead">
+          <h2><img class="pxi" src="../assets/ui/ico_book_hd.webp" alt=""> 喵特牌 · 1 分钟新手教学</h2>
+          <span class="tstep-tag" id="tutStepTag">1 / 4</span>
+          <span class="spacer"></span>
+          <button class="aclose" id="tutCloseBtn">关闭</button>
+        </div>
+        <div class="tbody" id="tutBody"></div>
+        <div class="tfoot">
+          <button class="abtn" id="tutPrevBtn">← 上一页</button>
+          <div class="tdots" id="tutDots"></div>
+          <button class="abtn pink" id="tutNextBtn">下一页 →</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1154,7 +1239,7 @@ function renderArenaModal(){
       box.appendChild(card);
       box.appendChild(pbtn);
       box.addEventListener('click', ()=>{ hideTip(); arenaPick(c.id); });
-      bindTip(box, ()=> ({ card:c }));
+      bindTip(box, ()=> ({ card:c, draft:true }));
       picksEl.appendChild(box);
     }
     /* 迷你费用曲线 */
@@ -3052,7 +3137,7 @@ function aiTurn(){
         G.ai.mana = Math.min(MAX_MANA + 1, G.ai.mana + 1);
         G.playedThisTurn++;
         toast('对手用了幸运币');
-        notePlay('enemy', { name:'幸运币', cost:0, text:'本回合 +1 法力', rarity:'common' }, null, ['法力 +1']);
+        notePlay('enemy', { id:'luckycoin', name:'幸运币', cost:0, text:'本回合 +1 法力', rarity:'common' }, null, ['法力 +1']);
         render(); commit(); setTimeout(step, 240); return;
       }
     }
@@ -3301,10 +3386,11 @@ function aiTurn(){
  * · ANIM.instant（批量模拟/取证）时完全跳过演出，直接结算，跟以前一模一样。 */
 function histCard(c){
   const gl = CARD_GLYPH[c.id];
+  const isCoin = c.id === 'luckycoin' || c.name === '幸运币';
   return { name:c.name, cost:c.cost, text:cardText(c), rarity:c.rarity,
-           img:(typeof artPath === 'function' ? artPath(c.id) : null),
-           glyph: c.id === 'luckycoin' ? '🐾' : (gl ? gl.e : ''),
-           bg: c.id === 'luckycoin' ? 'radial-gradient(circle at 38% 32%,#fff4bd,#e6a622 72%,#9c6410)' : (gl ? gl.bg : '') };
+           img: isCoin ? '../assets/ui/ico_paw_coin_hd.webp' : (typeof artPath === 'function' ? artPath(c.id) : null),
+           glyph: isCoin ? '🐾' : (gl ? gl.e : ''),
+           bg: isCoin ? 'radial-gradient(circle at 38% 32%,#fff4bd,#e6a622 72%,#9c6410)' : (gl ? gl.bg : '') };
 }
 /* 第123轮：随从 / 武器 / 场地这类不演法术的牌，也记一条出牌记录。
  * pre 传结算前的快照，能把这一手顺带打死的随从一起写进悬停提示。 */
@@ -4391,7 +4477,9 @@ function tipHTML(data){
       h += '<div class="hintline">' + (canAttackNow(u) ? '按住拖向敌方随从或英雄攻击，或点选目标' : '我方场上随从') + '</div>';
     }
   } else if(!data.weapon){
-    if(kind === 'spell' && spellTargetKind(c)){
+    if(data.draft){
+      h += '<div class="hintline">点击选择加入本次轮抽卡组</div>';
+    } else if(kind === 'spell' && spellTargetKind(c)){
       const t = spellTargetKind(c);
       const tn = t === 'any' ? '任意随从或英雄（敌我皆可）'
                : t === 'enemy' ? '敌方随从或敌方英雄'
@@ -4570,10 +4658,18 @@ function renderNow(){
   }
   renderWeapon('my'); renderWeapon('ai');
   renderField('my'); renderField('ai');
-  /* 英雄持武器时头像描金边 */
+  /* 英雄持武器时头像描金边，可攻击时同步亮绿框 */
   $('#avMe').classList.toggle('armed', !!G.my.weapon);
   $('#avOpp').classList.toggle('armed', !!G.ai.weapon);
-  $('#avMe').classList.toggle('clickable', heroCanAttack('my'));
+  const myHeroRdy = heroCanAttack('my');
+  $('#avMe').classList.toggle('clickable', myHeroRdy);
+  $('#avMe').classList.toggle('ready', myHeroRdy);
+  const endB = $('#endBtn');
+  if(endB){
+    const busyNow = !!(ANIM.playing || EV.length || castBusy());
+    endB.classList.toggle('busy', busyNow && G.phase === 'my' && !G.over);
+    if(G.phase === 'my' && !G.over) endB.textContent = busyNow ? '结算中…' : '结束回合';
+  }
   /* 第44轮：待选法术/战吼目标时，双方头像都能点（便当终于能喂自己了） */
   $('#avMe').classList.toggle('spellmode',
     (!!G.pending && canSpellTarget(G.pending, 'my', null)) ||
@@ -4749,6 +4845,156 @@ function gotoShopFromCards(url){
   location.href = url;
 }
 $('#contBtn').addEventListener('click', closeMenu);
+/* 第200轮：新手图文教学（4 页速成，面向零卡牌经验玩家） */
+const TUT_PAGES = [
+  {
+    title:'第 1 步 · 怎么赢？法力是什么？',
+    html:
+      '<div class="tcard-grid">' +
+      '<div class="tbox"><b class="th"><img class="pxi" src="../assets/ui/ico_hp_hd.webp" alt=""> 胜负目标：打掉对手 30 点生命</b>' +
+      '<span>屏幕上方是对手（30 血），下方是你（30 血）。用随从、法术或武器把对手血量打到 <b>0</b> 就赢下对局，赢了能拿金币奖励！</span></div>' +
+      '<div class="tbox"><b class="th"><img class="pxi" src="../assets/ui/ico_sp_hd.webp" alt=""> 法力水晶：出牌用的能量</b>' +
+      '<span>第 1 回合有 1 点法力，以后每到你的回合<b>法力上限 +1 并自动回满</b>（最高 10 点）。卡牌<b>左上角数字</b>就是出牌要花的法力。</span></div>' +
+      '<div class="tbox"><b class="th"><img class="pxi" src="../assets/ui/ico_chal_cards_hd.webp" alt=""> 出牌操作：直接拖拽就行</b>' +
+      '<span>亮起粉光的手牌表示法力够用。用鼠标<b>按住拖动到中间战场</b>松手就能打出！鼠标悬停任意卡牌可放大看详细说明。</span></div>' +
+      '<div class="tbox"><b class="th"><img class="pxi" src="../assets/ui/ico_barrage_lv_hd.webp" alt=""> 回合结束：交给对手</b>' +
+      '<span>法力用完或不想再动时，点右侧的<b>「结束回合」</b>按钮，轮到对手出牌；对手打完会自动再轮回你并抽 1 张新牌。</span></div>' +
+      '</div>' +
+      '<div class="ttip">💡 小技巧：尽量每回合把法力花得差不多，让场上一直站着己方随从，就能稳稳压制对手！</div>'
+  },
+  {
+    title:'第 2 步 · 随从、法术、武器怎么打？',
+    html:
+      '<div class="tcard-grid">' +
+      '<div class="tbox"><b class="th"><img class="pxi" src="../assets/ui/ico_sword_hd.webp" alt=""> 随从互撞 & 攻击英雄</b>' +
+      '<span>随从左下角是<b>攻击力</b>，右下角是<b>生命值</b>。刚上场的随从会打瞌睡 1 回合（带「突袭 / 疾驰」除外）；下回合亮起绿框后，<b>按住拖到敌方随从或敌方头像</b>上即可攻击！</span></div>' +
+      '<div class="tbox"><b class="th"><img class="pxi" src="../assets/ui/ico_buff_charge_hd.webp" alt=""> 法术卡：一次性技能</b>' +
+      '<span>法术没有攻血，拖到场上或指定目标身上会立刻触发效果（如造成伤害、回血、抽牌、强化随从），用完自动进弃牌堆。</span></div>' +
+      '<div class="tbox"><b class="th"><img class="pxi" src="../assets/ui/ico_buff_shield_hd.webp" alt=""> 武器 & 场地槽</b>' +
+      '<span>装备武器后，亮起绿框时点击或拖曳<b>自己的头像或左侧武器槽</b>都能亲自攻击敌人（每次消耗 1 点耐久）；场地卡挂在战场左侧，持续给己方提供光环增益。</span></div>' +
+      '<div class="tbox"><b class="th"><img class="pxi" src="../assets/ui/ico_buff_hurt_hd.webp" alt=""> 交换原则（零基础必看）</b>' +
+      '<span>两个随从互撞会<b>互相造成等于自身攻击力的伤害</b>。优先用高血/小随从吃掉对手高攻随从，尽量少白白送掉自己的主力！</span></div>' +
+      '</div>' +
+      '<div class="ttip">💡 看不懂敌方刚出了什么牌？左侧<b>出牌记录</b>随时悬停回看刚才的效果与伤害！</div>'
+  },
+  {
+    title:'第 3 步 · 6 个最常见词条一看就懂',
+    html:
+      '<div class="tkw-grid">' +
+      '<div class="tkw"><span class="badge" style="background:#e0527a">守护</span><br>挡路盾牌！只要对手场上有「守护」随从，你<b>必须先打掉它</b>，才能攻击其他目标或英雄。</div>' +
+      '<div class="tkw"><span class="badge" style="background:#f08c2e">突袭 / 疾驰</span><br>「突袭」上场立刻就能撞<b>敌方随从</b>（不能打脸）；「疾驰」上场直接随从/英雄都能打！</div>' +
+      '<div class="tkw"><span class="badge" style="background:#d9a520">圣盾</span><br>随从身上罩一层金盾，可以<b>完全免疫受到的第一次伤害</b>，破盾后才正常扣血。</div>' +
+      '<div class="tkw"><span class="badge" style="background:#b84592">吸血</span><br>这个随从造成多少伤害，就会同时给<b>你的英雄恢复等量生命值</b>，翻盘神器！</div>' +
+      '<div class="tkw"><span class="badge" style="background:#2f9e5b">剧毒</span><br>哪怕只有 1 点攻击，只要对敌方随从造成伤害（无圣盾阻挡），就会<b>一击必杀</b>对方！</div>' +
+      '<div class="tkw"><span class="badge" style="background:#5a6bd8">亡语 / 战吼</span><br>「战吼」= 刚上场触发；「亡语」= 阵亡退场时触发（如招小怪、抽牌、炸全场）。</div>' +
+      '</div>' +
+      '<div class="ttip">💡 不用死记硬背！对战中把鼠标停在任意随从或手牌上，卡面下方都会写清具体效果。</div>'
+  },
+  {
+    title:'第 4 步 · 先后手、幸运币与开包组牌',
+    html:
+      '<div class="tcard-grid">' +
+      '<div class="tbox"><b class="th"><img class="pxi" src="../assets/ui/ico_dice_hd.webp" alt=""> 先手 & 后手幸运币</b>' +
+      '<span>每局随机决定先后手。<b>后手玩家</b>会多抽 1 张起始牌，并额外获得一张 0 费<img class="pxi" src="../assets/ui/ico_paw_coin_hd.webp" alt=""><b>「幸运币」</b>：用掉后本回合临时 +1 法力，能提前一回合拍出强力大哥！</span></div>' +
+      '<div class="tbox"><b class="th"><img class="pxi" src="../assets/ui/ico_coin_hd.webp" alt=""> 赢金币 → 买卡包 → 改卡组</b>' +
+      '<span>打赢主城里的路人和店员都能赚金币，去便利店买卡包拆出史诗/传说卡，点<b>「卡组编辑」</b>就能自由拼出 20 张顺手的套牌。</span></div>' +
+      '<div class="tbox"><b class="th"><img class="pxi" src="../assets/ui/ico_chal_trophy_hd.webp" alt=""> 轮抽竞技场（强烈推荐！）</b>' +
+      '<span>就算刚开局一张卡都没抽，也能点金色<b>「轮抽竞技场」</b>：现场 20 轮 3 选 1 现组卡组，<b>首次免费入场</b>，全卡池史诗/传说爽玩到底！</span></div>' +
+      '<div class="tbox"><b class="th"><img class="pxi" src="../assets/ui/ico_gift_hd.webp" alt=""> 牌库打空提醒</b>' +
+      '<span>战场右侧有双方<b>剩余牌库张数</b>徽章。20 张牌抽空后再抽会受到递增的疲劳伤害，速战速决或带回血牌稳住局面吧！</span></div>' +
+      '</div>' +
+      '<div class="ttip">🎉 准备好了吗？点右下角按钮关闭教学，现在就可以直接「开始对局」或试试免费「轮抽竞技场」！</div>'
+  }
+];
+let tutPage = 0;
+function renderTutPage(){
+  const p = TUT_PAGES[tutPage];
+  $('#tutStepTag').textContent = (tutPage + 1) + ' / ' + TUT_PAGES.length + ' · ' + p.title;
+  $('#tutBody').innerHTML = p.html;
+  $('#tutPrevBtn').disabled = tutPage === 0;
+  $('#tutNextBtn').textContent = tutPage === TUT_PAGES.length - 1 ? '我懂啦，去打牌！' : '下一页 →';
+  $('#tutDots').innerHTML = TUT_PAGES.map((_, idx)=>
+    '<button type="button" class="tdot' + (idx === tutPage ? ' on' : '') + '" data-i="' + idx + '" aria-label="第' + (idx+1) + '页"></button>'
+  ).join('');
+  $('#tutDots').querySelectorAll('.tdot').forEach(b=> b.addEventListener('click', ()=>{
+    tutPage = Number(b.dataset.i) || 0; renderTutPage();
+  }));
+}
+function openTutModal(){ tutPage = 0; renderTutPage(); $('#tutModal').classList.add('show'); }
+function closeTutModal(){ $('#tutModal').classList.remove('show'); }
+$('#tutMenuBtn')?.addEventListener('click', openTutModal);
+$('#tutTopBtn')?.addEventListener('click', openTutModal);
+$('#tutCloseBtn')?.addEventListener('click', closeTutModal);
+$('#tutPrevBtn')?.addEventListener('click', ()=>{ if(tutPage > 0){ tutPage--; renderTutPage(); } });
+$('#tutNextBtn')?.addEventListener('click', ()=>{ if(tutPage < TUT_PAGES.length - 1){ tutPage++; renderTutPage(); } else closeTutModal(); });
+$('#tutModal')?.addEventListener('click', e=>{ if(e.target && e.target.id === 'tutModal') closeTutModal(); });
+window.addEventListener('keydown', e=>{
+  if(e.code === 'Escape' && $('#tutModal')?.classList.contains('show')){ e.preventDefault(); closeTutModal(); }
+});
+/* 第201轮：街角斗牌游戏设置弹窗（同步 neko_settings_v1、NekoBgm 与 NekoSFX） */
+function loadCardSettings(){
+  let s = {};
+  try{ s = JSON.parse(localStorage.getItem('neko_settings_v1') || '{}') || {}; }catch(_){}
+  if(s.bgm == null) s.bgm = 70;
+  if(s.sfx == null) s.sfx = 80;
+  if(s.textSpeed == null) s.textSpeed = 6;
+  if(!s.skin) s.skin = 'pink';
+  if(!s.hints) s.hints = '自动隐藏';
+  return s;
+}
+function saveCardSettings(s){
+  try{ localStorage.setItem('neko_settings_v1', JSON.stringify(s)); }catch(_){}
+  try{ if(typeof NekoBgm !== 'undefined' && NekoBgm.setVolume) NekoBgm.setVolume(s.bgm); }catch(_){}
+}
+function renderOptModal(){
+  const s = loadCardSettings();
+  const body = $('#optBody'); if(!body) return;
+  body.innerHTML =
+    '<div class="opt-row"><span><img class="pxi" src="../assets/ui/ico_chal_note_hd.webp" alt=""> 音乐音量</span><div class="opt-ctrl">' +
+      '<input type="range" id="optBgm" min="0" max="100" step="5" value="' + s.bgm + '">' +
+      '<span class="ov" id="optBgmV">' + s.bgm + '</span></div></div>' +
+    '<div class="opt-row"><span><img class="pxi" src="../assets/ui/ico_sound_on_hd.webp" alt=""> 音效音量</span><div class="opt-ctrl">' +
+      '<input type="range" id="optSfx" min="0" max="100" step="5" value="' + s.sfx + '">' +
+      '<span class="ov" id="optSfxV">' + s.sfx + '</span></div></div>' +
+    '<div class="opt-row"><span><img class="pxi" src="../assets/ui/ico_buff_charge_hd.webp" alt=""> 对话文字速度</span><div class="opt-ctrl">' +
+      '<input type="range" id="optSpd" min="1" max="10" step="1" value="' + s.textSpeed + '">' +
+      '<span class="ov" id="optSpdV">' + s.textSpeed + '</span></div></div>' +
+    '<div class="opt-row"><span><img class="pxi" src="../assets/ui/ico_book_hd.webp" alt=""> 主城对话皮肤</span><div class="opt-ctrl">' +
+      '<button type="button" class="obtn" id="optSkinBtn">' + (s.skin === 'blue' ? '蓝色' : '粉色') + '</button></div></div>' +
+    '<div class="opt-row"><span><img class="pxi" src="../assets/ui/ico_quest_hd.webp" alt=""> 主城按键提示</span><div class="opt-ctrl">' +
+      '<button type="button" class="obtn" id="optHintsBtn">' + s.hints + '</button></div></div>';
+  $('#optBgm').addEventListener('input', e=>{
+    const cur = loadCardSettings(); cur.bgm = +e.target.value;
+    $('#optBgmV').textContent = cur.bgm; saveCardSettings(cur);
+  });
+  $('#optSfx').addEventListener('input', e=>{
+    const cur = loadCardSettings(); cur.sfx = +e.target.value;
+    $('#optSfxV').textContent = cur.sfx; saveCardSettings(cur);
+  });
+  $('#optSfx').addEventListener('change', ()=>{ sfx('coin'); });
+  $('#optSpd').addEventListener('input', e=>{
+    const cur = loadCardSettings(); cur.textSpeed = +e.target.value;
+    $('#optSpdV').textContent = cur.textSpeed; saveCardSettings(cur);
+  });
+  $('#optSkinBtn').addEventListener('click', ()=>{
+    const cur = loadCardSettings(); cur.skin = cur.skin === 'blue' ? 'pink' : 'blue';
+    saveCardSettings(cur); renderOptModal();
+  });
+  $('#optHintsBtn').addEventListener('click', ()=>{
+    const list = ['显示','自动隐藏','隐藏'];
+    const cur = loadCardSettings();
+    cur.hints = list[(list.indexOf(cur.hints) + 1) % list.length];
+    saveCardSettings(cur); renderOptModal();
+  });
+}
+function openOptModal(){ renderOptModal(); $('#optModal').classList.add('show'); }
+function closeOptModal(){ $('#optModal').classList.remove('show'); }
+$('#menuOptBtn')?.addEventListener('click', openOptModal);
+$('#optCloseBtn')?.addEventListener('click', closeOptModal);
+$('#optModal')?.addEventListener('click', e=>{ if(e.target && e.target.id === 'optModal') closeOptModal(); });
+window.addEventListener('keydown', e=>{
+  if(e.code === 'Escape' && $('#optModal')?.classList.contains('show')){ e.preventDefault(); closeOptModal(); }
+});
 $('#deckBtn').addEventListener('click', ()=> gotoShopFromCards('shop.html?tab=deck'));
 $('#menuShopBtn').addEventListener('click', ()=> gotoShopFromCards('shop.html'));
 $('#menuHomeBtn').addEventListener('click', ()=>{ location.href = 'city_town.html?back=1'; });
@@ -4761,8 +5007,15 @@ $('#backBtn').addEventListener('click', ()=>{
 });
 // 攻击英雄：点对手头像（不再点血条）
 $('#avOpp').addEventListener('click', e=>{ e.stopPropagation(); clickEnemyHero(); });
-// 第39轮：点我方头像 —— 待选法术时给自己回血，否则发起英雄攻击
+// 第39/201轮：点或拖曳我方头像 —— 待选法术时给自己回血，否则发起英雄武器攻击
 $('#avMe').addEventListener('click', e=>{ e.stopPropagation(); clickMyAvatar(); });
+$('#avMe').addEventListener('pointerdown', e=>{
+  if(e.button != null && e.button !== 0) return;
+  if(G.pending || G.bcPending || !heroCanAttack('my')) return;
+  e.preventDefault(); e.stopPropagation();
+  hideTip();
+  aimStart({ hero:true, side:'my', uid:'heroMy', atk:G.my.heroAtk, kw:[] }, $('#avMe'), e);
+});
 
 /* 第108轮：按钮点击音（事件委托，捕获阶段，不影响原有 onclick）。
  * 排除 F8 试听面板自己的按钮，免得试听 click 时叠两层。 */

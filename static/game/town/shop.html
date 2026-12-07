@@ -278,8 +278,8 @@
   .res-sub:empty{display:none}
   .rcards{display:flex;gap:16px;justify-content:center;align-items:center;z-index:5}
   .rcards .card{width:150px;animation:pop .45s cubic-bezier(.2,1.4,.4,1) both}
-  .rcards.multi{display:grid;grid-template-columns:repeat(8,118px);gap:18px 12px;
-    max-width:100%;max-height:486px;overflow-y:auto;padding:22px 16px 14px;
+  .rcards.multi{display:grid;grid-template-columns:repeat(8,118px);gap:14px 12px;
+    max-width:100%;max-height:524px;overflow-y:auto;padding:18px 16px 14px;
     border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,205,225,.18);
     justify-content:center;align-content:start}
   .rcards.multi::-webkit-scrollbar{width:8px}
@@ -849,6 +849,7 @@ const CFG = SHOP_CFG[GOODS_MODE] || SHOP_CFG.store;
   $('#keeperImg').src = CFG.keeper.src;
   $('#kName').textContent = CFG.keeper.name;
   $('#shopTitle').innerHTML = CFG.name + '<small>' + CFG.sub + '</small>';
+document.title = CFG.name + ' · ' + CFG.sub;
   const KEEPER_NPC_ID = { store:'s001', cake:'s006', cafe:'clerk', clinic:'touyu', tavern:'rin', bakery:'lasty' };
   const kid = KEEPER_NPC_ID[GOODS_MODE || 'store'];
   if(kid){

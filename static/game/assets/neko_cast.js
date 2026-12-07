@@ -55,8 +55,9 @@
   background:linear-gradient(#fff3b0,#e0a018);
   clip-path:polygon(50% 0,100% 50%,68% 50%,68% 100%,32% 100%,32% 50%,0 50%);filter:drop-shadow(0 0 6px #ffd34a)}
 
-#nkcHist{position:absolute;left:16px;top:46px;z-index:6;
+#nkcHist{position:absolute;left:16px;top:46px;z-index:25;
   display:flex;flex-direction:row;gap:6px;pointer-events:auto}
+#nkcHist:hover{z-index:38}
 #nkcHist .nkc-h{position:relative;width:40px;height:40px;border-radius:11px;
   background:#fff6f2 center/cover no-repeat;border:3px solid #8fb8ec;
   box-shadow:0 2px 0 rgba(0,0,0,.14);cursor:default}
@@ -70,7 +71,7 @@
 #nkcHist .nkc-h.nkc-killed .nkc-hx{display:grid}
 #nkcHist .nkc-h.nkc-new{animation:nkcIn .35s ease-out}
 @keyframes nkcIn{from{transform:translateY(-14px) scale(.8);opacity:0}}
-#nkcHist .nkc-tip{position:absolute;left:0;top:47px;width:206px;
+#nkcHist .nkc-tip{position:absolute;left:0;top:47px;width:206px;z-index:39;
   padding:9px 11px;border-radius:14px;background:#fff9f6;border:2px solid #f2a7b8;
   box-shadow:0 4px 0 #f2c3cf;color:#7a4656;font-size:12.5px;line-height:1.55;
   display:none;pointer-events:none}

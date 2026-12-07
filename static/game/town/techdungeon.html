@@ -174,15 +174,18 @@ body{display:flex;align-items:center;justify-content:center}
   z-index:12;display:none;gap:calc(var(--u)*4);pointer-events:none;transition:opacity .5s}
 #keybar.on{display:flex}
 #keybar.dim{opacity:.4;transform:translateX(-50%) translateY(calc(var(--u)*2)) scale(calc(var(--kb)*.94))}
+#keybar:hover{opacity:1!important;transform:translateX(-50%) scale(var(--kb))!important}
 .khint{position:relative;display:flex;align-items:center;gap:calc(var(--u)*3);
   padding:calc(var(--u)*2) calc(var(--u)*6) calc(var(--u)*2) calc(var(--u)*2);
   background:#fff6ec;border:calc(var(--u)*1.2) solid #5a3340;border-radius:99px;
   box-shadow:0 calc(var(--u)*1.5) 0 rgba(90,51,64,.3);
   max-width:calc(var(--u)*110);overflow:hidden;white-space:nowrap;
+  pointer-events:auto;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;
   /* 第102轮：max-width 过渡会在 pump 帧里量到中间态宽度，缩放系数抖——
    * 显隐过渡只留 opacity（.hide 仍靠 max-width:0 收位，但不做动画） */
-  transition:opacity .3s}
-.khint.hide{max-width:0;opacity:0;padding:0;border-width:0}
+  transition:opacity .3s,background .12s,border-color .12s}
+.khint:hover{background:#fff0f6;border-color:#d95b8c}
+.khint.hide{max-width:0;opacity:0;padding:0;border-width:0;pointer-events:none}
 .khint.bump{animation:khBump .3s}
 @keyframes khBump{40%{transform:scale(1.12)}}
 .khint.pop{animation:khPop .18s}
@@ -210,12 +213,14 @@ body{display:flex;align-items:center;justify-content:center}
 .kico{color:#ff6f9f;font-size:calc(var(--u)*6.5);line-height:1}
 .kico svg{width:calc(var(--u)*7);height:calc(var(--u)*7);display:block;
   fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.kwasd{display:grid;grid-template-columns:repeat(3,calc(var(--u)*7));grid-template-rows:repeat(2,calc(var(--u)*7));
-  gap:calc(var(--u)*1);transform:translateY(calc(var(--u)*-0.5))}
-.kmini{display:grid;place-items:center;background:#fff;border:calc(var(--u)*0.9) solid #5a3340;
-  border-radius:calc(var(--u)*1.8);box-shadow:0 calc(var(--u)*1) 0 #5a3340;
-  font-weight:800;font-size:calc(var(--u)*4.5);line-height:1;font-style:normal;color:#5a3340;
+.kwasd{display:grid;grid-template-columns:repeat(3,calc(var(--u)*10.5));grid-template-rows:repeat(2,calc(var(--u)*10.5));
+  gap:calc(var(--u)*1.2);padding:calc(var(--u)*0.8);transform:translateY(calc(var(--u)*-0.4))}
+.kmini{display:grid;place-items:center;background:#fff;border:calc(var(--u)*1) solid #5a3340;
+  border-radius:calc(var(--u)*2.4);box-shadow:0 calc(var(--u)*1.1) 0 #5a3340;
+  font-weight:800;font-size:calc(var(--u)*5.8);line-height:1;font-style:normal;color:#5a3340;
+  pointer-events:auto;cursor:pointer;
   transition:transform .06s,box-shadow .06s,background .1s}
+.kmini:hover{background:#ffe8f1;border-color:#d95b8c}
 .kmini[data-k=W]{grid-area:1/2}.kmini[data-k=A]{grid-area:2/1}
 .kmini[data-k=S]{grid-area:2/2}.kmini[data-k=D]{grid-area:2/3}
 .kmini.down{transform:translateY(calc(var(--u)*1));box-shadow:0 0 0 #5a3340;background:#ffe3ec}
@@ -2408,19 +2413,87 @@ const KBAR={el:{},built:false,mode:null,
       {id:'Z',key:'Z',icon:'zoom',label:'视角'}
     ]
   },
+  _mHeld:null, _mRun:false, _mWired:false,
+  _simKey(type, code){
+    const k = code === 'Tab' ? 'Tab' : code === 'ShiftLeft' ? 'Shift' : code.startsWith('Key') ? code.slice(3).toLowerCase() : code;
+    const ev = new KeyboardEvent(type, { code, key:k, bubbles:true, cancelable:true });
+    ev.__nk = 1;
+    window.dispatchEvent(ev);
+  },
+  _releaseMouse(){
+    if(!this._mHeld) return;
+    const c = this._mHeld; this._mHeld = null;
+    this._simKey('keyup', c);
+  },
+  wireMouse(){
+    if(this._mWired) return;
+    this._mWired = true;
+    const ID_CODE = { J:'KeyJ', K:'KeyK', L:'KeyL', E:'KeyE', Q:'KeyQ', Tab:'Tab', U:'KeyU', Z:'KeyZ' };
+    const box = $('keybar'); if(!box) return;
+    const dirFromWasd = (e)=>{
+      const mini = e.target && e.target.closest ? e.target.closest('.kmini[data-k]') : null;
+      if(mini) return 'Key' + mini.dataset.k;
+      const pad = box.querySelector('.kwasd'); if(!pad) return null;
+      const rc = pad.getBoundingClientRect();
+      if(e.clientX < rc.left - 12 || e.clientX > rc.right + 12 || e.clientY < rc.top - 12 || e.clientY > rc.bottom + 12) return null;
+      const rx = (e.clientX - rc.left) / Math.max(1, rc.width);
+      const ry = (e.clientY - rc.top) / Math.max(1, rc.height);
+      if(ry < 0.44 && rx >= 0.22 && rx <= 0.78) return 'KeyW';
+      if(rx < 0.34) return 'KeyA';
+      if(rx > 0.66) return 'KeyD';
+      return 'KeyS';
+    };
+    box.addEventListener('pointerdown', e=>{
+      if(e.button !== 0) return;
+      const wasdHit = e.target.closest('.kmini[data-k], .kwasd');
+      if(wasdHit){
+        const code = dirFromWasd(e); if(!code) return;
+        e.preventDefault(); e.stopPropagation();
+        this._releaseMouse(); this._mHeld = code; this._simKey('keydown', code);
+        return;
+      }
+      const pill = e.target.closest('.khint[data-kid]');
+      if(!pill || pill.classList.contains('hide')) return;
+      const kid = pill.dataset.kid;
+      if(kid === 'move') return;
+      e.preventDefault(); e.stopPropagation();
+      if(kid === 'run'){
+        this._mRun = !this._mRun;
+        keys.ShiftLeft = this._mRun;
+        this.pop(pill);
+        toast(this._mRun ? '已开启跑步模式（再点恢复步行）' : '已切换回步行');
+        return;
+      }
+      const code = ID_CODE[kid]; if(!code) return;
+      this._releaseMouse(); this._mHeld = code; this._simKey('keydown', code);
+    });
+    window.addEventListener('pointermove', e=>{
+      if(!this._mHeld || !/^Key[WASD]$/.test(this._mHeld)) return;
+      const under = document.elementFromPoint(e.clientX, e.clientY);
+      const mini = under && under.closest && under.closest('.kmini[data-k]');
+      const next = mini ? ('Key' + mini.dataset.k) : dirFromWasd(e);
+      if(next && next !== this._mHeld){
+        this._simKey('keyup', this._mHeld); this._mHeld = next; this._simKey('keydown', next);
+      }
+    });
+    window.addEventListener('pointerup', ()=> this._releaseMouse());
+    window.addEventListener('pointercancel', ()=> this._releaseMouse());
+    window.addEventListener('blur', ()=> this._releaseMouse());
+  },
   build(mode){
     const box=$('keybar'); if(!box) return;
     box.innerHTML=''; this.el={};
     for(const h of this.SETS[mode]){
       const d=document.createElement('div');
       d.className='khint'+(h.ctx?' hide':'');
+      d.dataset.kid=h.id;
       const caps=h.wasd
         ? '<span class="kwasd">'+['W','A','S','D'].map(k=>'<i class="kmini" data-k="'+k+'">'+k+'</i>').join('')+'</span>'
         : '<div class="kkey"><i class="chg"></i><i class="cdm"></i><span>'+h.key+'</span><em class="cdt"></em></div>';
       d.innerHTML=caps+'<div class="klab"><span class="kico">'+ksvg(h.icon)+'</span><span class="txt">'+h.label+'</span></div>';
       box.appendChild(d); this.el[h.id]=d;
     }
-    this.mode=mode; this.built=true;
+    this.mode=mode; this.built=true; this.wireMouse();
   },
   pop(d){ if(!d) return; d.classList.remove('pop'); void d.offsetWidth; d.classList.add('pop'); },
   pressKey(k,on){
@@ -3239,7 +3312,7 @@ function projHit(pr){
   // 敌人
   for(const en of room.enemies){
     if(Math.hypot(en.x-pr.x,en.y-pr.y)<en.r+0.12){
-      damageEnemy(en,C60.SHOT.dmg,pr.x-pr.dx,pr.y-pr.dy);   /* 第93轮：C酱弹本体伤害 5 */
+      damageEnemy(en,C60.SHOT.dmg,pr.x-pr.dx,pr.y-pr.dy,'shot');   /* 第93/200轮：C酱弹本体伤害 5 + 击退抗性 */
       /* 第100轮：地牢里的机器人全是机械敌人 → 弹幕熟练度 +1（写本体 ECO.shotXp，
        * 出门后本体 L 的冷却也跟着变短）。独立运行没有本体档时 C60ECO 是恒值视图，
        * shotGain 会写在临时对象上，不污染任何本体键。 */
@@ -3269,7 +3342,16 @@ function damageEnemy(en,dmg,fx,fy,src){
     en.hurtCd=0.5;
   }else{
     const d=Math.hypot(en.x-fx,en.y-fy)||1;
-    en.kx=(en.x-fx)/d*6; en.ky=(en.y-fy)/d*6;
+    let kbMult=1;
+    if(src==='shot'){
+      const res=en.shotRes||0;
+      const immune=res>=0.99;
+      kbMult=immune?0:Math.max(0,1-res*0.85);
+      en.shotRes=Math.min(1,res+0.25);
+      en.shotResHold=3.5;
+      if(immune) burst(px,py,'#ffd878',4,70,0.22);
+    }
+    if(kbMult>0.05){ en.kx=(en.x-fx)/d*6*kbMult; en.ky=(en.y-fy)/d*6*kbMult; }
   }
   en.hp-=dmg; en.flash=0.15;
   G.hitstop=0.05; G.shake=Math.max(G.shake,5);
@@ -3307,6 +3389,10 @@ function updateEnemiesCore(room,dt){
   for(const en of room.enemies.slice()){
     en.flash=Math.max(0,en.flash-dt);
     en.hurtCd=Math.max(0,en.hurtCd-dt);
+    if(en.shotRes>0){
+      if(en.shotResHold>0) en.shotResHold=Math.max(0,en.shotResHold-dt);
+      else en.shotRes=Math.max(0,en.shotRes-dt*0.45);
+    }
     if(Math.abs(en.kx)>0.05||Math.abs(en.ky)>0.05){
       moveEnt(room,en,en.kx*dt,en.ky*dt,en.r,'e');
       const f=Math.exp(-dt*7); en.kx*=f; en.ky*=f;
