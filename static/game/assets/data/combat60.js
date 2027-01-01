@@ -433,38 +433,46 @@ function clangSfx(perfect){
     if(perfect) [1047,1319,1568,2093].forEach((f,i)=> tone(f, .5, 'triangle', .06, i*0.035));
   }catch(e){}
 }
+function pushPart(p){
+  const cap = window.NK_MOBILE_LOW ? 18 : window.NK_MOBILE_PERF ? 36 : 220;
+  if(ST.parts.length >= cap) ST.parts.shift();
+  ST.parts.push(p);
+}
 function sparks(x, y, ang, n, spread, cols, spd){
-  for(let i=0;i<n;i++){
+  const m = window.NK_MOBILE_LOW ? Math.max(2, Math.ceil(n * 0.45)) : window.NK_MOBILE_PERF ? Math.max(2, Math.ceil(n * 0.65)) : n;
+  for(let i=0;i<m;i++){
     const a = ang + (Math.random()*2-1) * spread;
     const v = spd * (0.55 + Math.random()*0.7);
-    ST.parts.push({ k:'line', x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v*0.62,
+    pushPart({ k:'line', x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v*0.62,
       t:0, dur:0.28+Math.random()*0.22, col:cols[i%cols.length],
       len:4+Math.random()*7, drag:0.86 });
   }
 }
 function spinSparks(x, y, tang, n){
   const cols = [[140,240,255],[255,160,210]];
-  for(let i=0;i<n;i++){
+  const m = window.NK_MOBILE_LOW ? Math.max(2, Math.ceil(n * 0.45)) : window.NK_MOBILE_PERF ? Math.max(2, Math.ceil(n * 0.65)) : n;
+  for(let i=0;i<m;i++){
     const a = tang + (Math.random()*2-1)*0.5;
     const v = 90*(0.5+Math.random()*0.8);
-    ST.parts.push({ k:'line', x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v*0.55,
+    pushPart({ k:'line', x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v*0.55,
       t:0, dur:0.3+Math.random()*0.25, col:cols[i%2],
       len:5+Math.random()*8, drag:0.88 });
   }
 }
 function dust(x, y, n){
-  for(let i=0;i<n;i++){
-    ST.parts.push({ k:'dust', x:x+(Math.random()*10-5), y:y+(Math.random()*4-2),
+  const m = window.NK_MOBILE_LOW ? Math.max(1, Math.ceil(n * 0.5)) : n;
+  for(let i=0;i<m;i++){
+    pushPart({ k:'dust', x:x+(Math.random()*10-5), y:y+(Math.random()*4-2),
       vx:(Math.random()*2-1)*22, vy:-8-Math.random()*14,
       t:0, dur:0.32+Math.random()*0.2, r:1.5+Math.random()*1.8 });
   }
 }
 function star(x, y, r, col){
-  ST.parts.push({ k:'star', x, y, t:0, dur:0.16, r, col: col || [255,255,255] });
+  pushPart({ k:'star', x, y, t:0, dur:0.16, r, col: col || [255,255,255] });
 }
 function chargeMote(px, py){
   const a = Math.random()*Math.PI*2, r = 26+Math.random()*14;
-  ST.parts.push({ k:'mote', x:px+Math.cos(a)*r, y:py+Math.sin(a)*r*0.55,
+  pushPart({ k:'mote', x:px+Math.cos(a)*r, y:py+Math.sin(a)*r*0.55,
     tx:px, ty:py-10, t:0, dur:0.34, col:[170,240,255] });
 }
 
@@ -1965,7 +1973,7 @@ function blockFX(s, heavy, perfect){
   const dv = DIRV[p.dir];
   const bx = p.x + dv[0]*14, by = p.y - 18 + dv[1]*8;
   const ang = DIRANG[p.dir];
-  ST.arcs.push({ x:bx, y:by, ang, t:0, dur:perfect ? 0.2 : 0.14, r:perfect ? 17 : 13, heavy });
+  ST.arcs.push({ x:bx, y:by, ang, t:0, dur:perfect ? 0.26 : 0.14, r:perfect ? 17 : 13, heavy, perfect });
   /* 火花朝攻击来向反喷（盾面法线 = 玩家朝向） */
   sparks(bx, by, ang, perfect ? 16 : heavy ? 9 : 6, perfect ? 1.0 : 0.7,
          perfect ? [[255,210,90],[255,255,255],[255,240,170]]
@@ -3010,6 +3018,14 @@ function drawProjs(cx, cy, ox, oy){
   if(bim.ok) for(const b of ST.shots){
     const sx = b.x - cx + ox, sy = b.y - cy + oy;
     const row = E.DIR_ROW[b.dir] || 0;
+    // 亮点沿弹速方向逐级收细，避免高速移动时看不清来向。
+    ctx.save();
+    ctx.translate(sx,sy); ctx.rotate(Math.atan2(b.vy,b.vx));
+    ctx.fillStyle='#428ecb'; ctx.globalAlpha=.7;
+    ctx.fillRect(-16,-1.5,14,3);
+    ctx.fillStyle='#a8fff2'; ctx.fillRect(-19,-1,14,2);
+    ctx.fillStyle='#fffbd6'; ctx.fillRect(-23,-1,2,2);
+    ctx.restore();
     ctx.globalCompositeOperation = 'lighter';
     E.glowDot(sx, sy, 8, [120,235,255], 0.3);
     ctx.globalCompositeOperation = 'source-over';
@@ -3024,13 +3040,14 @@ function diamond61(ctx, l, w){
   ctx.moveTo(-l, 0); ctx.lineTo(0, -w); ctx.lineTo(l, 0); ctx.lineTo(0, w);
   ctx.closePath(); ctx.fill();
 }
-/* 第61轮 A1687 刀光：寿命渐隐三层带状光（外晕 / 主色带 / 白芯），
- * 普攻与回旋共用 trail61；back 半段先画（角色身后），front 后画。 */
+/* 两个战斗场景共用弧面绘制，按人物前后分层。采样时间、半径仍由各自的攻击动作决定。 */
 function drawSpinTrail(cx, cy, ox, oy, half){
   if(trail61.length < 2) return;
-  const ctx = E.ctx;
   const sx = E.W.p.x - cx + ox, sy = E.W.p.y - cy + oy - 10;
-  const gt = ST.swordGlow;
+  drawBlade(E.ctx,trail61,ST.swordGlow,sx,sy,half);
+}
+function drawBlade(ctx,trail,gt,sx,sy,half){
+  const low = window.NK_MOBILE_LOW;
   const band = (a0, a1, ra0, rb0, ra1, rb1, style) => {
     ctx.beginPath();
     ctx.moveTo(sx + Math.cos(a0)*ra0, sy + Math.sin(a0)*ra0*0.55);
@@ -3040,9 +3057,9 @@ function drawSpinTrail(cx, cy, ox, oy, half){
     ctx.closePath(); ctx.fillStyle = style; ctx.fill();
   };
   ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  for(let i=1;i<trail61.length;i++){
-    const s0 = trail61[i-1], s1 = trail61[i];
+  ctx.globalCompositeOperation = 'source-over';
+  for(let i=1;i<trail.length;i++){
+    const s0 = trail[i-1], s1 = trail[i];
     if(s0.id !== s1.id) continue;
     const m = (s0.a + s1.a)/2;
     const front = Math.sin(m) > 0;
@@ -3050,11 +3067,25 @@ function drawSpinTrail(cx, cy, ox, oy, half){
     const k0 = Math.max(0, 1-(gt - s0.t)/s0.life);
     const k1 = Math.max(0, 1-(gt - s1.t)/s1.life);
     if(k1 <= 0) continue;
-    const w0 = (s0.r1 - s0.r0)*k0, w1 = (s1.r1 - s1.r0)*k1;
+    const w0 = (s0.r1 - s0.r0)*k0*k0, w1 = (s1.r1 - s1.r0)*k1*k1;
     const col = s1.col;
-    band(s0.a, s1.a, s0.r1-w0-2.5, s0.r1+4*k0, s1.r1-w1-2.5, s1.r1+4*k1, E.lrgba(col, 0.13*k1));
-    band(s0.a, s1.a, s0.r1-w0, s0.r1, s1.r1-w1, s1.r1, E.lrgba(col, 0.5*k1));
-    band(s0.a, s1.a, s0.r1-w0*0.3, s0.r1-0.5, s1.r1-w1*0.3, s1.r1-0.5, E.lrgba([255,255,255], 0.85*k1));
+    const edge = col[0]>200 ? [176,58,125] : [49,90,167];
+    band(s0.a,s1.a,s0.r1-w0,s0.r1+1.5*k0,s1.r1-w1,s1.r1+1.5*k1,E.lrgba(edge,.62*k1));
+    band(s0.a,s1.a,s0.r1-w0*.85,s0.r1,s1.r1-w1*.85,s1.r1,E.lrgba(col,.92*k1));
+    band(s0.a,s1.a,s0.r1-w0*.24,s0.r1,s1.r1-w1*.24,s1.r1,E.lrgba([255,255,242],k1));
+    if(!low && i%6===0){
+      const r=s1.r1+3+(1-k1)*10;
+      ctx.fillStyle=E.lrgba(col,k1);
+      ctx.fillRect(Math.round(sx+Math.cos(m)*r),Math.round(sy+Math.sin(m)*r*.55),2,2);
+    }
+    if(i===trail.length-1 || trail[i+1].id!==s1.id){
+      ctx.save();
+      ctx.translate(sx+Math.cos(s1.a)*s1.r1,sy+Math.sin(s1.a)*s1.r1*.55);
+      ctx.rotate(s1.a); ctx.scale(k1,k1);
+      ctx.fillStyle=E.lrgba(col,k1); diamond61(ctx,8,2);
+      ctx.rotate(Math.PI/2); ctx.fillStyle='#fffff1'; diamond61(ctx,6,1.6);
+      ctx.restore();
+    }
   }
   ctx.restore();
 }
@@ -3070,6 +3101,22 @@ function drawFX(cx, cy, ox, oy){
     ctx.rotate(a.ang);
     ctx.scale(1, 0.62);
     const R = a.r * (0.8 + k*0.5);
+    if(a.perfect){
+      ctx.save();
+      ctx.scale(1,1/.62);
+      ctx.globalAlpha=1-k*k;
+      ctx.globalCompositeOperation='source-over';
+      ctx.strokeStyle='#ffe89b'; ctx.fillStyle='rgba(255,199,65,.23)'; ctx.lineWidth=1.6;
+      ctx.beginPath();
+      for(let j=0;j<6;j++){
+        const t=j*Math.PI/3+k*.4;
+        ctx.lineTo(Math.cos(t)*R*.78,Math.sin(t)*R*.78);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle='#fffbe5'; diamond61(ctx,9,2);
+      ctx.rotate(Math.PI/2); diamond61(ctx,6,2);
+      ctx.restore();
+    }
     const al = (1-k) * (a.heavy ? 0.85 : 0.6);
     const grad = ctx.createRadialGradient(0,0,R*0.3, 0,0,R);
     grad.addColorStop(0, E.lrgba([255,255,255], 0));
@@ -3571,7 +3618,7 @@ return {
   /* 第82轮：生活区禁武 / 战斗UI / 野怪巡逻激怒 调试 */
   peaceZone, peaceDenied, battleTouch, PEACE82, mapW, mapH, FIELD80, MOB_CFG,
   startAttack, comboPress, startCharge, releaseCharge, startPull,
-  drawGround, drawSwordProp, swordActor, drawSlime, drawPlayerCombat, drawSpinTrail, drawFX,
+  drawGround, drawSwordProp, swordActor, drawSlime, drawPlayerCombat, drawSpinTrail, drawBlade, drawFX,
   /* 第65轮（A1704）：高分数字层 / 分类飘字 / 金属声 */
   drawPops, popNum, popLayer, popResize, mobName, NUMS,
   /* 第91轮：特效原语对外导出（科技地牢复用本体刀光/格挡/爆花，只增导出不改行为） */

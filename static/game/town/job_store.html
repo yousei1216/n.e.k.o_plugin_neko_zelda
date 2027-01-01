@@ -1,37 +1,44 @@
 <!doctype html>
 <html lang="zh">
+<head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>便利店打工 · 林悠怡传说</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:#0a1420;display:flex;align-items:center;justify-content:center;
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0a1420}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;
   font-family:-apple-system,"Segoe UI",system-ui,"Microsoft YaHei",sans-serif;color:#6b3a52;user-select:none}
 
-/* ================= 第111轮（A1955）：拉远过渡 =================
- * 小镇是另一张页面（location.href 跳过来），所以镜头过渡整个搬到这里：
- * 进店时从「近景（悠怡站的位置，k0 倍）」拉到全店（1 倍、店铺中心），下班时反着推回去再跳回小镇。
- * 计时栏从画面外的一条深色横栏，改成叠在店铺图上沿的奶油胶囊 —— 画面高度多出 56px，
- * 全店视图因此大一点点（约 5%），黑边用模糊的店铺图填。 */
-#scStage{position:relative;width:min(94vw,94vh);aspect-ratio:1;margin:0 auto}
+/* ================= 第111/205轮：拉远过渡 + 移动端显式宽高/防模糊黑屏 ================= */
+#scStage{position:relative;z-index:2;width:min(94vw,94vh);height:min(94vw,94vh);aspect-ratio:1;margin:0 auto}
 #wrap{position:absolute;inset:0;transform-origin:0 0}
 #cv{width:100%;height:100%;display:block;border-radius:6px;image-rendering:pixelated;
   box-shadow:0 0 0 1px rgba(62,240,224,.2),0 18px 50px rgba(0,0,0,.8)}
-/* 黑边背景：模糊放大的店铺图 + 压暗（店铺图加载失败时就是纯墙色） */
+/* 黑边背景：模糊放大的店铺图 + 压暗（手机端关闭大半径 filter:blur 防止骁龙 WebView 黑屏） */
 #scBg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:#241a16}
 #scBg i{position:absolute;inset:-10%;background:url('../assets/rooms/store_hd.webp') center/cover no-repeat;
   filter:blur(18px) saturate(1.08) brightness(.9);opacity:.9}
+html.nk-mobile #scBg i{filter:none !important;opacity:.28}
+html.nk-mobile #hud{font-size:clamp(10.5px,2.5vh,14px);gap:.48em;padding:.24em .65em;max-width:98vw}
+html.nk-mobile #hud span+span:not(:empty){padding-left:.48em}
+html.nk-mobile #exitJobBtn{padding:.18em .55em;font-size:.82em}
+html.nk-mobile .panel{padding:10px 14px;min-width:min(280px,88vw);max-width:92vw;max-height:88vh}
+html.nk-mobile #endTxt{line-height:1.55;font-size:13.5px}
+html.nk-mobile .panel h3{margin:0 0 6px;font-size:16px}
 #scBg::after{content:"";position:absolute;inset:0;background:rgba(10,8,12,.45)}
 
-/* 计时栏：叠在店铺图上沿的奶油胶囊 */
+/* 计时栏：叠在店铺图上沿的奶油胶囊（第206轮：改用标准 transform 兼容低版本安卓 WebView） */
 #hud{position:absolute;left:50%;top:8px;z-index:6;display:flex;align-items:center;gap:.9em;
   max-width:96%;box-sizing:border-box;padding:.28em .95em;white-space:nowrap;pointer-events:none;
   font-size:clamp(12px,2.1vmin,20px);font-weight:700;color:#5a3a2a;
   background:rgba(255,242,217,.88);border:2px solid #7a4a36;border-radius:2em;
   box-shadow:0 .18em 0 rgba(90,58,42,.26),0 .45em 1em rgba(0,0,0,.22);
   -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
-  translate:-50% -190%;opacity:0;
-  transition:translate .34s cubic-bezier(.3,.7,.3,1) .18s,opacity .3s ease .18s}
-#hud.on{translate:-50% 0;opacity:1}
+  transform:translate(-50%,-190%);opacity:0;
+  transition:transform .34s cubic-bezier(.3,.7,.3,1) .18s,opacity .3s ease .18s}
+#hud.on{transform:translate(-50%,0);opacity:1}
 #exitJobBtn{pointer-events:auto;cursor:pointer;font-family:inherit;font-size:.76em;font-weight:700;
   padding:.18em .72em;border-radius:1.4em;border:1.5px solid #b56586;
   background:#fff6fa;color:#9b3e67;box-shadow:0 1.5px 0 rgba(122,74,54,.25);transition:filter .12s,transform .08s}
@@ -50,10 +57,10 @@ html.sc-lock,html.sc-lock *{pointer-events:none!important}
 html.sc-lock{cursor:progress}
 @media (prefers-reduced-motion:reduce){#hud{transition-duration:.01s!important}#hud.warn #hTime b,#hud.warn2 #hTime b{animation:none!important}}
 
-.panel{position:absolute;left:50%;top:50%;translate:-50% -50%;background:rgba(255,246,250,.97);
+.panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(255,246,250,.97);
   border:2px solid rgba(220,130,165,.65);border-radius:12px;
   padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.5);display:none;text-align:center;min-width:300px;color:#6e4054;
-  max-width:94%;max-height:94%;overflow:auto}
+  max-width:94%;max-height:94%;overflow:auto;z-index:10}
 #crate{width:min(500px,94%)}   /* 第37轮：图标放大后面板跟着加宽，保证仍是 4×3 */
 .panel.show{display:block}
 .panel h3{margin:0 0 10px;color:#4a1024}
@@ -75,10 +82,12 @@ html.sc-lock{cursor:progress}
   background:#ffe9a8;color:#8a5a10;cursor:pointer;margin:6px}
 .coins button:hover{background:#fff3c8}
 .shake{animation:shake .3s}
-@keyframes shake{25%{translate:calc(-50% - 8px) -50%}75%{translate:calc(-50% + 8px) -50%}}
+@keyframes shake{25%{transform:translate(calc(-50% - 8px),-50%)}75%{transform:translate(calc(-50% + 8px),-50%)}}
 small{color:#a07a8c}
 #endTxt{line-height:1.9;font-size:15px}
 </style>
+</head>
+<body>
 
 <div id="scBg"><i></i></div>
 <div id="scStage">
@@ -111,6 +120,7 @@ small{color:#a07a8c}
 </div>
 </div>
 
+<script src="../assets/neko_save.js"></script>
 <script src="../assets/data/items27.js"></script>
 <script src="../assets/data/items_meta.js"></script>
 <script src="../assets/data/collide.js"></script>
@@ -175,7 +185,6 @@ const SND = (()=>{
 /* ---- 共享存档 ---- */
 const ECO_KEY = 'neko_cards_v1', ST_KEY = 'neko_town_state_v1';
 function jread(k, d){ try{ const v = JSON.parse(localStorage.getItem(k)||'null'); return v||d; }catch(e){ return d; } }
-function jwrite(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 /* 进城时快照存档：本页面停留期间主城旧页的 beforeunload 可能覆盖 localStorage，
  * 结算一律以快照为基准重读合并，只改 coins/satiety/clock，其余字段保留最新值。 */
 const ECO0 = jread(ECO_KEY, { v:1, coins:150 });
@@ -640,9 +649,10 @@ function earlyEnd(){
   if(G.mode==='end') return;
   $('#crate').classList.remove('show'); $('#change').classList.remove('show');
   G.mode='end'; G.early=true;
-  const frac = Math.min(1,G.t/SHIFT), base = Math.floor(70*frac), tips = Math.min(50,G.tips);
+  const elapsed = Math.max(0, G.t);
+  const frac = Math.max(0, Math.min(1, elapsed/SHIFT)), base = Math.floor(70*frac), tips = Math.min(50,G.tips);
   $('#endTitle').textContent = '提前下班';
-  $('#endTxt').innerHTML = '干了 '+Math.floor(G.t/60)+'分'+String(Math.floor(G.t%60)).padStart(2,'0')+'秒（'+Math.round(frac*100)+'%）<br>' +
+  $('#endTxt').innerHTML = '干了 '+Math.floor(elapsed/60)+'分'+String(Math.floor(elapsed%60)).padStart(2,'0')+'秒（'+Math.round(frac*100)+'%）<br>' +
     '服务客人 '+G.served+' 位　气走 '+G.angry+' 位<br>' +
     '<b style="color:#c2497a">工资：底薪 '+base+' + 小费 '+tips+' = '+(base+tips)+' 金币</b><br>' +
     '<small>时间/饱食消耗按已干时长折算</small>';
@@ -653,7 +663,8 @@ $('#exitJobBtn').onclick = earlyEnd;
 let settledOnce = false;
 $('#backBtn').onclick = ()=>{
   if(settledOnce) return; settledOnce = true;
-  const frac = G.early ? Math.min(1,G.t/SHIFT) : 1;
+  const elapsed = Math.max(0, G.t);
+  const frac = G.early ? Math.max(0, Math.min(1, elapsed/SHIFT)) : 1;
   const base = G.early ? Math.floor(70*frac) : 70;
   const tips = Math.min(50,G.tips);
   // 以进城快照为基准（防旧页 beforeunload 覆盖），其余字段保留磁盘最新
@@ -661,14 +672,13 @@ $('#backBtn').onclick = ()=>{
   const ecoOut = Object.assign({}, ecoNow, {
     coins: (ECO0.coins||0) + base + tips,
     satiety: Math.max(0, (ECO0.satiety==null?100:ECO0.satiety) - 20*frac) });
-  jwrite(ECO_KEY, ecoOut);
   // 时钟推进 4 小时 × frac；回到便利店柜台外
-  let clock = (ST0.clock||600) + 240*frac, day = ST0.day||1;
+  let clock = Math.round((ST0.clock??600) + 240*frac), day = ST0.day||1;
   while(clock>=1440){ clock-=1440; day++; }
   const stNow = jread(ST_KEY, {});
   const stOut = Object.assign({}, stNow, {
     clock:Math.round(clock), day, scene:'store', x:76, y:272, dir:'left', job:null });
-  jwrite(ST_KEY, stOut);
+  if(!NekoSave.settle({eco:ecoOut,state:stOut})){ settledOnce=false; return; }
   if(TEST){ window.__settled = { pay:base+tips, frac, clock:stOut.clock, day:stOut.day }; return; }
   /* 第111轮（A1955）：结算面板先收掉，画面推回悠怡身上，动画走完再跳回小镇 */
   $('#end').classList.remove('show');
@@ -711,9 +721,20 @@ function update(dt){
   $('#hCombo').innerHTML = G.combo>1?'<img src="../assets/ui/ico_fire_hd.webp" style="width:1.2em;height:1.2em;vertical-align:-0.2em;image-rendering:pixelated"> 连击 ×'+G.combo:'';
 }
 
-/* ---- 绘制 ---- */
+/* ---- 绘制（第206轮：自绘圆角矩形路径，不依赖 Chrome 99+ 的 ctx.roundRect） ---- */
 function rr(x,y,w,h,r,fill,stroke){
-  ctx.beginPath(); ctx.roundRect(x,y,w,h,r);
+  const rad = Math.max(0, Math.min(r||0, Math.abs(w)/2, Math.abs(h)/2));
+  ctx.beginPath();
+  if(rad <= 0){
+    ctx.rect(x,y,w,h);
+  } else {
+    ctx.moveTo(x+rad, y);
+    ctx.arcTo(x+w, y, x+w, y+h, rad);
+    ctx.arcTo(x+w, y+h, x, y+h, rad);
+    ctx.arcTo(x, y+h, x, y, rad);
+    ctx.arcTo(x, y, x+w, y, rad);
+    ctx.closePath();
+  }
   if(fill){ ctx.fillStyle=fill; ctx.fill(); }
   if(stroke){ ctx.strokeStyle=stroke; ctx.lineWidth=1.2; ctx.stroke(); }
 }
@@ -968,11 +989,12 @@ function draw(){
   drawScan();
 }
 
-let last=performance.now();
+let last=null;
 function loop(now){
-  const dt=Math.min(.05,(now-last)/1000); last=now;
-  update(dt); draw();
   requestAnimationFrame(loop);
+  if(last===null) last=now;
+  const dt=Math.max(0,Math.min(.05,(now-last)/1000)); last=now;
+  try{ update(dt); draw(); }catch(err){ console.error('[job_store loop]', err); }
 }
 /* ===== 第111轮（A1955）：镜头拉远过渡 =====
  * 小镇和打工是两张页面（location.href 跳转），所以「从小镇镜头拉远到全店」
@@ -1007,11 +1029,14 @@ const NekoShiftCam=(()=>{
   function play(a,b,ms){
     return new Promise(done=>{
       if(ms<=0||reduced()){ apply(b.k,b.x,b.y); return done(); }
-      const t0=performance.now();
+      let t0=null, finished=false;
+      const finish=()=>{ if(finished) return; finished=true; done(); };
+      const guard=setTimeout(()=>{ cancelAnimationFrame(raf); apply(b.k,b.x,b.y); finish(); }, ms+600);
       const step=n=>{
-        const u=Math.min(1,(n-t0)/ms), e=ease(u);
+        if(t0===null) t0=n;
+        const u=Math.max(0,Math.min(1,(n-t0)/ms)), e=ease(u);
         apply(a.k+(b.k-a.k)*e, a.x+(b.x-a.x)*e, a.y+(b.y-a.y)*e);
-        if(u<1) raf=requestAnimationFrame(step); else done();
+        if(u<1) raf=requestAnimationFrame(step); else { clearTimeout(guard); finish(); }
       };
       cancelAnimationFrame(raf); raf=requestAnimationFrame(step);
     });
@@ -1025,7 +1050,7 @@ const NekoShiftCam=(()=>{
     clear(); hud.classList.add('on'); lock(false);
   }
   async function exit(then){                               // 下班：推回主角，再交给 then 跳回小镇
-    if(busy) return;
+    if(busy){ abort(); }
     const p=(G&&G.P)?G.P:{x:C.store/2,y:C.store*0.85};
     lock(true); hud.classList.remove('on');
     await play({k:1,x:C.store/2,y:C.store/2},{k:C.k0,x:p.x,y:p.y},C.durOut);
@@ -1061,4 +1086,6 @@ window.__jdbg = { get G(){return G;}, SLOTS, SLOT_OF, REG, CRATE, DOOR, qSpot, k
   resetSettle(){ settledOnce=false; },
   get settled(){ return window.__settled; } };
 </script>
+<script src="../assets/neko_mobile.js"></script>
+</body>
 </html>

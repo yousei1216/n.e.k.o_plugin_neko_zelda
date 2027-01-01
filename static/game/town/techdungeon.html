@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>旧数据中心 · 地下层</title>
 <style>
 /* 第91轮：与本体同一份圆体（伤害数字/按键栏/对话框都用它） */
@@ -444,7 +445,8 @@ body{display:flex;align-items:center;justify-content:center}
       <span class="pill" id="pShot" style="display:none"></span>
     </div>
     <div id="mini" class="pill"></div>
-    <!-- 第184轮（0.01 试玩版整理）：隐藏开发期整座地牢清档按钮，保留 R 键重置本房间机关防解谜卡死 -->
+    <!-- 第184/205轮：隐藏整座地牢清档按钮，新增「↺ 重置本房」小按钮（与 R 键等效，方便手机与鼠标防解谜卡死） -->
+    <button id="resetRoomBtn" class="pill" style="position:absolute;right:calc(var(--u)*6);top:calc(var(--u)*46);cursor:pointer;z-index:30;pointer-events:auto;color:var(--ink);font-family:inherit;font-weight:700" title="重置本房间机关与方块（快捷键 R）">↺ 重置本房</button>
     <button id="resetAll" class="pill" style="display:none" title="清空地牢全部进度并重新开始（测试用）">↺ 重置地牢</button>
     <div id="toast" class="pill"></div>
     <div id="banner"></div>
@@ -459,6 +461,8 @@ body{display:flex;align-items:center;justify-content:center}
 </div>
 
 <!-- 第90轮（A1849）：物品叠加上限读真值（与本体同一份扩展表） -->
+<script src="../assets/neko_save.js"></script>
+<script src="../assets/neko_mobile.js"></script>
 <script src="../assets/data/items_ext.js"></script>
 <!-- 第99轮：地牢背包要用完整物品表（名字/food/heal/guard/buff）与图标图集坐标 -->
 <script src="../assets/data/items27.js"></script>
@@ -608,8 +612,9 @@ let c60Ready=false;      /* 第91轮：C60.init 完成后置 true（resize 里�
 function resize(){
   /* 第190轮：全视口 16:9 连续自适应缩放 + 2x~4x 高分 backing store */
   const s=Math.max(0.5,Math.min(innerWidth/VW,innerHeight/VH));
-  const dpr=Math.min(2,window.devicePixelRatio||1);
-  const bs=Math.max(2,Math.min(4,Math.ceil(s*dpr)));
+  const dpr=Math.min(window.NK_MOBILE_PERF?1.5:2,window.devicePixelRatio||1);
+  const maxBs=window.NK_MOBILE_LOW?1:window.NK_MOBILE_PERF?2:4;
+  const bs=Math.max(window.NK_MOBILE_LOW?1:2,Math.min(maxBs,Math.ceil(s*dpr)));
   DISP=bs;
   cv.width=VW*bs; cv.height=VH*bs;
   cv.style.imageRendering=(Math.abs(s-Math.round(s))<0.01)?'pixelated':'auto';
@@ -3092,27 +3097,7 @@ function drawTrail(px,py,half){
   const c=ctx, sx=0, sy=-10;
   c.save();
   c.translate(px,py); c.scale(SCL,SCL);
-  const band=(a0,a1,ra0,rb0,ra1,rb1,style)=>{
-    c.beginPath();
-    c.moveTo(sx+Math.cos(a0)*ra0,sy+Math.sin(a0)*ra0*0.55);
-    c.lineTo(sx+Math.cos(a0)*rb0,sy+Math.sin(a0)*rb0*0.55);
-    c.lineTo(sx+Math.cos(a1)*rb1,sy+Math.sin(a1)*rb1*0.55);
-    c.lineTo(sx+Math.cos(a1)*ra1,sy+Math.sin(a1)*ra1*0.55);
-    c.closePath(); c.fillStyle=style; c.fill();
-  };
-  c.globalCompositeOperation='lighter';
-  for(let i=1;i<trail.length;i++){
-    const s0=trail[i-1], s1=trail[i];
-    if(s0.id!==s1.id) continue;
-    const front=Math.sin((s0.a+s1.a)/2)>0;
-    if((half==='front')!==front) continue;
-    const k0=Math.max(0,1-(G.t-s0.t)/s0.life), k1=Math.max(0,1-(G.t-s1.t)/s1.life);
-    if(k1<=0) continue;
-    const w0=(s0.r1-s0.r0)*k0, w1=(s1.r1-s1.r0)*k1;
-    band(s0.a,s1.a,s0.r1-w0-2.5,s0.r1+4*k0,s1.r1-w1-2.5,s1.r1+4*k1,lrgba(s1.col,0.13*k1));
-    band(s0.a,s1.a,s0.r1-w0,s0.r1,s1.r1-w1,s1.r1,lrgba(s1.col,0.5*k1));
-    band(s0.a,s1.a,s0.r1-w0*0.3,s0.r1-0.5,s1.r1-w1*0.3,s1.r1-0.5,lrgba([255,255,255],0.85*k1));
-  }
+  C60.drawBlade(c,trail,G.t,sx,sy,half);
   c.restore();
 }
 function swingSword(){
@@ -3492,6 +3477,7 @@ function updateBossCore(en,room,dt,dx,dy,d){
    ===================================================== */
 function updateItems(room){
   for(const it of room.items.slice()){
+    if(it.kind==='i') continue; // 普通掉落由背包按实际装入数处理
     if(Math.hypot(it.x-P.x,it.y-P.y)<0.55){
       room.items=room.items.filter(i=>i!==it);
       collectItem(it);
@@ -5683,6 +5669,7 @@ function chalSet(on){
  * 进度照常落档：挑战本身就是这一趟地牢流程，逃跑了下次就从当前进度继续。 */
 function rebuildRoomInPlace(room){
   const fresh=parseRoom(room.id);
+  fresh.items.push(...room.items.filter(it=>it.kind==='i'));
   for(const k of Object.keys(room)) delete room[k];
   Object.assign(room,fresh);
 }
@@ -5854,14 +5841,14 @@ function dgDrinkMult(){
   return b.mult||1;
 }
 function dgRd(k){ if(__ED) return null; try{ const s=localStorage.getItem(k); if(!s) return null; const o=JSON.parse(s); return (o&&typeof o==='object'&&!Array.isArray(o))?o:null; }catch(e){ return null; } }
-function dgWr(k,o){ if(__ED) return false; try{ localStorage.setItem(k,JSON.stringify(o)); return true; }catch(e){ return false; } }
+function dgWr(k,o){ if(__ED || !NekoSave.writable) return false; try{ localStorage.setItem(k,JSON.stringify(o)); return true; }catch(e){ return NekoSave.warn(); } }
 function dgPos(k){ const a=String(k).split('@'), c=(a[1]||'').split(',').map(Number); return {id:a[0],x:c[0],y:c[1],k:a[2]}; }
 function dgStack(id){
   try{ if(typeof ITEM_EXT!=='undefined'&&ITEM_EXT&&ITEM_EXT[id]&&ITEM_EXT[id].stack>0) return ITEM_EXT[id].stack|0; }catch(e){}
   const f=CFG.stackFallback; return f[id]||f['default'];
 }
 /* 往本体背包放物品：同种聚一格，格数 6+gems.bag，单种不超过 stack。返回实际放入数量 */
-function dgBagAdd(id,n){
+function dgBagAdd(id,n,floorItem=null){
   const inv=dgRd(DGK.inv); if(!inv) return 0;
   if(!Array.isArray(inv.bag)) inv.bag=[];
   const cnt={}; for(const x of inv.bag) cnt[x]=(cnt[x]||0)+1;
@@ -5869,7 +5856,13 @@ function dgBagAdd(id,n){
   if(!have&&Object.keys(cnt).length>=cap) return 0;
   const k=Math.max(0,Math.min(n,dgStack(id)-have));
   for(let i=0;i<k;i++) inv.bag.push(id);
-  if(k&&!dgWr(DGK.inv,inv)) return 0;
+  if(k && floorItem){
+    const left=n-k;
+    const dun={...DG.D,drops:DG.floorDrops(floorItem,left)};
+    if(DG.noSave || !NekoSave.settle({inv,dun})) return 0;
+    DG.D.drops=dun.drops;
+  }else if(k&&!dgWr(DGK.inv,inv)) return 0;
+  if(k) BAG99.inv=inv;
   return k;
 }
 
@@ -5900,6 +5893,7 @@ const DG={
     const obj=v=>(v&&typeof v==='object'&&!Array.isArray(v))?v:{};
     const cnt=v=>Math.max(0,Math.floor(dgNum(v,0)));
     this.D={visited:arr(d.visited),chests:arr(d.chests),doors:arr(d.doors),filled:arr(d.filled),taken:arr(d.taken),
+      drops:Array.isArray(d.drops)?d.drops:[],
       solved:obj(d.solved),latch:obj(d.latch),rw:obj(d.rw),battery:cnt(d.battery),big:cnt(d.big),
       magnet:!!d.magnet,pulse:!!d.pulse,cleared:!!d.cleared,solo:cnt(d.solo),chip:!!d.chip,
       /* 第100轮：深层挑战进度 {day:挑战归属的游戏日, done:当日已打通, best:最快秒数} */
@@ -5940,6 +5934,11 @@ const DG={
       if(kind) r.items.push({kind,x:r.reward.x+0.5,y:r.reward.y+0.5,t:Math.random()*6});
     }
     for(const k of D.taken){ const p=dgPos(k), r=ROOMS[p.id]; if(r) r.items=r.items.filter(it=>!(Math.floor(it.x)===p.x&&Math.floor(it.y)===p.y)); }
+    for(const it of D.drops){
+      if(!it || !ROOMS[it.room]?.items || !ITEMS[it.id] || !Number.isInteger(it.n) || it.n<=0 ||
+         !Number.isFinite(it.x) || !Number.isFinite(it.y)) continue;
+      ROOMS[it.room].items.push({kind:'i',id:it.id,n:it.n,x:it.x,y:it.y,t:0});
+    }
     /* 第101轮：磁力读回存档位；本体 ECO.magGot=true 的老档（含第100轮永久期）也认 */
     G.battery=D.battery; G.big=D.big;
     G.hasMagnet=!!D.magnet||!!(this.ecoSrc&&this.ecoSrc.magGot); G.hasPulse=D.pulse;
@@ -5960,8 +5959,18 @@ const DG={
       }
     }
   },
+  floorDrops(pick=null,left=0){
+    const drops=[];
+    for(const room of Object.values(ROOMS)) for(const it of room.items){
+      if(it.kind!=='i') continue;
+      const n=pick===it?left:it.n;
+      if(n>0) drops.push({room:room.id,id:it.id,n,x:it.x,y:it.y});
+    }
+    return drops;
+  },
   collect(){                                             // 把运行时状态汇总进 D
     const D=this.D;
+    D.drops=this.floorDrops();
     D.visited=Object.keys(ROOMS).filter(id=>ROOMS[id].visited);
     D.battery=G.battery|0; D.big=G.big|0; D.magnet=!!G.hasMagnet; D.pulse=!!G.hasPulse;
     for(const id in ROOMS) if(ROOMS[id].nDone) D.latch[id]=1;
@@ -5969,9 +5978,9 @@ const DG={
   },
   saveProgress(){ if(this.noSave) return; const s=JSON.stringify(this.D); if(s===this.lastS) return; if(dgWr(DGK.dun,this.D)) this.lastS=s; },
   save(){                                                // 进度 + 角色数值
-    if(this.noSave) return;
-    this.collect(); this.saveProgress();
-    if(!this.hasEco) return;
+    if(this.noSave || !NekoSave.writable) return;
+    this.collect();
+    if(!this.hasEco){ this.saveProgress(); return; }
     const o=dgRd(DGK.eco); if(!o) return;                // 读不到 / 坏了就不写，免得盖掉本体存档
     const E=this.eco;
     o.hp=Math.max(1,Math.round(P.hp)); o.stamina=Math.round(E.stamina); o.satiety=Math.round(E.satiety); o.coins=E.coins;
@@ -5982,15 +5991,19 @@ const DG={
     /* 第99轮：止痛药 / 饮料 buff 在地牢里吃到的也写回本体（null 就清键） */
     if(this.painkill) o.painkill=this.painkill; else delete o.painkill;
     if(this.drinkBuff) o.drinkBuff=this.drinkBuff; else delete o.drinkBuff;
-    dgWr(DGK.eco,o);
     /* 第99轮：世界时钟写回本体 neko_town_state_v1（只动 day/clock，NPC/位置不碰） */
     const st=dgRd(DGK.state);
-    if(st){ st.day=this.day; st.clock=Math.floor(this.clock); dgWr(DGK.state,st); }
+    const changes={eco:o,dun:this.D};
+    if(st){ st.day=this.day; st.clock=Math.floor(this.clock); changes.state=st; }
+    if(!NekoSave.settle(changes)) return false;
+    this.lastS=JSON.stringify(this.D);
+    return true;
   },
   exit(isFaint){
     if(this.leaving) return;
     if(!this.hasEco){ toast('独立运行：没有主城可回，直接关页面即可（进度已保存）'); this.save(); return; }
-    this.leaving=true; this.save();
+    if(!this.save()) return;
+    this.leaving=true;
     sfx107('save_load',.5);   /* 第107轮：写档回城=存读档音 */
     try{
       const rp=dgRd(DGK.ret), ok=rp&&typeof rp.scene==='string'&&typeof rp.x==='number'&&typeof rp.y==='number';
@@ -6176,6 +6189,13 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden) DG.save()
  * 点第一下进入确认态（3 秒内再点一下才执行），清 neko_dungeon_v1 后刷新，
  * 本体存档（金币/背包/宝石）不动。 */
 {
+  const rrb=$('resetRoomBtn');
+  if(rrb){
+    rrb.addEventListener('click',e=>{
+      e.stopPropagation(); rrb.blur();
+      if(!G.cleared&&!G.trans&&!G.dlg) resetRoom();
+    });
+  }
   const btn=$('resetAll'); let armT=0;
   btn.addEventListener('click',()=>{
     const now=performance.now();
@@ -6538,7 +6558,8 @@ const BAG99={
     this.sync(); sfx.click(true); sfx107('item_menu',.5);   /* 第107轮：开背包=道具菜单 */
   },
   close(){
-    this.open=false; this.hideTip(); this.sync(); sfx107('pause',.45);   /* 第107轮：关背包=暂停解除 */
+    this.drag=null; this.ghost.hidden=true;
+    this.open=false; this.hideTip(); this.sync(); sfx107('pause',.45);
     /* 关包清残留输入：开包期间按住的键不再影响战斗/移动。
      * 注意 delete 而不是置 false —— 主键监听只写 true，置 false 会留下永久的
      * false 键位（取证/调试读 Object.keys 时会误判「还有残留」）。 */
@@ -6581,6 +6602,7 @@ const BAG99={
       ? ITEMS[s.id].name+'<i>× '+s.n+'</i>' : '<i>空格子</i>';
     this.el.querySelector('#bagUseBtn').textContent=s&&s.id==='pack'?'打开':'使用';
     this.el.querySelector('#bagUseBtn').disabled=this.el.querySelector('#bagDropBtn').disabled=!s;
+    if(s && NekoSave.protectedItem(s.id)) this.el.querySelector('#bagDropBtn').disabled=true;
     this.syncStats();
     if(this.tipI>=0) this.showTip(this.tipI);
   },
@@ -6698,7 +6720,10 @@ const BAG99={
   dropN(n,all){
     const slots=this.slots(), s=slots[this.sel];
     if(!s) return;
+    if(NekoSave.protectedItem(s.id)){ toast('这是重要物品，先保管好吧'); return; }
+    if(!G.room) return;
     const k=all?s.n:Math.min(n,s.n);
+    const previous=this.inv.bag.slice();
     this.remove(s.id,k);
     const room=G.room;
     /* 落在脚前方 0.9 格（拾取半径 0.55，不会扔完立刻捡回）；撞墙就退回脚下 */
@@ -6707,8 +6732,13 @@ const BAG99={
       if(isBlocked(room,Math.floor(dx),Math.floor(dy),'p')){ dx=P.x; dy=P.y; }
       room.items.push({kind:'i',id:s.id,n:k,x:dx,y:dy,t:Math.random()*6});
     }
+    const dun={...DG.D,drops:DG.floorDrops()};
+    if(DG.noSave || !NekoSave.settle({inv:this.inv,dun})){
+      this.inv.bag=previous; room.items.pop(); this.sync(); return;
+    }
+    DG.D.drops=dun.drops;
     toast('把 '+ITEMS[s.id].name+' × '+k+' 放在了地上（走过去可捡回）');
-    this.persist(); this.sync();
+    this.sync();
   },
   move(a,b){
     if(a===b) return;
@@ -6737,18 +6767,24 @@ const BAG99={
     grid.addEventListener('pointerleave',()=>{ if(!(this.drag&&this.drag.on)) this.hideTip(); });
     grid.addEventListener('pointerdown',e=>{
       const el=e.target.closest('.slot');
-      if(!el||e.button!==0) return;
+      if(!el||e.button!==0||this.drag) return;
       const i=+el.dataset.i;
       if(i>=this.max()) return;
       this.select(i);
-      if(this.slots()[i]) this.drag={i,x:e.clientX,y:e.clientY,on:false};
+      if(this.slots()[i]) this.drag={i,pid:e.pointerId,x:e.clientX,y:e.clientY,on:false};
     });
     grid.addEventListener('dblclick',e=>{
       const el=e.target.closest('.slot');
       if(el){ this.sel=+el.dataset.i; this.use(); }
     });
-    addEventListener('pointermove',e=>{
+    const cancelDrag=()=>{
       if(!this.drag) return;
+      this.drag=null; this.ghost.hidden=true; this.sync();
+    };
+    addEventListener('pointercancel',e=>{ if(this.drag?.pid===e.pointerId) cancelDrag(); });
+    addEventListener('blur',cancelDrag);
+    addEventListener('pointermove',e=>{
+      if(this.drag?.pid!==e.pointerId) return;
       if(!this.drag.on&&Math.hypot(e.clientX-this.drag.x,e.clientY-this.drag.y)>6){
         const s=this.slots()[this.drag.i];
         if(!s){ this.drag=null; return; }
@@ -6767,14 +6803,14 @@ const BAG99={
       if(t&&!t.classList.contains('locked')) t.classList.add('over');
     });
     addEventListener('pointerup',e=>{
-      if(!this.drag) return;
+      if(this.drag?.pid!==e.pointerId) return;
       const d=this.drag; this.drag=null;
       if(!d.on) return;
       this.ghost.hidden=true;
       const hit=document.elementFromPoint(e.clientX,e.clientY);
       const t=hit?.closest('.slot');
       if(t&&!t.classList.contains('locked')&&+t.dataset.i<this.max()) this.move(d.i,+t.dataset.i);
-      else if(!hit?.closest('#bag')){ this.sel=d.i; this.dropN(1,true); }
+      else if(hit&&!hit.closest('#bag')&&e.pointerType!=='touch'){ this.sel=d.i; this.dropN(1,true); }
       else this.sync();
     });
     this.el.querySelector('#bagTabs').addEventListener('click',e=>{
@@ -6869,16 +6905,16 @@ update=function(dt){
   if(BAG99.open){ updateVisuals(dt); return; }
   _upd99(dt);
 };
-/* 扔在地上的物品（kind:'i'）：走过去捡回。不入 D.taken——不是解谜物品，可反复放；
- * 也不随进度持久化（一次性会话数据，与本体 DROPS 分开，不污染 neko_drops_v1）。 */
+/* 普通物品记录在 D.drops，和解谜物品的 D.taken 分开。 */
 const _ui99=updateItems;
 updateItems=function(room){
   for(const it of room.items.slice()){
     if(it.kind!=='i') continue;
     if(Math.hypot(it.x-P.x,it.y-P.y)<0.55){
-      const got=dgBagAdd(it.id,it.n||1);
+      const got=dgBagAdd(it.id,it.n||1,it);
       if(got>0){
-        room.items=room.items.filter(i=>i!==it);
+        it.n=(it.n||1)-got;
+        if(it.n<=0) room.items=room.items.filter(i=>i!==it);
         sfx.pick(); sfx107('pick_item',.5); toast('捡起 '+ITEMS[it.id].name+(got>1?' ×'+got:''));
         floatText(it.x*TS*W2S,it.y*TS*W2S-30,'+'+ITEMS[it.id].name,'#ffd45c');
         if(BAG99.open){ BAG99.load(); BAG99.sync(); }

@@ -1,0 +1,17 @@
+{
+  "name": "林悠怡传说 · NEKO 小镇奇遇",
+  "short_name": "林悠怡传说",
+  "description": "治愈系像素探索 RPG × 喵特牌对战冒险",
+  "start_url": "./town/title.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1a1020",
+  "theme_color": "#ff8fb8",
+  "icons": [
+    {
+      "src": "./assets/ui/ico_hp_hd.webp",
+      "sizes": "64x64",
+      "type": "image/webp"
+    }
+  ]
+}

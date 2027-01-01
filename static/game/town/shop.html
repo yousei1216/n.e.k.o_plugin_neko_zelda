@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>NEKO 便利店 · 卡包与卡册</title>
 <style>
   /* 第46轮：可爱圆体（与对局页一致） */
@@ -747,6 +748,7 @@
   </div>
 </div>
 
+<script src="../assets/neko_save.js"></script>
 <script src="../assets/cards/carddata.js"></script>
 <!-- 第107轮：商店 BGM + 成品音效 -->
 <script src="../assets/neko_bgm.js"></script>
@@ -1396,11 +1398,10 @@ function renderGoods(){
       const stack = (typeof ITEM_EXT !== 'undefined' && ITEM_EXT[id]) ? ITEM_EXT[id].stack : 9;
       if(cnt >= stack){ toast(ITEMS[id].name + ' 已经叠满了'); return; }
       if(cnt === 0 && new Set(inv.bag).size >= bagMax()){ toast('背包满了（' + bagMax() + ' 格），去「出售」页卖点东西吧'); return; }
-      SAVE.coins -= it.price; writeSave(SAVE);
-      if(it.price > 0) sfx107('spend', .5); else sfx107('pick_item', .5);   /* 第107轮：花钱=消费；酒馆免费领=捡道具 */
       inv.bag.push(id);
       if(isTavern) tavernMark(id, inv);
-      localStorage.setItem('neko_inv_v1', JSON.stringify(inv));
+      if(!trade(inv,-it.price)) return;
+      if(it.price > 0) sfx107('spend', .5); else sfx107('pick_item', .5);
       bumpBagBadge(1);
       toast(isTavern ? '琳递给你一份' + it.name + '，不要钱哦~'
         : id === 'pack' ? '卡包放进背包啦，回主城打开背包拆包' : '买下 ' + it.name + '，放进背包');
@@ -1455,11 +1456,14 @@ function renderSell(){
   $('#prog').textContent = '出售 · 背包物品半价回收';
   const inv = invLoad();
   const order = [], cnt = {};
-  for(const id of inv.bag){ if(!(id in cnt)){ cnt[id] = 0; order.push(id); } cnt[id]++; }
+  for(const id of inv.bag){
+    if(NekoSave.protectedItem(id)) continue;
+    if(!(id in cnt)){ cnt[id] = 0; order.push(id); } cnt[id]++;
+  }
   if(!order.length){
     const em = document.createElement('div');
     em.style.cssText = 'grid-column:1/-1;text-align:center;padding:40px 0;color:#8a6070;font-size:13px;font-weight:700';
-    em.textContent = '背包空空如也…先去进货或抓点娃娃吧';
+    em.textContent = inv.bag.length ? '任务物品会替你保管好，不参与出售' : '背包空空如也…先去进货或抓点娃娃吧';
     pane.appendChild(em);
     return;
   }
@@ -1505,7 +1509,19 @@ function renderSell(){
   }
   markSel();
 }
+function trade(inv,delta,count=0){
+  const eco={...SAVE,coins:SAVE.coins+delta};
+  const cards=[];
+  if(count){
+    eco.owned={...SAVE.owned};
+    for(let i=0;i<count;i++) cards.push(...openOwnedPack(eco,false));
+  }
+  if(!NekoSave.settle(inv?{eco,inv}:{eco})) return false;
+  Object.assign(SAVE,eco);
+  return cards;
+}
 function sellItem(id, n){
+  if(NekoSave.protectedItem(id)){ toast('这是重要物品，不能出售'); return; }
   const inv = invLoad();
   let removed = 0;
   for(let i=inv.bag.length-1; i>=0 && removed<n; i--){
@@ -1513,12 +1529,11 @@ function sellItem(id, n){
   }
   if(!removed){ toast('背包里没有这个了'); render(); return; }
   const gain = sellPrice(id) * removed;
+  if(!trade(inv,gain)) return;
   /* 第84轮：卖出反馈——商品飞背包（反向收货）+ 金币 +N 绿字 + 收银叮 */
   const cell = goodsCells().find(c=> c.dataset.id === id);
   if(cell) flyToBag(cell.querySelector('div'));
   SHOP_SFX.buy(); coinMinus(-gain);
-  SAVE.coins += gain; writeSave(SAVE);
-  localStorage.setItem('neko_inv_v1', JSON.stringify(inv));
   toast('卖出 ' + ITEMS[id].name + ' ×' + removed + '，+' + gain + ' 金币');
   render();
   keepSel(id);
@@ -1777,10 +1792,9 @@ function buyPackToBag(){
   const stack = (typeof ITEM_EXT !== 'undefined' && ITEM_EXT['pack']) ? ITEM_EXT['pack'].stack : 10;
   if(cnt >= stack){ toast('背包里的卡包叠满了（' + stack + ' 包），先拆几包吧'); return false; }
   if(cnt === 0 && new Set(inv.bag).size >= bagMax()){ toast('背包满了（' + bagMax() + ' 格），去「出售」页卖点东西吧'); return false; }
-  SAVE.coins -= PACK_PRICE; writeSave(SAVE);
-  sfx107('spend', .5);   /* 第107轮：买卡包=消费 */
   inv.bag.push('pack');
-  localStorage.setItem('neko_inv_v1', JSON.stringify(inv));
+  if(!trade(inv,-PACK_PRICE)) return false;
+  sfx107('spend', .5);
   bumpBagBadge(1);
   toast('卡包放进背包啦，回主城打开背包拆包');
   render();
@@ -1796,9 +1810,8 @@ function openPacksFromBag(n){
   for(let i = inv.bag.length - 1; i >= 0 && left > 0; i--){
     if(inv.bag[i] === 'pack'){ inv.bag.splice(i, 1); left--; }
   }
-  localStorage.setItem('neko_inv_v1', JSON.stringify(inv));
-  const all = [];
-  for(let k = 0; k < count; k++) all.push(...openOwnedPack(SAVE));
+  const all = trade(inv,0,count);
+  if(!all) return false;
   showResults(all, { packCount: count, source: 'bag' });
   return true;
 }
@@ -1813,11 +1826,10 @@ function buyAndOpenPacks(n){
     toast('金币不够（' + count + ' 连开需要 ' + totalCost + ' 金币）');
     return false;
   }
-  SAVE.coins -= totalCost; writeSave(SAVE);
+  const all = trade(null,-totalCost,count);
+  if(!all) return false;
   sfx107('spend', .5);
   coinMinus(totalCost);
-  const all = [];
-  for(let k = 0; k < count; k++) all.push(...openOwnedPack(SAVE));
   showResults(all, { packCount: count, source: 'buy' });
   return true;
 }
@@ -2139,9 +2151,13 @@ render();
 if(!_q.get('open')) setTimeout(()=> keeperSay(CFG.lines.hello), 450);
 /* 第43轮 + 第191轮：背包「使用卡包」带 ?open=1|5|10|all 进来 → 自动拆对应数量，支持在弹窗里继续连拆 */
 const _openArg = _q.get('open');
-if(_openArg){
+if(_openArg && !history.state?.packOpened){
   const n = _openArg === 'all' ? 'all' : Math.max(1, parseInt(_openArg, 10) || 1);
-  setTimeout(()=> openPacksFromBag(n), 280);
+  setTimeout(()=>{
+    if(openPacksFromBag(n)){
+      try{ history.replaceState({...history.state,packOpened:true},''); }catch{}
+    }
+  }, 280);
 }
 window.__dbg = { SAVE, render, renderDeck, openPack, openOwnedPack, craftCard, buyPackToBag, openFromBag, openPacksFromBag, buyAndOpenPacks, showResults, bagPackCount,
   setTab, renderSell, sellItem, sellPrice, invLoad,
@@ -2153,5 +2169,7 @@ window.__dbg = { SAVE, render, renderDeck, openPack, openOwnedPack, craftCard, b
   SFX107_SHOP, sfx107 };
 })();
 </script>
+<script>NekoSave.watch();</script>
+<script src="../assets/neko_mobile.js"></script>
 </body>
 </html>

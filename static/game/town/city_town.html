@@ -2,7 +2,10 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ff8fb8">
+<link rel="manifest" href="../manifest.json">
 <title>NEKO TOWN · 多场景版</title>
 <style>
   /* 第46轮：可爱圆体（与卡牌页一致，子集化 woff2 随项目走） */
@@ -1120,6 +1123,7 @@
 </style>
 <!-- 第106轮（A1910）：通用游戏结束演出 -->
 <link rel="stylesheet" href="../assets/neko_gameover.css">
+<link rel="stylesheet" href="../assets/neko_journal.css">
 </head>
 <body class="booting">
 <div id="stage"><div id="frame">
@@ -1173,6 +1177,7 @@
   <!-- 第172轮：花苑/荆棘地牢右上角快捷按钮（刷新Boss + 重置地牢，仅地牢内可见） -->
   <div id="ruinCtrl">
     <button id="ruinBossBtn" class="ruin-pill boss" style="display:none" title="立刻复活本房 Boss 并回满状态再战一场">⚔ 刷新Boss</button>
+    <button id="ruinRoomResetBtn" class="ruin-pill" style="display:none" title="重置当前房间机关与谜题（快捷键 T）">↺ 重置本房</button>
     <button id="ruinResetBtn" class="ruin-pill" title="重置花苑遗迹与荆棘回廊全部房间和双 Boss（保留已获得的宝石与奖励）">↺ 重置地牢</button>
   </div>
   <!-- 第82轮（A1805）：交互目标头顶的小 J 键帽 -->
@@ -1221,6 +1226,9 @@
   <div id="dbg"></div>
 </div></div>
 
+<script src="../assets/neko_save.js"></script>
+<script src="../assets/neko_journal.js"></script>
+<script src="../assets/neko_mobile.js"></script>
 <script src="../assets/data/collide.js"></script>
 <script src="../assets/data/collide_maps.js"></script>
 <script src="../assets/data/map_occ.js"></script>
@@ -1883,59 +1891,33 @@ const SAVE_KEY = 'neko_town_state_v1';
  * 平时读写仍走原有键（卡牌页/商店/打工共用）；读档=整包快照覆盖回原键。
  * 老单档玩家首次进入自动迁入 1 号栏。 */
 const SLOT_N = 6, SLOT_KEY = i => 'neko_slot_v1_' + i, SLOT_META_KEY = 'neko_save_meta_v1';
-let SAVE_META = { active:1, delAsk:0 };
-try{
-  const m = JSON.parse(localStorage.getItem(SLOT_META_KEY) || 'null');
-  if(m && m.active >= 0 && m.active <= SLOT_N) SAVE_META = { active:m.active|0, delAsk:0 };
-}catch(e){}
-function saveMetaWrite(){ try{ localStorage.setItem(SLOT_META_KEY, JSON.stringify({ active:SAVE_META.active })); }catch(e){} }
+const SAVE_META = { active:NekoSave.active(), delAsk:0 };
+function saveMetaWrite(){ try{ localStorage.setItem(SLOT_META_KEY, JSON.stringify({ active:SAVE_META.active })); }catch(e){ NekoSave.warn(); } }
 function slotRead(i){ try{ const s = JSON.parse(localStorage.getItem(SLOT_KEY(i)) || 'null'); return (s && s.state) ? s : null; }catch(e){ return null; } }
 /* 第90轮（A1849）：科技地牢进度 neko_dungeon_v1 也随栏位走，避免串档 */
 function dunSnap(){ try{ const s=localStorage.getItem('neko_dungeon_v1'); return s?JSON.parse(s):null; }catch(e){ return null; } }
-function dunApply(v){ try{ if(v==null) localStorage.removeItem('neko_dungeon_v1'); else localStorage.setItem('neko_dungeon_v1',typeof v==='string'?v:JSON.stringify(v)); }catch(e){} }
 function slotWrite(i){
-  if(!(i >= 1 && i <= SLOT_N)) return;   // active=0：新游戏未占栏，不自动覆盖任何栏位
-  try{
-    localStorage.setItem(SLOT_KEY(i), JSON.stringify({
-      at:Date.now(), day:W.day, clock:W.clock, scene:W.scene,
-      coins:ECO.coins, cards:Object.keys(ECO.owned||{}).length,
-      state:JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'),
-      eco:JSON.parse(localStorage.getItem(ECO_KEY) || 'null'),
-      inv:JSON.parse(localStorage.getItem(INV_KEY) || 'null'),
-      drops:JSON.parse(localStorage.getItem('neko_drops_v1') || 'null'),
-      dlg:JSON.parse(localStorage.getItem('neko_dlg_v1') || 'null'),
-      pond:JSON.parse(localStorage.getItem('neko_pond_v1') || 'null'),
-      dun:dunSnap() }));
-    SAVE_META.active = i; saveMetaWrite();
-  }catch(e){}
+  const ok = NekoSave.commit(i, {state:currentState(), eco:ECO, inv:INV, drops:DROPS,
+    dlg:{flags:DLG.flags,seen:[...DLG.seen],known:DLG.known}, pond:POND, concert:CONCERT.data});
+  if(ok) SAVE_META.active = i;
+  return ok;
 }
-/* 读档：快照覆盖回原键；缺的部分清掉，避免串档 */
 function slotApply(i){
-  const s = slotRead(i); if(!s) return false;
-  try{
-    const put = (k,v)=> v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v));
-    put(SAVE_KEY, s.state); put(ECO_KEY, s.eco); put(INV_KEY, s.inv);
-    put('neko_drops_v1', s.drops); put('neko_dlg_v1', s.dlg);
-    /* 第74轮：泉水缘分/夫诸进度也随栏位走，避免串档（POND 在下方 applyState 里同步） */
-    put('neko_pond_v1', s.pond);
-    dunApply(s.dun);   /* 第90轮：旧栏位没有 dun → 地牢进度清空（缺键即清，防串档） */
-    const d = s.dlg || { flags:{}, seen:[] };
-    DLG.flags = d.flags || {}; DLG.seen = new Set(d.seen || []);
-    applyState(s.state);
-    try{ harpHeal(); }catch(e){}   // 第130轮：读档同样补一次口琴（旧档可能旗标/背包脱钩）
-    SAVE_META.active = i; saveMetaWrite();
-    return true;
-  }catch(e){ return false; }
+  const s = slotRead(i);
+  if(!s || !SCENES[s.state.scene] || !NekoSave.restore(i,s)) return false;
+  SAVE_META.active = i; SAVE_META.delAsk = 0;
+  const d = s.dlg || {};
+  DLG.flags = d.flags || {}; DLG.seen = new Set(d.seen || []); DLG.known = d.known || {};
+  CONCERT.data = concertLoad();
+  applyState(s.state);
+  syncHud();
+  return true;
 }
 function slotDelete(i){
-  try{ localStorage.removeItem(SLOT_KEY(i)); }catch(e){}
   SAVE_META.delAsk = 0;
-  /* 删的是当前自动档栏：把自动存档切到仍有存档的栏，避免切页时"复活" */
-  if(i === SAVE_META.active){
-    let nx = 0;
-    for(let k=1;k<=SLOT_N;k++) if(slotRead(k)){ nx = k; break; }
-    SAVE_META.active = nx || 0; saveMetaWrite();
-  }
+  if(!NekoSave.remove(i)) return false;
+  if(i === SAVE_META.active) SAVE_META.active = 0;
+  return true;
 }
 function slotTimeStr(at){
   const d = new Date(at), p = n => String(n).padStart(2,'0');
@@ -1945,19 +1927,21 @@ function slotTimeStr(at){
 function migrateOldSave(){
   try{
     if(localStorage.getItem(SLOT_META_KEY)) return;
-    let any = false, first = 1;
-    for(let i=1;i<=SLOT_N;i++) if(localStorage.getItem(SLOT_KEY(i))){ any = true; first = i; break; }
-    if(any){ SAVE_META.active = first; saveMetaWrite(); return; }
+    let any = false;
+    for(let i=1;i<=SLOT_N;i++) if(localStorage.getItem(SLOT_KEY(i))){ any = true; break; }
+    if(any){ SAVE_META.active = 0; saveMetaWrite(); return; }
     if(!localStorage.getItem(SAVE_KEY)) return;
-    saveInv(); ecoWrite(ECO); saveDlgFlags(); slotWrite(1);
+    if(NekoSave.commit(1,{eco:ECO, inv:INV, drops:DROPS})) SAVE_META.active = 1;
   }catch(e){}
 }
 /* 第35轮：去卡牌/商店前记住"出发点"，回来时原位恢复（不再固定传送到便利店）。
  * 只存 scene+x,y,dir；时钟/NPC 等仍走正常存档。回程页带 ?back=1 消费。 */
 const RET_KEY = 'neko_return_v1';
 function saveReturnPoint(){
-  try{ localStorage.setItem(RET_KEY, JSON.stringify({ scene:W.scene, x:W.p.x, y:W.p.y, dir:W.p.dir })); }catch(e){}
+  try{ localStorage.setItem(RET_KEY, JSON.stringify({ scene:W.scene, x:W.p.x, y:W.p.y, dir:W.p.dir })); return true; }
+  catch{ return NekoSave.warn(); }
 }
+function prepareVisit(){ return saveAllNow() && saveReturnPoint(); }
 function takeReturnPoint(){
   try{
     const r = JSON.parse(localStorage.getItem(RET_KEY) || 'null');
@@ -1965,17 +1949,18 @@ function takeReturnPoint(){
     return (r && SCENES[r.scene]) ? r : null;
   }catch(e){ return null; }
 }
-function saveState(){
-  try{
-    const st = { day:W.day, clock:W.clock, scene:W.scene, x:W.p.x, y:W.p.y, dir:W.p.dir,
+function currentState(){
+    return { day:W.day, clock:W.clock, scene:W.scene, x:W.p.x, y:W.p.y, dir:W.p.dir,
       job: JOB.active ? { end:JOB.end } : null,
       npc: NPCS.map(n=>({ id:n.id, st:n.st, x:n.x, y:n.y, dir:n.dir, alpha:n.alpha,
         wakeAt:n.wakeAt, goAt:n.goAt, lampOn:n.lampOn, lampOff:n.lampOff, scriptDone:!!n.scriptDone,
         /* 第74轮：邀约剧本只演一次 / 头像差分也要存 */
         cardAsked:!!n.cardAsked, castMood:n.castMood||null,
         scene:n.scene })) };
-    localStorage.setItem(SAVE_KEY, JSON.stringify(st));
-  }catch(e){}
+}
+function saveState(){
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(currentState())); return true; }
+  catch{ return NekoSave.warn(); }
 }
 function loadState(){
   try{
@@ -1988,11 +1973,8 @@ function loadState(){
  * 手机切后台、系统强杀页面时 beforeunload 可能不触发，原来会丢最近一段进度。
  * pondSave / saveDlgFlags 是函数声明（提升可用），这里一并落盘。 */
 function saveAllNow(){
-  saveState(); saveInv(); ecoWrite(ECO);
-  try{ pondSave(); }catch(e){}
-  try{ saveDlgFlags(); }catch(e){}
-  /* 自动档同步进当前栏位（第34轮多栏位存档） */
-  try{ slotWrite(SAVE_META.active); }catch(e){}
+  if(!NekoSave.writable || !W.scene || !SCENES[W.scene]) return false;
+  return slotWrite(SAVE_META.active);
 }
 addEventListener('beforeunload', saveAllNow);
 addEventListener('pagehide', saveAllNow);
@@ -5361,7 +5343,7 @@ function ecoLoad(){
   }catch(e){}
   return { v:1, coins:150, mint:0, owned:{}, pity:0, packs:0, wins:0, plays:0, diff:2, deck:null };
 }
-function ecoWrite(s){ try{ localStorage.setItem(ECO_KEY, JSON.stringify(s)); }catch(e){} }
+function ecoWrite(s){ try{ localStorage.setItem(ECO_KEY, JSON.stringify(s)); }catch(e){ NekoSave.warn(); } }
 let ECO = ecoLoad();
 if(ECO.satiety == null) ECO.satiety = 100;
 if(ECO.coffeeBeans == null) ECO.coffeeBeans = false;
@@ -5396,7 +5378,7 @@ if(!ECO.gems) ECO.gems = { hp:0, sp:0, fd:0, bag:0 };
 if(ECO.echoGot == null) ECO.echoGot = false;
 if(ECO.echo === undefined) ECO.echo = null;
 /* 老存档迁移：旧独立地牢里拿过「白石」的，直接算拿到余音石能力 */
-if(!ECO.echoGot){
+if(!ECO.echoGot && !NekoSave.safe(SLOT_META_KEY)){
   try{
     const old = JSON.parse(localStorage.getItem('neko_flower131_v1') || 'null');
     if(old && old.gotWhite){ ECO.echoGot = true; ecoWrite(ECO); }
@@ -5494,21 +5476,24 @@ if(!Array.isArray(DROPS)) DROPS = [];
 /* ================= 第74轮：琉璃丢的白钱包 =================
  * 落点在便利店背后（850,430）——被便利店遮挡块 (768,361,157,453) 盖住，
  * 站在正面看不见；绕到后面走过去按 J 捡到，可还给琉璃换饱食宝石。
- * 只投放一次：拾取/归还后不再刷新（walletPlaced / walletBack）。 */
+ * 交还后不再刷新；旧档中已丢失的钱包会在原处重现。 */
 const WALLET_SPOT = { scene:'town', x:850, y:430 };
-(function(){
-  try{
-    const d = JSON.parse(localStorage.getItem('neko_dlg_v1') || 'null');
-    const f = (d && d.flags) || {};
-    if(f.walletBack) return;                       // 已归还 → 永不再刷
-    if(DROPS.some(x=> x && x.id === 'wallet')) return;   // 地上/背包扔出的还在 → 不重复
-    if(f.walletTaken) return;                      // 捡过了（在背包或已扔掉）→ 不重复
-    DROPS.push({ id:'wallet', scene:WALLET_SPOT.scene, x:WALLET_SPOT.x, y:WALLET_SPOT.y, n:1 });
-    localStorage.setItem('neko_drops_v1', JSON.stringify(DROPS));
-  }catch(e){}
-})();
+function ensureWallet(){
+  const f = NekoSave.safe('neko_dlg_v1')?.flags || {};
+  if(f.walletBack || [INV.bag,INV.storage,INV.fridge].some(a=>a?.includes('wallet')) ||
+     DROPS.some(x=>x?.id === 'wallet')) return;
+  // 旧版本有可能卖掉唯一的钱包；没交还、也不在任何容器时补回原处。
+  DROPS.push({id:'wallet', ...WALLET_SPOT, n:1});
+  if(f.walletTaken){
+    const d = NekoSave.safe('neko_dlg_v1');
+    delete d.flags.walletTaken;
+    try{ localStorage.setItem('neko_dlg_v1',JSON.stringify(d)); }catch{ NekoSave.warn(); }
+  }
+  try{ localStorage.setItem('neko_drops_v1',JSON.stringify(DROPS)); }catch{ NekoSave.warn(); }
+}
+ensureWallet();
 /* 第43轮 + 第195轮：全新存档直接送 5 包卡包（放背包），并同步写入背包未读红点。只在本会话从没存过档时发一次。 */
-if(!localStorage.getItem(INV_KEY) && !localStorage.getItem(ECO_KEY) && !localStorage.getItem(SAVE_KEY)){
+if(!NekoSave.safe(INV_KEY) && !NekoSave.safe(ECO_KEY) && !NekoSave.safe(SAVE_KEY)){
   for(let i=0;i<5;i++) INV.bag.push('pack');
   try{
     localStorage.setItem(INV_KEY, JSON.stringify(INV));
@@ -5520,7 +5505,7 @@ function saveInv(){
   try{
     localStorage.setItem(INV_KEY, JSON.stringify(INV));
     localStorage.setItem('neko_drops_v1', JSON.stringify(DROPS));
-  }catch(e){}
+  }catch(e){ NekoSave.warn(); }
 }
 function rollFridge(){
   /* 第36轮：每天随机补 2 个吃的（满了就停），同一天不重复刷 */
@@ -5533,16 +5518,36 @@ function rollFridge(){
 }
 /* 第32轮：同类叠加——同种物品最多占一格（上限 itemExt.stack），格数仍是 6 */
 function bagCount(id){ return INV.bag.filter(x=>x===id).length; }
-function bagAdd(id){
+function bagCanAdd(id){
   if(!ITEMS[id]) return false;
   if(bagCount(id) >= itemExt(id).stack) return false;
   /* 第68轮修 bug：格数=物品种类数（同类叠一格）。旧代码拿扁平数组长度当格数，
    * 龙虾×2+猫脚×1 就误判 3 件=占 3 格，6 件后明明只有 2 种也捡不了。 */
   if(!INV.bag.includes(id) && new Set(INV.bag).size >= BAG_MAX) return false;
+  return true;
+}
+function bagAdd(id){
+  if(!bagCanAdd(id)) return false;
   INV.bag.push(id); saveInv();
   /* 第82轮（A1805）：新到手的东西在按键栏 U 上挂个红点，按 U 看过就清 */
   KBAR.badge('bag', (KBAR.badges.bag || 0) + 1);
   return true;
+}
+// 挑战与演奏会共用满包折现规则。成绩、领取标记、金币、卡包一起入档。
+function saveReward(coins, packs){
+  const oldCoins=ECO.coins, oldSize=INV.bag.length;
+  let added=0;
+  while(added<packs && bagCanAdd('pack')){ INV.bag.push('pack'); added++; }
+  const extra=(packs-added)*60;
+  ECO.coins=(oldCoins|0)+coins+extra;
+  if(!saveAllNow()){
+    ECO.coins=oldCoins; INV.bag.length=oldSize;
+    return null;
+  }
+  if(added) KBAR.badge('bag',(KBAR.badges.bag||0)+added);
+  syncHud();
+  return '<b>+'+(coins+extra)+' 金币</b>'+(added?' + <b>'+added+' 卡包</b>':'')+
+    (extra?'（背包已满，含卡包折现 '+extra+' 金币）':'');
 }
 /* 第68轮：放不下时说清楚原因（叠满 / 格满），别再一律报「6 格」 */
 function bagFullMsg(id){
@@ -5556,9 +5561,16 @@ function bagRemove(id, n){
   }
   saveInv(); return n===0;
 }
+function townStamp(id){
+  const msg = NekoJournal.stamp(ECO,id,W.day);
+  if(!msg) return;
+  ecoWrite(ECO);
+  notify('✿',msg+' · 菜单 → 挑战');
+}
 function eatFood(id){
   const it = ITEMS[id];
   if(!it || !it.food) return false;
+  NekoJournal.react('food');
   ECO.satiety = Math.min(maxes().fd, satiety() + it.food);
   ECO.hp = Math.min(maxes().hp, hp() + it.food * 0.2);   // 第33轮：吃东西也回一点血
   /* 第56轮：饮料 buff——体力恢复加速一段时间（跑累了喝两口恢复更快）。
@@ -6005,6 +6017,7 @@ function syncBag(){
     ? ITEMS[s.id].name + '<i>× ' + s.n + '</i>' : '<i>空格子</i>';
   bagEl.querySelector('#bagUseBtn').textContent = s && s.id==='pack' ? '拆1包' : '使用';
   bagEl.querySelector('#bagUseBtn').disabled = bagEl.querySelector('#bagDropBtn').disabled = !s;
+  if(s && NekoSave.protectedItem(s.id)) bagEl.querySelector('#bagDropBtn').disabled=true;
   const mb = bagEl.querySelector('#bagMultiBtn');
   if(mb){
     if(s && s.id === 'pack' && s.n >= 2){
@@ -6071,7 +6084,7 @@ function bagSelect(i){
 function bagUse(){
   const slots = bagSlots(), s = slots[bagSel];
   if(!s) return;
-  if(s.id === 'pack'){ saveState(); saveInv(); ecoWrite(ECO); saveReturnPoint(); location.href = 'shop.html?open=1'; return; }
+  if(s.id === 'pack'){ if(prepareVisit()) location.href = 'shop.html?open=1'; return; }
   const it = ITEMS[s.id];
   /* 第74轮：药品（回血/减伤）与任务道具（咖啡豆/钱包）走各自的使用分支 */
   if(it.heal || it.guard){
@@ -6081,7 +6094,7 @@ function bagUse(){
   if(s.id === 'beans'){ toast('咖啡豆要送给咖啡店的虹音哦'); return; }
   if(s.id === 'wallet'){ toast('这是谁丢的钱包…拿去还给主人吧'); return; }
   if(!it.food){ toast(itemExt(s.id).type === 'keep' ? '这是珍藏品，不能吃喵' : '这个不能直接使用'); return; }
-  if(satiety() >= 100 && !it.buff){ toast('已经吃不下啦'); return; }
+  if(satiety() >= maxes().fd && !it.buff){ toast('已经吃不下啦'); return; }
   const i = INV.bag.indexOf(s.id);
   if(i < 0) return;
   INV.bag.splice(i, 1);
@@ -6098,7 +6111,7 @@ function bagDropN(n, all){
   const slots = bagSlots(), s = slots[bagSel];
   if(!s) return;
   /* 第130轮：口琴是妖精桑给的唯一道具，扔了就再也拿不到（除非读档），直接拦住 */
-  if(s.id === 'harp'){ toast('这是妖精桑给的口琴，不能扔哦'); return; }
+  if(NekoSave.protectedItem(s.id)){ toast('重要物品不能丢弃'); return; }
   const k = all ? s.n : Math.min(n, s.n);
   bagRemove(s.id, k);
   for(let j=0;j<k;j++)
@@ -6129,6 +6142,12 @@ function bagSort(){
 
 /* ---- 鼠标：悬停详情 / 点击选中 / 双击使用 / 拖动换位·拖出扔掉 ---- */
 let bagDrag = null;
+function cancelBagDrag(){
+  if(!bagDrag) return;
+  bagDrag=null; bagGhostEl.hidden=true; syncBag();
+}
+addEventListener('pointercancel',e=>{ if(bagDrag?.pid===e.pointerId) cancelBagDrag(); });
+addEventListener('blur',cancelBagDrag);
 bagEl.querySelector('#bagGrid').addEventListener('pointerover', e=>{
   const el = e.target.closest('.slot');
   if(!el || (bagDrag && bagDrag.on)) return;
@@ -6137,18 +6156,18 @@ bagEl.querySelector('#bagGrid').addEventListener('pointerover', e=>{
 bagEl.querySelector('#bagGrid').addEventListener('pointerleave', ()=>{ if(!(bagDrag && bagDrag.on)) bagHideTip(); });
 bagEl.querySelector('#bagGrid').addEventListener('pointerdown', e=>{
   const el = e.target.closest('.slot');
-  if(!el || e.button !== 0) return;
+  if(!el || e.button !== 0 || bagDrag) return;
   const i = +el.dataset.i;
   if(i >= BAG_MAX) return;
   bagSelect(i);
-  if(bagSlots()[i]) bagDrag = { i, x:e.clientX, y:e.clientY, on:false };
+  if(bagSlots()[i]) bagDrag = { i, pid:e.pointerId, x:e.clientX, y:e.clientY, on:false };
 });
 bagEl.querySelector('#bagGrid').addEventListener('dblclick', e=>{
   const el = e.target.closest('.slot');
   if(el){ bagSel = +el.dataset.i; bagUse(); }
 });
 addEventListener('pointermove', e=>{
-  if(!bagDrag) return;
+  if(bagDrag?.pid!==e.pointerId) return;
   if(!bagDrag.on && Math.hypot(e.clientX-bagDrag.x, e.clientY-bagDrag.y) > 6){
     const s = bagSlots()[bagDrag.i];
     if(!s){ bagDrag = null; return; }
@@ -6167,14 +6186,15 @@ addEventListener('pointermove', e=>{
   if(t && !t.classList.contains('locked')) t.classList.add('over');
 });
 addEventListener('pointerup', e=>{
-  if(!bagDrag) return;
+  if(bagDrag?.pid!==e.pointerId) return;
+  if(!bagOpen){ cancelBagDrag(); return; }
   const d = bagDrag; bagDrag = null;
   if(!d.on) return;
   bagGhostEl.hidden = true;
   const hit = document.elementFromPoint(e.clientX, e.clientY);
   const t = hit?.closest('.slot');
   if(t && !t.classList.contains('locked') && +t.dataset.i < BAG_MAX) bagMove(d.i, +t.dataset.i);
-  else if(!hit?.closest('#bag')){ bagSel = d.i; bagDropN(1, true); }
+  else if(hit && !hit.closest('#bag') && e.pointerType!=='touch'){ bagSel = d.i; bagDropN(1, true); }
   else syncBag();
 });
 bagEl.querySelector('#bagTabs').addEventListener('click', e=>{
@@ -6186,7 +6206,7 @@ bagEl.querySelector('#bagMultiBtn').addEventListener('click', ()=>{
   const slots = bagSlots(), s = slots[bagSel];
   if(!s || s.id !== 'pack' || s.n < 2) return;
   const mode = s.n >= 10 ? '10' : s.n >= 5 ? '5' : 'all';
-  saveState(); saveInv(); ecoWrite(ECO); saveReturnPoint();
+  if(!prepareVisit()) return;
   location.href = 'shop.html?open=' + mode;
 });
 bagEl.querySelector('#bagDropBtn').addEventListener('click', ()=>bagDropN(1, false));
@@ -6293,7 +6313,7 @@ function fridgeEat(){
   if(fridgeKind === 'storage') return;
   const id = fridgeList()[fridgeSel];
   if(!id || fridgeMode !== 'take') return;
-  if(satiety() >= 100 && !ITEMS[id].buff){ toast('已经吃不下啦'); return; }
+  if(satiety() >= maxes().fd && !ITEMS[id].buff){ toast('已经吃不下啦'); return; }
   const idx = INV.fridge.indexOf(id);
   if(idx < 0) return;
   INV.fridge.splice(idx, 1);
@@ -6720,7 +6740,7 @@ function renderMarks(raw, n){
 }
 /* 标点停顿：chars 是浮点进度，标点处降速 */
 /* 第32轮：标题页设置（neko_settings_v1）——文字速度 1-10，默认 6 = 原速 */
-const SETTINGS = (()=>{ try{ return JSON.parse(localStorage.getItem('neko_settings_v1')||'{}'); }catch(e){ return {}; } })();
+const SETTINGS = (()=>{const s=NekoSave.safe('neko_settings_v1',{});return typeof s==='object' && !Array.isArray(s) ? s : {};})();
 function typeSpeed(raw, chars){
   const vis = stripMarks(raw);
   const prev = vis[Math.max(0, Math.floor(chars) - 1)];
@@ -6817,17 +6837,17 @@ function shopGoodsOf(n){
 }
 const DLG_HOOKS = {
   openShop(){ const n = DLG.npc; closeDialogue();
-    saveReturnPoint();   // 第35轮：买完卡包回原位置
+    if(!prepareVisit()) return;
     location.href = 'shop.html?goods=' + shopGoodsOf(n); },
   startCard(){ const n = DLG.npc; closeDialogue();
-    saveReturnPoint();   // 第35轮：记住开战前位置，打完回来不传送
+    if(!prepareVisit()) return;
     location.href = 'cards.html?opp=' + ((n && n.lv) || 2) + '&oppName=' + encodeURIComponent(n ? npcShownName(n) : '路人') +
       ((n && CAST72.numOf(n)) ? '&oppCast=' + CAST72.numOf(n) : ''); },
-  startJob(){ closeDialogue(); saveState(); saveInv(); ecoWrite(ECO); location.href = 'job_store.html'; },
+  startJob(){ closeDialogue(); if(saveAllNow()) location.href = 'job_store.html'; },
 };
 /* 剧情变量存档（flags + seen），跟主城存档走 */
 function saveDlgFlags(){
-  try{ localStorage.setItem('neko_dlg_v1', JSON.stringify({ flags:DLG.flags, seen:[...DLG.seen], known:DLG.known })); }catch(e){}
+  try{ localStorage.setItem('neko_dlg_v1', JSON.stringify({ flags:DLG.flags, seen:[...DLG.seen], known:DLG.known })); }catch(e){ NekoSave.warn(); }
 }
 (function(){
   try{
@@ -6835,9 +6855,6 @@ function saveDlgFlags(){
     if(s){ DLG.flags = s.flags || {}; DLG.seen = new Set(s.seen || []); DLG.known = s.known || {}; }
   }catch(e){}
 })();
-/* 第130轮：老存档补发——129 轮那版是「对话开头就置 harpGot、演完才进包」，
- * 中途 Esc 就会变成「旗标说给过了，包里没有」，从此再也拿不到口琴。启动时补一次。 */
-setTimeout(()=>{ try{ harpHeal(); }catch(e){} }, 0);
 /* 第185轮：K 键一键跳过当前整段对话（保留认名标记、对话记录与所有剧情/奖励收尾钩子，绝不卡关） */
 function skipDialogue(){
   if(!DLG.open) return;
@@ -6881,7 +6898,7 @@ function advanceDialogue(){
     if(DLG.afterScript === 'card'){
       DLG.afterScript = null;
       const n = DLG.npc;
-      saveState(); saveInv(); ecoWrite(ECO); saveDlgFlags(); saveReturnPoint();
+      if(!prepareVisit()) return;
       location.href = 'cards.html?opp=' + ((n && n.lv) || 2) +
         '&oppName=' + encodeURIComponent(n ? npcShownName(n) : '路人') +
         ((n && CAST72.numOf(n)) ? '&oppCast=' + CAST72.numOf(n) : '');
@@ -7107,6 +7124,8 @@ function confirmOption(){
       ECO.coins -= m.price;
       const mx = maxes();
       ECO.satiety = Math.min(mx.fd, satiety() + m.fd);
+      townStamp('meal');
+      NekoJournal.react('meal');
       ECO.hp = Math.min(mx.hp, hp() + m.hp);
       if(m.sp > 0) ECO.stamina = Math.min(mx.sp, stam() + m.sp);
       ecoWrite(ECO); syncHud();
@@ -7126,7 +7145,7 @@ function confirmOption(){
   /* 第192轮：索菲娅酒馆全息战斗模拟 & 妖精桑林间口琴演奏会 */
   if(o.id === 'rogueSim'){
     closeDialogue();
-    saveState(); saveInv(); ecoWrite(ECO); saveReturnPoint();
+    if(!prepareVisit()) return;
     location.href = 'rogue_sim.html';
     return;
   }
@@ -7302,7 +7321,7 @@ function confirmOption(){
   if(o.id === 'shop'){
     const n = DLG.npc;
     closeDialogue();
-    saveState(); saveInv(); ecoWrite(ECO); saveDlgFlags(); saveReturnPoint();
+    if(!prepareVisit()) return;
     location.href = 'shop.html?goods=' + shopGoodsOf(n);
     return;
   }
@@ -7342,7 +7361,7 @@ function confirmOption(){
     else if(!n || n.st !== 'out') line = '我还没到店呢，早上等我来了再说吧。';
     else {
       // 第31轮（A1526 移植）：进便利店打工小游戏，一个班3分钟=4游戏小时
-      saveState(); saveInv(); ecoWrite(ECO);
+      if(!saveAllNow()) return;
       location.href = 'job_store.html';
       return;
     }
@@ -7364,7 +7383,7 @@ function confirmOption(){
       return;
     }
     if(DLG.afterScript === 'card'){ DLG.afterScript = null; }
-    saveState(); saveInv(); ecoWrite(ECO); saveDlgFlags(); saveReturnPoint();
+    if(!prepareVisit()) return;
     location.href = 'cards.html?opp=' + ((n && n.lv) || 2) +
       '&oppName=' + encodeURIComponent(n ? npcShownName(n) : '路人') +
       ((n && CAST72.numOf(n)) ? '&oppCast=' + CAST72.numOf(n) : ''); return;
@@ -8250,7 +8269,7 @@ try{
   if(s){ POND.best = s.best|0; POND.fed = s.fed|0;
     POND.bond = s.bond|0; POND.met = !!s.met; POND.coins = s.coins|0; }
 }catch(e){}
-function pondSave(){ try{ localStorage.setItem('neko_pond_v1', JSON.stringify(POND)); }catch(e){} }
+function pondSave(){ try{ localStorage.setItem('neko_pond_v1', JSON.stringify(POND)); }catch(e){ NekoSave.warn(); } }
 /* ---- 第74轮：泉水神明夫诸 ---- */
 const FUZHU_NEED = 300;
 function fuzhuNPC(){ return NPCS.find(n=>n.id==='fuzhu'); }
@@ -8337,6 +8356,9 @@ function pondWaterNear(){
 }
 /* 打水漂：弹跳数 2~8（权重偏中间，第182轮略提手感爆发率方便挑战 5/7 连跳纪录） */
 function pondSkip(){
+  DLG.flags.skipDay = W.day;
+  saveDlgFlags();
+  townStamp('pond');
   const [wx,wy] = pondWaterNear();
   const hops = 2 + Math.floor(Math.random()*3) + Math.floor(Math.random()*3);  // 2..6，三角分布
   const lucky = Math.random() < 0.18;                                          // 18% 手感爆发 +1~2
@@ -8779,7 +8801,7 @@ const W = {
 C60.init({
   /* 第142/176轮：挥砍命中转发给遗迹战斗层 + 小八 Boss 战 */
   onSweep: (a0, a1, reach, dmg, hitAny, hitSet) => {
-    try{ window.ruinSweep && window.ruinSweep(a0, a1, reach, dmg, hitSet); }catch(e){}
+    try{ W.scene.startsWith('ruin') && window.ruinSweep && window.ruinSweep(a0, a1, reach, dmg, hitSet); }catch(e){}
     try{ if(W.scene === 'weird2' && window.HACHI_BOSS) HACHI_BOSS.sweep(a0, a1, reach, dmg, hitSet, W.p.x, W.p.y); }catch(e){}
   },
   ctx, RS, smooth, W, ECO, hp, stam, maxes, blocked, grids, COLLIDE, CELL, VW, VH,
@@ -8904,6 +8926,7 @@ C60.install();
 /* 进入坐 / 睡 */
 function enterRest(f){
   W.rest = f; W.restT = 0;
+  if(f.label === '长椅') townStamp('bench');
   /* 第70轮：坐下当帧吃掉残留的方向 fired——从长椅下方走上来按 J 时，
    * 同帧稍后的「方向键=起身」会把刚坐下的人立刻弹起来，看起来像
    * 第一次只挪了站位、第二次才坐得下。现在按一次就精准坐下。 */
@@ -9021,7 +9044,7 @@ const MFOOT = {
   bag:[['↑↓←→','选择'],['J','使用'],['X','扔1个'],['R','整理'],['Esc','关闭']],
   perm:[['Q E','切页'],['Esc','关闭']],
   quest:[['↑↓','选择'],['Q E','切页'],['Esc','关闭']],
-  chal:[['Q E','切页'],['点击','领取奖励'],['Esc','关闭']],
+  chal:[['Q E','切页'],['←→','分区'],['↑↓','选择'],['J','确认'],['Esc','关闭']],
   save:[['↑↓←→','选择'],['J','确认'],['Q E','切页'],['Esc','关闭']],
   opt:[['↑↓','选择'],['←→','调整'],['J','切换'],['Esc','关闭']],
   keys:[['Q E','切页'],['Esc','关闭']]
@@ -9047,10 +9070,10 @@ function menuDailyList(){
   const cc = readJsonLS('neko_concert_v1', { plays:0, grades:{} });
   const day = W.day || 1;
   const pool = [
-    { id:'d_arena',   ico:'ico_chal_trophy_hd.webp', name:'街角轮抽试手',   desc:'在喵特牌开启 1 轮轮抽竞技场', done:(ar.runs||0) >= 1, coins:45, packs:0 },
-    { id:'d_concert', ico:'ico_chal_note_hd.webp',   name:'林间吹奏一曲',   desc:'在妖精桑口琴演奏会通关任意 1 首经典曲谱', done:Object.keys(cc.grades||{}).length >= 1, coins:40, packs:0 },
-    { id:'d_pond',    ico:'ico_chal_wave_hd.webp',   name:'星泉闲趣',       desc:'在星泉公园湖边打一次水漂', done:(POND.best||0) >= 2, coins:30, packs:0 },
-    { id:'d_cards',   ico:'ico_chal_cards_hd.webp',  name:'牌桌切磋',       desc:'完成至少 1 局喵特牌对局', done:(ECO.plays||0) >= 1, coins:35, packs:0 },
+    { id:'d_arena',   ico:'ico_chal_trophy_hd.webp', name:'街角轮抽试手',   desc:'在喵特牌开启 1 轮轮抽竞技场', done:ar.startDay === day, coins:45, packs:0 },
+    { id:'d_concert', ico:'ico_chal_note_hd.webp',   name:'林间吹奏一曲',   desc:'在妖精桑口琴演奏会通关任意 1 首经典曲谱', done:cc.playDay === day, coins:40, packs:0 },
+    { id:'d_pond',    ico:'ico_chal_wave_hd.webp',   name:'星泉闲趣',       desc:'在星泉公园湖边打一次水漂', done:DLG.flags.skipDay === day, coins:30, packs:0 },
+    { id:'d_cards',   ico:'ico_chal_cards_hd.webp',  name:'牌桌切磋',       desc:'完成至少 1 局喵特牌对局', done:ECO.playDay === day, coins:35, packs:0 },
   ];
   const picks = [];
   for(let i = 0; i < 3; i++) picks.push(pool[(day + i) % pool.length]);
@@ -9061,21 +9084,32 @@ MENU.bagSel = 0;
 const kcH = k => '<span class="kc">' + k + '</span>';
 function menuItems(){ return [...menuBodyEl.querySelectorAll('.fi')]; }
 function menuFocus(){ return MENU.f[MENU.tab] || 0; }
-function menuMarkFocus(){
+function menuMarkFocus(scroll=true){
   const list = menuItems();
   const f = Math.max(0, Math.min(menuFocus(), list.length - 1));
   MENU.f[MENU.tab] = f;
   list.forEach((el,i)=> el.classList.toggle('focus', i === f));
   const el = list[f];
-  if(el) el.scrollIntoView({ block:'nearest' });
-  if(MENU.tab === 'bag') menuBagDetail(f);
+  if(el && scroll) el.scrollIntoView({ block:'nearest' });
+  if(MENU.tab === 'bag'){ MENU.bagSel=f; menuBagDetail(f); }
 }
 function menuNav(dx, dy){
   if(MENU.tab === 'opt' && dx){ menuAdjust(menuFocus(), dx); return; }
+  if(MENU.tab === 'chal' && dx){
+    const sections=[...menuBodyEl.querySelectorAll('.journal,.chal-sec')];
+    const y=menuBodyEl.getBoundingClientRect().top;
+    const next=(dx>0?sections:sections.reverse()).find(el=>(el.getBoundingClientRect().top-y)*dx>12);
+    if(next) next.scrollIntoView({block:'start'});
+    else menuBodyEl.scrollTop=dx>0?menuBodyEl.scrollHeight:0;
+    return;
+  }
   const n = menuItems().length; if(!n) return;
   const cols = MCOLS[MENU.tab] || 1;
   const f = menuFocus() + dx + dy * cols;
-  if(f < 0 || f >= n) return;
+  if(f < 0 || f >= n){
+    if(dy) menuBodyEl.scrollBy(0,dy*menuBodyEl.clientHeight*.65);
+    return;
+  }
   MENU.f[MENU.tab] = f; menuMarkFocus();
   C60.sfx('key_press', .3);   /* 第107轮：菜单光标=按键音 */
 }
@@ -9110,7 +9144,7 @@ function menuAdjust(i, d){
   if(s.range){ s.set(s.get() + d*s.range[2]); }
   else if(s.opts){ s.set(s.opts[(s.opts.indexOf(s.get()) + d + s.opts.length) % s.opts.length]); }
   else s.set();
-  try{ localStorage.setItem('neko_settings_v1', JSON.stringify(SETTINGS)); }catch(e){}
+  try{ localStorage.setItem('neko_settings_v1', JSON.stringify(SETTINGS)); }catch(e){ NekoSave.warn(); }
   menuRender();
 }
 /* 菜单背包页详情 */
@@ -9130,21 +9164,26 @@ function menuBagDetail(i){
     '<p>' + ex.desc + '</p>' + eff +
     '<p>数量 ' + s.n + ' / ' + ex.stack + ' · <img class="pxi" src="../assets/ui/ico_coin_hd.webp" alt=""> ' + it.price + '</p>' +
     '<div class="acts">' +
-    '<button type="button" class="mbact" data-bact="use">' + kcH('J') + '使用</button>' +
-    '<button type="button" class="mbact" data-bact="drop">' + kcH('X') + '扔1个</button>' +
+    '<button type="button" class="mbact" data-bact="use">' + kcH('J') + (s.id==='pack'?'拆包':'使用') + '</button>' +
+    (NekoSave.protectedItem(s.id)?'<span>重要物品</span>':'<button type="button" class="mbact" data-bact="drop">' + kcH('X') + '扔1个</button>') +
     '<button type="button" class="mbact" data-bact="sort">' + kcH('R') + '整理</button></div>';
   d.querySelectorAll('.mbact[data-bact]').forEach(btn=>{
     btn.addEventListener('click', ev=>{
       ev.stopPropagation();
       const b = btn.dataset.bact;
-      if(b === 'use') menuBagUse(MENU.bagSel);
-      else if(b === 'drop') menuBagDrop(MENU.bagSel);
+      if(b === 'use') menuBagUse(i);
+      else if(b === 'drop') menuBagDrop(i);
       else if(b === 'sort') menuBagSort();
     });
   });
 }
 function pxi(f){ return '<img class="pxi" src="../assets/ui/' + f + '" alt="">'; }
 function menuRender(){
+  if(menuBodyEl.dataset.tab!==MENU.tab){
+    menuBodyEl.scrollTop=0;menuBodyEl.dataset.tab=MENU.tab;
+    SAVE_META.delAsk=0;
+    if(MENU.tab==='chal') MENU.f.chal=0;
+  }
   const S = SCENES[W.scene];
   document.getElementById('menuWhere').textContent = S.title + ' · 第' + W.day + '天 ' + todAt(W.clock).clock;
   menuEl.querySelectorAll('.mtab').forEach(el=> el.classList.toggle('on', el.dataset.t === MENU.tab));
@@ -9177,13 +9216,15 @@ function menuRender(){
     const slots = bagSlots();
     if(MENU.bagSel >= BAG_MAX) MENU.bagSel = 0;
     let g = '';
-    for(let i=0;i<BAG_MAX+3;i++){
+    const shown = Math.ceil((BAG_MAX+1)/3)*3;
+    for(let i=0;i<shown;i++){
       if(i >= BAG_MAX){ g += '<div class="bslot lock">' + pxi('ico_lock_hd.webp') + '</div>'; continue; }
       const s = slots[i];
       g += '<div class="bslot fi' + (s?' has':'') + '" data-act="muse:' + i + '"' +
         (s ? ' style="--r:' + BAG_RAR[itemExt(s.id).rarity].c + '"' : '') + ' data-i="' + i + '"></div>';
     }
-    h = '<div style="opacity:.7;margin-bottom:6px">已用 ' + slots.length + ' / ' + BAG_MAX + ' 格（同类叠加）</div>' +
+    h = '<div style="opacity:.8;margin-bottom:6px">已用 ' + slots.length + ' / ' + BAG_MAX + ' 格 · ' +
+        (window.NK_MOBILE?'点选物品查看详情，再点右侧按钮操作':'同类叠加') + '</div>' +
         '<div class="bagw"><div class="bgrid">' + g + '</div><div class="bdet" id="menuDet"></div></div>';
   } else if(MENU.tab === 'perm'){
     /* 第64轮：永久生效道具页（不占背包） */
@@ -9276,7 +9317,8 @@ function menuRender(){
     const daily = menuDailyList();
     const achs = menuAchList();
     const gotA = achs.filter(a => a.done).length;
-    h = '<div class="chal-sec"><span class="sec-t"><img class="chal-sec-ico" src="../assets/ui/ico_chal_daily_hd.webp" alt="">第 ' + (W.day||1) + ' 天 · 小镇日常挑战</span><small>完成即可领奖</small></div>' +
+    h = NekoJournal.html(ECO) +
+      '<div class="chal-sec"><span class="sec-t"><img class="chal-sec-ico" src="../assets/ui/ico_chal_daily_hd.webp" alt="">第 ' + (W.day||1) + ' 天 · 小镇日常挑战</span><small>今日完成 ' + daily.filter(d=>d.done).length + ' / ' + daily.length + '</small></div>' +
       daily.map(d => {
         const claimed = !!DLG.flags[d.key];
         const btn = claimed ? '<span class="cbtn got">已领取 ✓</span>'
@@ -9297,12 +9339,13 @@ function menuRender(){
       }).join('');
   } else if(MENU.tab === 'save'){
     const scName = k => (SCENES[k] && SCENES[k].sub ? SCENES[k].sub.split('·').pop().trim() : (SCENES[k] ? SCENES[k].title : k)) || '?';
-    h = '';
+    h = '<div class="save-head"><b>' + (SAVE_META.active ? '自动保存 · 栏位 ' + SAVE_META.active : '最近旅程 · 尚未选栏') +
+      '</b><span>' + (SAVE_META.active ? '切到后台或返回标题时同步进度' : '选一个空栏位，给这段旅程留个备份吧') + '</span></div>';
     for(let i=1;i<=SLOT_N;i++){
       const s = slotRead(i);
       const cur = i === SAVE_META.active;
       const info = s
-        ? '第' + (s.day||1) + '天 ' + todAt(s.clock||480).clock + ' · ' + scName(s.scene) +
+        ? '第' + (s.day||1) + '天 ' + todAt(s.clock??480).clock + ' · ' + scName(s.scene) +
           ' · ' + (s.coins!=null?s.coins:'?') + '金币 · ' + (s.cards||0) + '种卡'
         : '空栏位';
       h += '<div class="slot' + (cur?' cur':'') + '">' +
@@ -9310,14 +9353,13 @@ function menuRender(){
         '<span>' + info + '</span>' +
         (s ? '<small>' + slotTimeStr(s.at) + '</small>' : '') + '</div>' +
         '<div class="sops">' +
-        '<button class="fi" data-act="ssave:' + i + '">存</button>' +
-        '<button class="fi" data-act="sload:' + i + '"' + (s?'':' disabled') + '>读</button>' +
+        '<button class="fi" data-act="ssave:' + i + '">保存</button>' +
+        '<button class="fi" data-act="sload:' + i + '"' + (s?'':' disabled') + '>读取</button>' +
         '<button class="fi' + (SAVE_META.delAsk===i?' ask':'') + '" data-act="sdel:' + i + '"' + (s?'':' disabled') + '>' +
-        (SAVE_META.delAsk===i?'确认删?':'删') + '</button>' +
+        (SAVE_META.delAsk===i?'确认删?':'删除') + '</button>' +
         '</div></div>';
     }
-    h += '<button class="mbtn fi" data-act="title">回标题页 <small>自动保存</small></button>' +
-        '<div style="opacity:.55;font-size:calc(var(--u)*7.5px);margin-top:6px">切页/关闭时自动保存到「自动」栏；读档立即生效。</div>';
+    h += '<button class="mbtn fi" data-act="title">保存并返回标题</button>';
   } else if(MENU.tab === 'opt'){
     h = menuSetDefs().map((s,i)=>{
       const v = s.get();
@@ -9377,6 +9419,18 @@ function menuRender(){
       }).join('');
       return '<span>' + chips + n + '</span>';
     }).join('');
+  if(window.NK_MOBILE){
+    footEl.replaceChildren();
+    if(MENU.tab==='chal'){
+      const sections=menuBodyEl.querySelectorAll('.journal,.chal-sec');
+      ['漫游手帖','今日挑战','成就徽章'].forEach((text,i)=>{
+        const btn=document.createElement('button');
+        btn.textContent=text;
+        btn.onclick=()=>sections[i].scrollIntoView({block:'start'});
+        footEl.append(btn);
+      });
+    }
+  }
   footEl.querySelectorAll('[data-mfoot]').forEach(el => el.addEventListener('click', ()=>{
     const a = el.dataset.mfoot;
     if(a === 'prevTab') menuSwitchTab(-1);
@@ -9387,28 +9441,37 @@ function menuRender(){
     else if(a === 'bag_R') menuBagSort();
   }));
   menuBodyEl.querySelectorAll('[data-act]').forEach(el=>{
-    el.addEventListener('click', ()=>{
+    el.addEventListener('click', event=>{
       const a = el.dataset.act;
-      if(a.startsWith('ssave:')){
+      if(a.startsWith('trail:')){
+        if(NekoJournal.select(ECO,a.slice(6))){
+          MENU.f.chal = menuItems().indexOf(el);
+          ecoWrite(ECO); menuRender();
+        }
+      }
+      else if(a.startsWith('ssave:')){
         const i = +a.slice(6);
-        saveState(); saveInv(); ecoWrite(ECO); saveDlgFlags(); slotWrite(i);
+        if(i !== SAVE_META.active && slotRead(i) && !confirm('确定覆盖栏位 ' + i + ' 的原有进度吗？')) return;
+        if(!slotWrite(i)){ toast('未能保存，请重试'); return; }
         C60.sfx('save_load', .5);   /* 第107轮：存档 */
         SAVE_META.delAsk = 0; toast('已存入栏位 ' + i); menuRender();
       }
       else if(a.startsWith('sload:')){
         const i = +a.slice(6);
-        if(slotApply(i)){ C60.sfx('save_load', .5); menuClose(); toast('已读取栏位 ' + i); }   /* 第107轮：读档 */
-        else toast('栏位 ' + i + ' 是空的');
+        if(!SAVE_META.active && !confirm('当前旅程尚未存入栏位，读取后会替换当前进度。继续吗？')) return;
+        if(slotApply(i)){ C60.sfx('save_load', .5); menuClose(); toast('已读取栏位 ' + i); }
+        else toast('无法读取栏位 ' + i + '，请检查存档');
       }
       else if(a.startsWith('sdel:')){
         const i = +a.slice(5);
-        if(SAVE_META.delAsk === i){ slotDelete(i); toast('栏位 ' + i + ' 已删除'); }
+        if(SAVE_META.delAsk === i){ toast(slotDelete(i) ? '栏位 ' + i + ' 已删除' : '删除失败'); }
         else SAVE_META.delAsk = i;
         menuRender();
       }
       else if(a.startsWith('muse:')){
-        MENU.bagSel = +a.slice(5);
-        menuBagUse(MENU.bagSel);
+        MENU.f.bag=+a.slice(5);
+        menuMarkFocus(false);
+        if(!window.NK_MOBILE || !event.detail) menuBagUse(MENU.bagSel);
       }
       else if(a.startsWith('mset:')){ menuAdjust(+a.slice(5), 1); }
       else if(a === 'callSophia'){ callSophiaRadio(); }
@@ -9416,13 +9479,12 @@ function menuRender(){
         const [, key, cStr, pStr] = a.split(':');
         const flagKey = a.startsWith('claimAch:') ? ('cl_' + key) : key;
         if(!DLG.flags[flagKey]){
-          DLG.flags[flagKey] = true; saveDlgFlags();
+          DLG.flags[flagKey] = true;
           const coins = parseInt(cStr, 10) || 0, packs = parseInt(pStr, 10) || 0;
-          if(coins){ ECO.coins = (ECO.coins|0) + coins; ecoWrite(ECO); syncHud(); }
-          let addedP = 0;
-          for(let k=0;k<packs;k++){ if(bagAdd('pack')) addedP++; else { ECO.coins = (ECO.coins|0) + 60; ecoWrite(ECO); } }
+          const reward=saveReward(coins,packs);
+          if(!reward){ delete DLG.flags[flagKey]; return; }
           C60.sfx('pick_item', .55);
-          notify('🎁', '领取挑战奖励：<b>+' + coins + ' 金币</b>' + (addedP ? (' + <b>' + addedP + ' 卡包</b>') : ''));
+          notify('🎁', '领取挑战奖励：'+reward);
           menuRender();
         }
       }
@@ -9431,7 +9493,7 @@ function menuRender(){
       else if(a === 'qreplayBack'){ MENU.qReplayId = null; menuRender(); }
       else if(a === 'qreplayLock'){ toast('尚未触发该段重要剧情'); }
       else if(a.startsWith('qreplay:')){ MENU.qReplayId = a.slice(8); menuRender(); }
-      else if(a === 'title'){ saveState(); saveInv(); ecoWrite(ECO); slotWrite(SAVE_META.active); location.href = 'title.html'; }
+      else if(a === 'title' && saveAllNow()) location.href = 'title.html';
     });
   });
   /* 第201轮：设置页鼠标点击 +/- 与拖动滑条直接生效 */
@@ -9450,7 +9512,7 @@ function menuRender(){
       const raw = s.range[0] + u * (s.range[1] - s.range[0]);
       const val = Math.round(raw / s.range[2]) * s.range[2];
       s.set(val);
-      try{ localStorage.setItem('neko_settings_v1', JSON.stringify(SETTINGS)); }catch(e){}
+      try{ localStorage.setItem('neko_settings_v1', JSON.stringify(SETTINGS)); }catch(e){ NekoSave.warn(); }
       const fill = bar.querySelector('i');
       if(fill) fill.style.width = Math.max(0, Math.min(100, (s.get() - s.range[0]) / (s.range[1] - s.range[0]) * 100)) + '%';
       const bEl = bar.parentElement && bar.parentElement.querySelector('b');
@@ -9461,29 +9523,40 @@ function menuRender(){
       if(ev.button !== 0) return;
       ev.preventDefault(); ev.stopPropagation();
       applyBar(ev);
-      const onMove = mv => applyBar(mv);
-      const onUp = ()=>{ window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); };
+      const onMove = mv => { if(mv.pointerId===ev.pointerId) applyBar(mv); };
+      const onUp = up=>{
+        if(up.type!=='blur' && up.pointerId!==ev.pointerId) return;
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel',onUp);
+        window.removeEventListener('blur',onUp);
+      };
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel',onUp);
+      window.addEventListener('blur',onUp);
     });
   });
   /* hover 同步焦点 */
   menuBodyEl.querySelectorAll('.fi').forEach((el,i)=>{
-    el.addEventListener('pointerenter', ()=>{ MENU.f[MENU.tab] = i; menuMarkFocus(); });
+    el.addEventListener('pointerenter', e=>{
+      if(e.pointerType==='touch') return;
+      MENU.f[MENU.tab] = i; menuMarkFocus(false);
+    });
   });
   menuMarkFocus();
 }
 /* 菜单背包页：使用 / 扔（复用 INV 数据层，不动独立背包面板） */
 function menuBagUse(i){
   const s = bagSlots()[i]; if(!s){ return; }
-  if(s.id === 'pack'){ saveState(); saveInv(); ecoWrite(ECO); saveReturnPoint(); location.href = 'shop.html?open=1'; return; }
+  if(s.id === 'pack'){ if(prepareVisit()) location.href = 'shop.html?open=1'; return; }
   const it = ITEMS[s.id];
   /* 第74轮：药品 / 任务道具分支（与独立背包面板一致） */
   if(it.heal || it.guard){ if(medUse(s.id)) menuRender(); return; }
   if(s.id === 'beans'){ toast('咖啡豆要送给咖啡店的虹音哦'); return; }
   if(s.id === 'wallet'){ toast('这是谁丢的钱包…拿去还给主人吧'); return; }
   if(!it.food){ toast(itemExt(s.id).type === 'keep' ? '这是珍藏品，不能吃喵' : '这个不能直接使用'); return; }
-  if(satiety() >= 100 && !it.buff){ toast('已经吃不下啦'); return; }
+  if(satiety() >= maxes().fd && !it.buff){ toast('已经吃不下啦'); return; }
   const idx = INV.bag.indexOf(s.id);
   if(idx < 0) return;
   INV.bag.splice(idx, 1);
@@ -9494,6 +9567,7 @@ function menuBagUse(i){
 }
 function menuBagDrop(i){
   const s = bagSlots()[i]; if(!s) return;
+  if(NekoSave.protectedItem(s.id)){ toast('重要物品不能丢弃'); return; }
   const idx = INV.bag.indexOf(s.id);
   if(idx < 0) return;
   INV.bag.splice(idx, 1);
@@ -9881,8 +9955,12 @@ const KBAR = { el:{}, built:false, mode:null, ctxKey:null, badges:{},
     ruin:[
       { id:'move', wasd:true, icon:'move', label:'移动' },
       { id:'G', key:'G', icon:'music', label:'口琴' },
-      { id:'J', key:'J', icon:'sword', label:'挥剑·互动' },
-      { id:'T', key:'T', icon:'reset', label:'重置本间' },
+      { id:'J', key:'J', icon:'sword', label:'攻击' },
+      { id:'K', key:'K', icon:'shield', label:'举盾', need:'shield' },
+      { id:'L', key:'L', icon:'star', label:'弹幕', need:'chip' },
+      { id:'Q', key:'Q', icon:'target', label:'锁定' },
+      { id:'Tab', key:'Tab', icon:'swap', label:'切换', ctx:true },
+      { id:'T', key:'T', icon:'reset', label:'重置' },
       { id:'bag', key:'U', icon:'bag', label:'背包' },
       { id:'O', key:'O', icon:'menu', label:'菜单' }
     ],
@@ -10029,7 +10107,7 @@ const KBAR = { el:{}, built:false, mode:null, ctxKey:null, badges:{},
   /* 换组动画：旧一排落下 → 320ms 后重建弹上来 */
   setMode(mode){
     if(this.built && this.mode === mode) return;
-    if(!this.built){ this.build(mode); return; }
+    if(!this.built || window.NK_MOBILE){ this.build(mode); return; }
     const box = document.getElementById('keybar');
     [...box.children].forEach((el,i)=> el.style.animation = 'khOut .25s ' + (i*.04) + 's both');
     clearTimeout(this._mt);
@@ -10419,9 +10497,11 @@ function syncKeybar(){
   /* 面板/对话/坐睡/淡入淡出时整栏收起（那些界面有自己的操作提示） */
   const on = !DLG.open && !MENU.open && !bagOpen && !fridgeOpen &&
              !MG.open && !MG50.open && !W.rest && W.fadeDir === 0 && !W.intro &&
-             !W.storyLock && (SETTINGS.hints || '自动隐藏') !== '隐藏';
+             !W.storyLock;
   const box = document.getElementById('keybar');
-  box.classList.toggle('on', on);
+  const input = on ? 'on' : 'off';
+  if(box.dataset.input !== input) box.dataset.input = input;
+  box.classList.toggle('on', on && SETTINGS.hints !== '隐藏');
   const wc = document.getElementById('wcap');
   if(!on){ if(wc) wc.classList.remove('on'); return; }
   const inRuin = String(W.scene || '').indexOf('ruin') === 0;
@@ -10434,15 +10514,15 @@ function syncKeybar(){
     seedChipEl.style.display = (inRuin && (scNum > 0 || isDeep)) ? 'flex' : 'none';
   }
   KBAR.setMode(inRuin ? 'ruin' : (battle ? 'battle' : 'daily'));
+  if(box.dataset.mode !== KBAR.mode) box.dataset.mode = KBAR.mode;
   if(!KBAR.built) return;
-  if(KBAR.mode === 'ruin'){
-    KBAR.pressKey('W', !!held.up);   KBAR.pressKey('A', !!held.left);
-    KBAR.pressKey('S', !!held.down); KBAR.pressKey('D', !!held.right);
-    KBAR.press('J', !!held.act);
-    KBAR.press('bag', !!held.bag);
-    KBAR.press('O', menuFlashT > performance.now());
-    if(wc) wc.classList.remove('on');
-  } else if(KBAR.mode === 'battle'){
+  if(inRuin || KBAR.mode === 'battle'){
+    if(inRuin){
+      KBAR.press('bag', !!held.bag);
+      KBAR.press('O', menuFlashT > performance.now());
+      KBAR.show('G',harpHas());
+      KBAR.show('Q',C.sword || C.hasChip());
+    }
     /* 按键凹陷 */
     KBAR.pressKey('W', !!held.up);   KBAR.pressKey('A', !!held.left);
     KBAR.pressKey('S', !!held.down); KBAR.pressKey('D', !!held.right);
@@ -10491,6 +10571,7 @@ function syncKeybar(){
   box.classList.toggle('dim', performance.now() - lastInputT > 6000);
 }
 function menuOpen(tab){
+  SAVE_META.delAsk = 0;
   MENU.open = true;
   /* 第107轮：道具菜单音（开菜单）；存档页另走 save_load */
   C60.sfx(tab === 'save' ? 'save_load' : 'item_menu', .4);
@@ -10707,16 +10788,17 @@ addEventListener('blur', ()=>{
  * 跳独立页。上锁：导航异步，commit 前 update 还会跑，反复赋 href 会取消导航。 */
 function jumpExternal(name, side, query){
   if(W.extJump) return;
+  if(!saveAllNow()) return;
   W.extJump = true;
-  saveState(); saveInv(); ecoWrite(ECO); saveDlgFlags();
   { const px=W.p.x, py=W.p.y;
     if(side==='top') W.p.y=Math.min(W.mh-20, py+22);
     else if(side==='bottom') W.p.y=Math.max(20, py-22);
     else if(side==='left') W.p.x=Math.min(W.mw-20, px+22);
     else if(side==='right') W.p.x=Math.max(20, px-22);
     else W.p.y=Math.min(W.mh-20, py+22);       // 门点：默认往南退（门在北墙）
-    saveReturnPoint();
-    W.p.x=px; W.p.y=py; }
+    const ok=saveReturnPoint();
+    W.p.x=px; W.p.y=py;
+    if(!ok){ W.extJump=false; return; } }
   location.href = name + '.html' + (query || '');
 }
 /* ================= 第101轮：map6 东林口磁力封锁门 =================
@@ -10749,7 +10831,10 @@ function magGateAct(b){
   saveAllNow();
 }
 function loadScene(key, spawn){
+  NekoJournal.reset();
   W.scene = key;
+  RUIN_MAP.setScene(key.startsWith('ruin') ? key : '');
+  window.__ruinP = null;
   /* 第107轮：场景 BGM——同曲不打断（主城↔map2  seamless）；开场动画期间不播，
    * introFinish 里补播 home。未列场景（山洞/施工占位/测试房）保持上一曲不变。 */
   if(typeof NekoBgm !== 'undefined' && !INTRO.on){
@@ -11472,7 +11557,7 @@ const SPEED = 132;
 function update(dt){
   /* 第106轮（A1910）：游戏结束演出中世界冻结（主循环已乘 timeScale；
    * 这里再拦一道，防取证/剧情等直调 update 的管线在演出中推进世界）。 */
-  if(typeof NekoGameOver !== 'undefined' && NekoGameOver.active) return;
+  if(CONCERT.open || (typeof NekoGameOver !== 'undefined' && NekoGameOver.active)) return;
   W.t += dt;
   if(W.scene === 'map3') pondUpdate();   // 第55轮：水漂触水涟漪/沉底结算
   // 时钟流动：1 现实秒 = 1 游戏分钟（clockLock：截图取证时定住时刻）
@@ -11594,15 +11679,16 @@ function update(dt){
     }
   } else p.running = false;
   /* 第60轮：战斗系统推进（攻击/蓄力/回旋/拔剑/史莱姆/粒子） */
-  C60.update(dt);
+  const combatPaused = MENU.open || bagOpen || fridgeOpen || MG.open || MG50.open || DLG.open || W.storyLock;
+  if(!MENU.open && !bagOpen && !fridgeOpen) NekoJournal.tick(W,ECO,dt,!combatPaused && PEACE82[W.scene]);
+  if(!combatPaused) C60.update(dt);
   /* 第125轮：幻想区域（传送门 / 四向循环 / 口琴 / 妖精桑状态） */
   fanUpdate(dt);
   /* 第129轮：口琴演奏（面板/音频/教学/音符砖传送） */
   harpUpdate(dt);
   /* 第135轮：花苑遗迹这张「普通地图」上的机关 + 走到出口就换图 */
-  if(ruinHurtCd > 0) ruinHurtCd -= dt;
-  if(W.scene.indexOf('ruin') === 0 && window.RUIN_MAP){
-    RUIN_MAP.setScene(W.scene);
+  if(!combatPaused && ruinHurtCd > 0) ruinHurtCd -= dt;
+  if(!combatPaused && W.scene.startsWith('ruin') && window.RUIN_MAP){
     window.__ruinP = { x: W.p.x, y: W.p.y };
     try{ RUIN_MAP.update(W.scene, W.p.x, W.p.y, dt, held); }
     catch(e){ if(!window.__ruinErr1){ window.__ruinErr1 = 1; console.error('[ruin update]', e); } }
@@ -12289,7 +12375,7 @@ function update(dt){
    * 深色长条压在胶囊栏上。这里统一按「栏亮 → 收长条」收口。 */
   const kbarOn = document.getElementById('keybar').classList.contains('on');
   /* 第171轮：切图淡入淡出 / 开场动画期间一律隐藏旧版 #tip，彻底根治进新区域闪现 1 秒古早 UI！ */
-  tipEl.classList.toggle('off', DLG.open || hintMode === '隐藏' || tip == null || kbarOn || W.fadeDir !== 0 || !!W.pending || !!W.intro);
+  tipEl.classList.toggle('off', DLG.open || (hintMode === '隐藏' && !(W.rest && window.NK_MOBILE)) || tip == null || kbarOn || W.fadeDir !== 0 || !!W.pending || !!W.intro);
   /* 第50轮：小游戏面板自带操作说明，底部提示条让位避免重复 */
   if(MG50.open) tipEl.classList.add('off');
   tipEl.classList.toggle('idle', !DLG.open && !hot && hintMode === '自动隐藏' && performance.now() - lastInputT > 6000);
@@ -12927,9 +13013,7 @@ function harpLearnedSongs(){
   return (HARP_CFG.songs || [HARP_CFG.song]).filter(s => harpLearned(s.id));
 }
 
-/* ---------------- 第130轮：送琴 / 修琴 ----------------
- * 唯一入口：真的把口琴放进背包时才落 harpGot 档（中途 Esc 也算拿到，不会卡死）。
- * heal=true 是「存档里旗标说给过了、包里却没有」的补发（旧版中途关对话留下的坑）。 */
+/* 口琴是永久能力，兼容旧背包里的口琴。 */
 function harpKeyMatch(e){
   if(e && e.__nk) return e.code === 'KeyG';
   if(window.Keys && typeof window.Keys.is === 'function') return window.Keys.is(e, 'harp');
@@ -12966,11 +13050,6 @@ function harpGrant(heal){
     syncHarpTut();
   }
   return true;
-}
-/* 旗标说给过了、包里却没有 → 补发（读档/启动各来一次） */
-function harpHeal(){
-  if(!DLG.flags.harpGot || harpHas()) return false;
-  return harpGrant(true);
 }
 
 /* ---------------- 音频 ---------------- */
@@ -13161,12 +13240,11 @@ CONCERT_SONGS.forEach(s => {
 function concertLoad(){
   try{
     const d = JSON.parse(localStorage.getItem(CONCERT_KEY) || 'null');
-    if(d && typeof d === 'object') return Object.assign({ grades:{}, plays:0 }, d);
+    if(d && typeof d === 'object') return {...d,grades:{...d.grades},plays:Math.max(0,d.plays|0)};
   }catch(e){}
   return { grades:{}, plays:0 };
 }
 const CONCERT = { open:false, blind:false, song:null, notes:[], pos:0, misses:0, demoing:false, demoIdx:-1, timers:[], data:concertLoad() };
-function concertSave(){ try{ localStorage.setItem(CONCERT_KEY, JSON.stringify(CONCERT.data)); }catch(e){} }
 function concertClearTimers(){ CONCERT.timers.forEach(clearTimeout); CONCERT.timers.length = 0; }
 
 function concertOpen(){
@@ -13181,6 +13259,7 @@ function concertOpen(){
   }
   W.p.moving = false; W.p.running = false;
   for(const k in held) held[k] = false;
+  for(const k in fired) fired[k] = false;
   concertRender();
   document.getElementById('concertModal').classList.add('show');
 }
@@ -13262,18 +13341,25 @@ function concertFinishSong(){
   const prev = CONCERT.data.grades[s.id];
   const rank = { S:3, A:2, B:1 };
   const firstClear = !prev;
+  const previous=CONCERT.data;
+  CONCERT.data={...previous,grades:{...previous.grades}};
   if(!prev || rank[grade] > rank[prev]) CONCERT.data.grades[s.id] = grade;
+  CONCERT.data.playDay = W.day;
   CONCERT.data.plays = (CONCERT.data.plays || 0) + 1;
-  concertSave();
 
   let coins = firstClear ? s.coins : Math.round(s.coins * 0.35);
   if(CONCERT.blind) coins = Math.round(coins * 1.5);
   const packs = firstClear ? s.packs : 0;
-  ECO.coins = (ECO.coins | 0) + coins; ecoWrite(ECO); syncHud();
-  let gotP = 0;
-  for(let i = 0; i < packs; i++){ if(bagAdd('pack')) gotP++; else { ECO.coins += 60; ecoWrite(ECO); } }
+  const reward=saveReward(coins,packs);
+  if(!reward){
+    CONCERT.data=previous;
+    CONCERT.pos=CONCERT.notes.length-1;
+    concertRender();
+    toast('演奏进度未保存，重新吹最后一个音即可重试');
+    return;
+  }
   C60.sfx('pick_item', .6);
-  notify('🎵', '《' + s.name + '》演奏完成 · 评级 <b>' + grade + '</b>！获得 <b>+' + coins + ' 金币</b>' + (gotP ? (' + <b>' + gotP + ' 卡包</b>') : ''));
+  notify('🎵', '《' + s.name + '》演奏完成 · 评级 <b>' + grade + '</b>！获得 '+reward);
   CONCERT.song = null;
   concertRender();
 }
@@ -13343,6 +13429,7 @@ document.getElementById('ccCloseBtn').addEventListener('click', concertClose);
 document.getElementById('ccBlindBtn').addEventListener('click', ()=>{ CONCERT.blind = !CONCERT.blind; concertRender(); });
 addEventListener('keydown', e=>{
   if(!CONCERT.open) return;
+  e.stopImmediatePropagation();
   if(e.code === 'Escape'){
     e.preventDefault(); e.stopImmediatePropagation();
     if(CONCERT.song){ concertClearTimers(); harpAllOff(); CONCERT.song = null; concertRender(); }
@@ -13749,6 +13836,7 @@ window.ruinDamage = function(n, msg, opt){
   return 'hit';
 };
 window.ruinSeedSync = function(n){
+  ECO.ruinSeeds = n;
   const v = document.getElementById('seedVal');
   if(v) v.textContent = String(n || 0);
   const el = document.getElementById('seedChip');
@@ -13933,9 +14021,11 @@ function syncRuinCtrl(){
     box.style.top = (nk.offsetTop + nk.offsetHeight + 6) + 'px';
   }
   const resetBtn = document.getElementById('ruinResetBtn');
-  /* 第184轮（0.01 试玩版整理）：隐藏开发期一键清空整座地牢按钮（保留 T 键单间防卡死重置）；
+  /* 第184/205轮：隐藏整座地牢清档按钮，开放「↺ 重置本房」小按钮（与 T 键等效，方便手机与鼠标解谜防卡死）；
    * Boss 刷新按钮仅在已击败 Boss 后出现，供想重温 Boss 战的玩家主动二战。 */
   if(resetBtn) resetBtn.style.display = 'none';
+  const roomResetBtn = document.getElementById('ruinRoomResetBtn');
+  if(roomResetBtn) roomResetBtn.style.display = inRuin ? 'block' : 'none';
   const bossBtn = document.getElementById('ruinBossBtn');
   const isBossRoom = (W.scene === 'ruin7' || W.scene === 'ruin16' || inHachi);
   const bossDead = isBossRoom ? (inHachi ? !!DLG.flags.hachiCleared : !!(window.ruinCleared && window.ruinCleared(W.scene))) : false;
@@ -13948,7 +14038,16 @@ function syncRuinCtrl(){
 }
 (function wireRuinCtrl(){
   const rb = document.getElementById('ruinResetBtn');
+  const rrb = document.getElementById('ruinRoomResetBtn');
   const bb = document.getElementById('ruinBossBtn');
+  if(rrb){
+    rrb.addEventListener('click', function(e){
+      e.stopPropagation(); rrb.blur();
+      if(!/^ruin\d+$/.test(W.scene || '')) return;
+      KBAR._simKey('keydown','KeyT');
+      KBAR._simKey('keyup','KeyT');
+    });
+  }
   if(rb){
     rb.addEventListener('click', function(e){
       e.stopPropagation(); rb.blur();
@@ -14038,8 +14137,11 @@ function ruinCheckExit(){
     goScene(nx, ruinEnterPos(nx, 'D'));
   } else {
     if(def.next === 'clear'){
-      if(deep){ if(window.ruinDeepCleared) window.ruinDeepCleared(); goScene('fantasy2', [690, 118]); }
-      else goScene('fantasy2', [690, 118]);
+      if(deep && !ECO.deepBossDead){
+        if(!st.exitHint || W.t - st.exitHint > 2){ st.exitHint = W.t; toast('荆棘封住了出口，先打败荆棘女王吧'); }
+        return;
+      }
+      goScene('fantasy2', [690, 118]);
       return;
     }
     const nx = mapTo(def.next);
@@ -14051,10 +14153,7 @@ function ruinCheckExit(){
 const FLOWER_GATE = { x:695, y:64 };
 /* 一代通关过 → 石台右边多一道往深层的石梯（不用回地牢找） */
 function flowerDeepReady(){
-  try{
-    const d = JSON.parse(localStorage.getItem('neko_flower131_v1') || 'null');
-    return !!(d && d.cleared);
-  }catch(e){ return false; }
+  return !!(ECO.ruinBossReward || ECO.ruinBossDead || ECO.deepBossReward);
 }
 const DEEP_GATE = { x: 792, y: 96 };
 /* 第132轮：入口花阵 + 石碑贴图（A2138 第 7 项） */
@@ -14751,7 +14850,7 @@ function fanUpdate(dt){
      Math.hypot(W.p.x - DEEP_GATE.x, W.p.y - DEEP_GATE.y + 6) < 26){
     fanHarmStop(); fanHarmSetVol(0);
     notify('🕳️', '走进 <b>荆棘回廊 · 深层</b>');
-    jumpExternal('flowerdungeon', 'top', '?deep=1');
+    goScene('ruin8', ruinEnterPos('ruin8', 'S'));
     return;
   }
   if(W.scene === 'fantasy2' && !DLG.open && !W.rest && !W.lift && !W.extJump &&
@@ -15530,6 +15629,8 @@ function collectMap4Can(){
 function interactMap4Cat(){
   hudTone(680, .14, 'sine', .08, 180);
   if(DLG.flags.map4CatFed){
+    townStamp('cat');
+    NekoJournal.react('cat');
     const lines = [
       [{who:'y', t:'[face=laugh]乖乖~吃饱了就呼噜呼噜的，肚皮圆滚滚的好好摸哦！'},
        {who:'c', t:'……你俩蹲在一起蹭来蹭去的，简直像照镜子。'}],
@@ -15546,6 +15647,8 @@ function interactMap4Cat(){
   const foodId = !hasCan ? INV.bag.find(id => ITEMS[id] && ITEMS[id].food > 0) : null;
   if(hasCan || foodId){
     DLG.flags.map4CatFed = true;
+    townStamp('cat');
+    NekoJournal.react('cat');
     if(!hasCan && foodId){
       const idx = INV.bag.indexOf(foodId);
       if(idx >= 0){ INV.bag.splice(idx, 1); saveInv(); }
@@ -15775,6 +15878,7 @@ function render(){
   }
   /* 第60轮：战斗地面层（大师剑石座/蓄力光环），角色之下 */
   C60.drawGround(cx, cy, ox, oy);
+  NekoJournal.ground(ctx, ox-cx, oy-cy, ECO);
   if(W.scene === 'weird2' && window.HACHI_BOSS) HACHI_BOSS.drawGround(ctx, cx, cy, ox, oy);
   if(W.scene === 'map9') drawJianyan(cx, cy, ox, oy);
   drawWorldGems(cx, cy, ox, oy);
@@ -16157,20 +16261,7 @@ function render(){
     ctx.globalAlpha = 1;
   }
 
-  // 睡觉：头顶飘 Zzz
-  if(W.rest && W.rest.kind === 'sleep'){
-    const bx = W.p.x - cx + ox, by = W.p.y - cy + oy;
-    ctx.font = 'bold 7px monospace';
-    ctx.textAlign = 'center';
-    for(let i=0;i<3;i++){
-      const ph = (W.restT*0.55 + i*0.34) % 1;
-      ctx.globalAlpha = Math.sin(ph*Math.PI) * 0.85;
-      ctx.fillStyle = '#dff2ff';
-      ctx.fillText('z', bx + 16 + ph*9, by - 44 - ph*16);
-    }
-    ctx.globalAlpha = 1;
-    ctx.textAlign = 'left';
-  }
+  NekoJournal.draw(ctx,W,ox-cx,oy-cy);
 
   /* 第197轮：房间入口地面光效已升级并移至地面层（角色脚下），不再在角色头顶画生硬黄圈 */
 
@@ -16476,8 +16567,9 @@ function resize(){
   cv.style.width = Math.round(VW * s) + 'px';
   cv.style.height = Math.round(VH * s) + 'px';
   document.getElementById('frame').style.setProperty('--u', s.toFixed(4));
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const bs = Math.max(2, Math.min(4, Math.ceil(s * dpr)));
+  const dpr = Math.min(window.NK_MOBILE_PERF ? 1.5 : 2, window.devicePixelRatio || 1);
+  const maxBs = window.NK_MOBILE_LOW ? 1 : window.NK_MOBILE_PERF ? 2 : 4;
+  const bs = Math.max(window.NK_MOBILE_LOW ? 1 : 2, Math.min(maxBs, Math.ceil(s * dpr)));
   cv.style.imageRendering = (Math.abs(s - Math.round(s)) < 0.01) ? 'pixelated' : 'auto';
   if(bs !== DISP){
     DISP = bs;
@@ -16498,6 +16590,7 @@ const STEP = 1/60;
  * 换代 token 防止旧链复活跑双循环；update/render 单帧异常不再永久断链。 */
 let loopBeat = performance.now(), loopGen = 0;
 function loop(now){
+  if(!NekoSave.writable) return;
   loopBeat = performance.now();
   /* 第80轮取证开关：__loopOff=1 时主循环只记心跳、不推进世界，
    * 交给测试脚本手动 update/render 泵帧 —— 否则 headless 里 rAF 与手动泵帧
@@ -16540,7 +16633,44 @@ addEventListener('pageshow', ()=> loopWatch());
 
 /* 第33轮：存档应用抽成函数——启动恢复与主菜单"读档"共用 */
 function applyState(_saved){
-  W.day = _saved.day || 1; W.clock = _saved.clock || CLOCK_START;
+  W.day = _saved.day || 1; W.clock = _saved.clock ?? CLOCK_START;
+  W.pending = null; W.fadeDir = 0; W.fade = 0; W.extJump = false;
+  const e2 = ecoLoad();
+  for(const k in ECO) delete ECO[k];
+  Object.assign(ECO,{gems:{hp:0,sp:0,fd:0,bag:0},shotXp:0,echo:null},e2);
+  if(!ECO.gems) ECO.gems = {};
+  const dungeon = dunSnap();
+  if(dungeon?.magnet) ECO.magGot = true;
+  if(dungeon?.chip) ECO.overChip = true;
+  C60.ST.sword = !!ECO.sword;
+  C60.ST.shotCd = C60.ST.hurtT = C60.ST.jHold = 0;
+  C60.ST.guardCd = false;
+  W.nearForce = W.near = W.lift = W.sleepTarget = null;
+  W.transCd = .6;
+  SKIPS.length = CRUMBS.length = RIPPLES.length = 0;
+  harpClearTimers();
+  HARP.head.length = 0;
+  delete pathGrids.map6;
+  const v = NekoSave.safe(INV_KEY,{});
+  for(const k in INV) delete INV[k];
+  Object.assign(INV,{fridgeDay:0},v);
+  for(const key of ['bag','fridge','storage']) if(!Array.isArray(INV[key])) INV[key]=[];
+  DROPS = NekoSave.safe('neko_drops_v1',[]);
+  if(!Array.isArray(DROPS)) DROPS = [];
+  ensureWallet();
+  if(!NekoSave.safe('neko_dlg_v1')?.flags?.walletTaken) delete DLG.flags.walletTaken;
+  ruinHurtCd = 0;
+  RUIN_MAP.clearAll();
+  window.ruinClearRun(ECO.ruinSeeds || 0);
+  if(!Number.isFinite(ECO.satiety)) ECO.satiety = maxes().fd;
+  if(!Number.isFinite(ECO.hp) || ECO.hp <= 0){
+    ECO.hp = Math.max(1, Math.round(maxes().hp * 0.3));
+    ecoWrite(ECO);
+  }
+  if(!Number.isFinite(ECO.stamina)){
+    ECO.stamina = maxes().sp;
+    ecoWrite(ECO);
+  }
   /* 第74轮：泉水缘分/夫诸进度重读（读档不刷新页面） */
   try{
     const pv = JSON.parse(localStorage.getItem('neko_pond_v1') || 'null');
@@ -16653,37 +16783,28 @@ function applyState(_saved){
     W.cam.y = Math.max(0, Math.min(W.mh-VH, W.p.y-VH/2));
   }
   W.p.dir = _saved.dir || 'down';
-  saveState();   /* 兜底挪过人的话把安全落点写回档（没挪就是原值重写，无害） */
   JOB.active = false;
   if(_saved.job && _saved.job.end > absMin()){ JOB.active = true; JOB.end = _saved.job.end; }
-  // 经济/背包重读（读档不刷新页面）
-  const e2 = ecoLoad(); for(const k in ECO) delete ECO[k]; Object.assign(ECO, e2);
-  if(!Number.isFinite(ECO.satiety)) ECO.satiety = maxes().fd;
-  if(!Number.isFinite(ECO.hp) || ECO.hp <= 0){
-    ECO.hp = Math.max(1, Math.round(maxes().hp * 0.3));
-    ecoWrite(ECO);
-  }
-  if(!Number.isFinite(ECO.stamina)){
-    ECO.stamina = maxes().sp;
-    ecoWrite(ECO);
-  }
-  try{
-    const v = JSON.parse(localStorage.getItem(INV_KEY) || 'null');
-    if(v && Array.isArray(v.bag)){ INV.bag = v.bag; INV.fridge = v.fridge||[]; INV.fridgeDay = v.fridgeDay||0; INV.storage = Array.isArray(v.storage)?v.storage:[]; }
-    else { INV.bag = []; INV.fridge = []; INV.fridgeDay = 0; INV.storage = []; }   // 空档栏读档要清背包，防串档
-    DROPS = JSON.parse(localStorage.getItem('neko_drops_v1') || '[]');
-    if(!Array.isArray(DROPS)) DROPS = [];
-  }catch(e){}
+  saveState();
 }
 migrateOldSave();
+NekoSave.migrateActivities();
 const _q = new URLSearchParams(location.search);
+// 同一条浏览器历史记录刷新/返回时接续会话，避免反复执行最初的读栏、新游戏或开场命令。
+if(history.state?.townEntered && loadState()){
+  for(const k of ['slot','fresh','intro','loadmenu']) _q.delete(k);
+}
+try{ history.replaceState({...history.state,townEntered:true},''); }catch{}
 const _sc = _q.get('scene');
 /* ?slot=N：标题页选栏进入（第34轮） */
 const _slot = +(_q.get('slot') || 0);
 if(_slot >= 1 && _slot <= SLOT_N){
   const _ss = slotRead(_slot);
-  if(_ss){ slotApply(_slot); }
-  else loadScene('town', null);
+  if(!_ss || !slotApply(_slot)){
+    const previous=loadState();
+    if(previous) applyState(previous); else loadScene('town',null);
+    toast('无法读取该栏位，已保留当前旅程');
+  }
 }
 else {
 const _saved = (_sc || _q.get('fresh')) ? null : loadState();
@@ -17137,7 +17258,7 @@ if(window.__NKX_SET_ADAPTER){
     saveGame: () => saveInv(),
     /* ---- 战斗 & 防剧透按键可见性（第197轮） ---- */
     isInBattle: () => battleUiOn(),
-    isDialogOpen: () => DLG.open,
+    isDialogOpen: () => DLG.open || HARP.open || CONCERT.open || MG.open || MG50.open || fridgeOpen || W.storyLock,
     isActUnlocked(id){
       if(id === 'shield') return !!(ECO.shieldBracelet || (typeof C60 !== 'undefined' && C60.hasShield()));
       if(id === 'barrage') return !!(ECO.overChip || (typeof C60 !== 'undefined' && C60.hasChip()));
@@ -17183,7 +17304,7 @@ if(window.__NKX_SET_ADAPTER){
         return true;
       }
       if(it.guard) return true;
-      if(!it.buff && satiety() >= 100) return { ok:false, reason:'已经吃不下了' };
+      if(!it.buff && satiety() >= maxes().fd) return { ok:false, reason:'已经吃不下了' };
       return true;
     },
     cooldown: () => 0,
@@ -17214,18 +17335,17 @@ if(window.Keys) window.Keys.onChange(() => {
   try{ if(MENU.open) menuRender(); }catch(e){}
 });
 
-window.__dbg = { W, SCENES, goScene, isWalk, blocked, ruinEnterPos, harpCanOpen,
-  hold: (k, on) => { held[k] = !!on; }, HARP_CFG, harpStoneJump, harpRecord, harpStoneAt, RUIN_MAP, TODS, LAMPS, NPCS, DLG, openDialogue, closeDialogue, setSkin, UI,
+window.__dbg = { W, SCENES, goScene, isWalk, blocked, ruinEnterPos,
+  hold: (k, on) => { held[k] = !!on; }, harpRecord, RUIN_MAP, TODS, LAMPS, NPCS, DLG, openDialogue, setSkin, UI,
   /* 第126轮：碰撞取证（解码整张网格做连通性检查） */ decode, RS, CELL, COLLIDE, grids,
-  /* 第125轮：幻想区域调试 */ FAN, FAN_CFG, FAN_NPC, FAN_SCRIPT, fanEnter, fanUpdate, fanTalkYousei,
+  /* 第125轮：幻想区域调试 */ FAN, FAN_CFG, FAN_NPC, FAN_SCRIPT, fanUpdate, fanTalkYousei,
   fanStartRound, fanExitReached, fanSceneIn, fanExitScene, fanRenderMist, fanRenderPortal, fanRenderYousei,
   /* 第129轮：口琴演奏（按键/教学/音符砖/传送） */
   HARP, HARP_CFG, harpOpen, harpClose, harpCanOpen, harpPress, harpRelease, harpUpdate,
-  /* 第192轮：口琴演奏会 & 挑战成就调试 */ CONCERT, CONCERT_SONGS, concertOpen, concertClose, concertStart, concertInput, menuAchList, menuDailyList, menuOpen, menuClose, menuRender, MENU,
+  /* 第192轮：口琴演奏会 & 挑战成就调试 */ CONCERT, CONCERT_SONGS, concertOpen, concertClose, concertStart, concertInput, menuAchList, menuDailyList,
   harpTeachStart, harpStoneJump, harpStoneAt, harpLiftJump, harpLiftAt, harpAnswer, harpDrawStones, harpDrawPanel, harpHas, harpLearned,
-  harpGrant, harpHeal, HARP_FAN_GIVE, HARP_FAN_DONE, FAN_NPC, harpHeadNote, harpHeadMark,
-  advanceDialogue, harpPoseOk: ()=>harpPoseReady, harpImgSrc: ()=>harpPoseImg.naturalWidth,
-  INV, ITEMS, bagAdd, bagRemove, saveInv, saveDlgFlags, bagDropN, bagUse, bagSlots,
+  harpGrant, HARP_FAN_GIVE, HARP_FAN_DONE, harpHeadNote, harpHeadMark,
+  harpPoseOk: ()=>harpPoseReady, harpImgSrc: ()=>harpPoseImg.naturalWidth,
   harpBrickOk: ()=>brickReady, harpBrickSrc: ()=>brickImg.naturalWidth,
   harpWhy(){ return { has:harpHas(), dlg:DLG.open, bag:bagOpen, menu:MENU.open, fridge:fridgeOpen,
     rest:!!W.rest, mg:(typeof MG!=='undefined')&&MG.open, mg50:(typeof MG50!=='undefined')&&MG50.open,
@@ -17296,19 +17416,19 @@ window.__dbg = { W, SCENES, goScene, isWalk, blocked, ruinEnterPos, harpCanOpen,
   get cbotReady(){ return cbotReady; }, set cbotReady(v){ cbotReady = v; },
   advanceDialogue, confirmOption, closeDialogue,
   toggleDAuto, toggleDLog, pickOption, dlgMoveSel, renderMarks, stripMarks, saveDlgFlags,
-  todAt, setClock, absMin, findPath, HOMES, saveState, pathGrid, pathLink, grids,
+  todAt, setClock, absMin, saveState, pathGrid, pathLink,
   /* 第106轮取证：跨图复活点校验用（safeRevive 的候选表与网格口径）；
    * saveAllNow 给取证 wipe 掉卸载写回钩子用（防清档后 pagehide 写回串档） */
-  ROOM_DOORS, COLLIDE, CELL, saveAllNow,
+  ROOM_DOORS, saveAllNow,
   SHOP_VISITS, npcTryShop, npcUpdateShop, npcSay, shopPick, cbotHidden,
-  ECO, INV, DROPS, ITEMS, SETTINGS, satiety, satietyMods, bagAdd, bagRemove, bagCount, eatFood, saveInv, rollFridge,
+  ECO, INV, get DROPS(){ return DROPS; }, ITEMS, SETTINGS, satiety, satietyMods, bagAdd, bagRemove, bagCount, eatFood, saveInv, rollFridge,
   sugarMult, vigorMult, CAKE_GOODS, bagIcon,
   /* 第64轮：上限成长 / 饱食度增益 / 宝石图标 / 抓娃娃机宿主 */
   maxes, gemIcon, get BAG_MAX(){ return BAG_MAX; }, MG50_HOST: window.MG50_HOST,
   /* 第65轮（A1704）：胶囊提示 / 按键栏调试 */ capToast, KBAR, syncKeybar,
   hp, stam, MENU, menuOpen, menuClose, menuRender, applyState, syncHud, questList,
   SAVE_META, slotRead, slotWrite, slotApply, slotDelete, SLOT_N,
-  /* 第90轮（A1849）：地牢进度随栏位走 */ dunSnap, dunApply,
+  dunSnap, ruinCheckExit, flowerDeepReady, interactMap4Cat, openDinerCounter,
   showBanner, notify, menuNav, menuConfirm, menuSwitchTab, menuBagUse, menuBagDrop, menuAdjust,
   saveReturnPoint, takeReturnPoint, jumpExternal,
   JOB, jobStart, jobCanStart, toast,
@@ -17339,7 +17459,7 @@ window.__dbg = { W, SCENES, goScene, isWalk, blocked, ruinEnterPos, harpCanOpen,
   dinerSeedDiners, openDinerCounter, skipDialogue, openHomeTV, TV_NEWS_R185, STORY_REPLAY_R185,
   openWeirdInv, openJianyan, collectMap4Gem, collectWorldGem, interactMap4Cat, collectMap4Can,
   callSophiaRadio, harpStreetReact, isMealTime, npcSocialTick,
-  findPath, smoothPath, harpLearnedSongs, harpTeachStart, fanTalkYousei, FAN_NPC,
+  findPath, harpLearnedSongs,
   /* 第108轮取证：睡觉回血 buff 直驱 + 计时器读数 */
   sleepHealTick, get sleepPulse(){ return sleepPulse; },
   get bgReady(){ return bgReady; }, get bgSrc(){ return bg.src; }, get bgErr(){ return bgErr; } };

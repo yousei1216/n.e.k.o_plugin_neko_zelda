@@ -2,7 +2,10 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ff8fb8">
+<link rel="manifest" href="../manifest.json">
 <title>街角斗牌</title>
 <style>
   /* 第46轮：可爱圆体 —— 幼圆子集化 woff2（143KB，随项目走，任何电脑都能显示） */
@@ -10,20 +13,20 @@
     font-display:swap}
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%;overflow:hidden;background:#08060a;color:#f3e6ea;
-    font-family:'NekoRound',-apple-system,"Segoe UI",system-ui,"Microsoft YaHei",sans-serif;user-select:none}
+    font-family:'NekoRound',-apple-system,"Segoe UI",system-ui,"Microsoft YaHei",sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
   /* 卡面文字：幼圆 + 名字加粗提对比（实测方案 D 简化版） */
-  .card .nm{font-weight:900 !important;letter-spacing:.04em}
+  .card .nm{font-weight:900 !important;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .card .cost,.card .atk,.card .hp2{font-weight:900 !important}
   /* 第38轮：禁掉浏览器原生图片拖拽。
      不能出牌 / 不能攻击时 pointerdown 会提前 return（不 preventDefault），
      浏览器就接管成"拖图片"，于是拖出一张半透明小卡面。 */
   img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
   .card,.card *,.avatar,.cardback{-webkit-user-drag:none}
-  .card{-webkit-user-select:none;user-select:none}
+  .card{-webkit-user-select:none;user-select:none;touch-action:none}
 
-  #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;touch-action:none;
     background:radial-gradient(circle at 50% 45%,#1a1118,#070508 70%)}
-  #app{position:relative;width:1280px;height:720px;flex:0 0 auto;
+  #app{position:relative;width:1280px;height:720px;flex:0 0 auto;touch-action:none;
     background:url('../assets/cards/bg2.webp') center/cover no-repeat;
     transform-origin:center center;
     box-shadow:0 0 80px rgba(0,0,0,.9)}
@@ -208,8 +211,12 @@
 
   /* 手牌 */
   .hand{position:absolute;left:0;right:0;bottom:0;height:172px;z-index:7;
-    display:flex;justify-content:center;align-items:flex-end;gap:8px}
-  .hand .card{--w:126px}
+    display:flex;justify-content:center;align-items:flex-end;gap:8px;touch-action:none}
+  .hand .card{--w:126px;touch-action:none;-webkit-user-drag:none}
+  .board,.slot,.card,.wslot,.fslot,.avatar{touch-action:none;-webkit-user-drag:none}
+  html.nk-mobile .topbar{gap:6px;left:12px;top:8px}
+  html.nk-mobile .topbar .mini,html.nk-mobile .topbar .coin{padding:5px 10px;font-size:12px}
+  html.nk-mobile .card .tx{overflow:hidden;line-height:1.22}
   .hand .card:hover{transform:translateY(-16px) scale(1.02)}
   .hand .card.sel{transform:translateY(-24px) scale(1.04);
     filter:drop-shadow(0 0 14px rgba(255,170,205,1)) drop-shadow(0 10px 18px rgba(0,0,0,.6))}
@@ -786,7 +793,9 @@
   </div>
 </div>
 
+<script src="../assets/neko_save.js"></script>
 <script src="../assets/cards/carddata.js"></script>
+<script src="../assets/data/items_ext.js"></script>
 <!-- 第107轮的 BGM 管理器（成品 ogg），第108轮卡牌页也用上：菜单=town 曲，对局=wild 曲 -->
 <script src="../assets/neko_bgm.js"></script>
 <!-- 第108轮（A1917）：卡牌战斗音效 NekoSFX + F8 试听面板 -->
@@ -1079,16 +1088,7 @@ function arenaLoad(){
 }
 let ARENA = arenaLoad();
 let arenaMode = false;
-function arenaSave(){ try{ localStorage.setItem(ARENA_KEY, JSON.stringify(ARENA)); }catch(e){} }
-function arenaAddPacks(n){
-  if(!n) return;
-  try{
-    const raw = JSON.parse(localStorage.getItem('neko_inv_v1') || '{"bag":[],"fridge":[]}');
-    raw.bag = Array.isArray(raw.bag) ? raw.bag : [];
-    for(let i=0;i<n;i++) raw.bag.push('pack');
-    localStorage.setItem('neko_inv_v1', JSON.stringify(raw));
-  }catch(e){}
-}
+function arenaSave(){ return NekoSave.settle({arena:ARENA,eco:SAVE}); }
 function arenaRollChoices(pickIdx){
   /* 第1与第20手必出3选1传说；第5/10/15手必出史诗；其余混合保底3张不重复 */
   let pool;
@@ -1115,6 +1115,8 @@ function arenaRollChoices(pickIdx){
   return out;
 }
 function arenaStartNew(){
+  if(ARENA.active) return false;
+  const before={...ARENA};
   const free = !ARENA.everStarted;
   if(!free && SAVE.coins < ARENA_FEE){
     toast('金币不够（入场需要 ' + ARENA_FEE + ' 金币）');
@@ -1122,11 +1124,9 @@ function arenaStartNew(){
   }
   if(!free){
     SAVE.coins -= ARENA_FEE;
-    writeSave(SAVE);
-    $('#coins').textContent = SAVE.coins;
-    sfx('coin');
   }
   ARENA.everStarted = true;
+  ARENA.startDay = NekoSave.day();
   ARENA.runs = (ARENA.runs || 0) + 1;
   ARENA.active = true;
   ARENA.drafting = true;
@@ -1134,45 +1134,64 @@ function arenaStartNew(){
   ARENA.losses = 0;
   ARENA.deck = [];
   ARENA.choices = arenaRollChoices(0);
-  arenaSave();
+  if(!arenaSave()){
+    if(!free) SAVE.coins+=ARENA_FEE;
+    Object.assign(ARENA,before); return false;
+  }
+  $('#coins').textContent = SAVE.coins;
+  if(!free) sfx('coin');
   renderArenaModal();
   return true;
 }
 function arenaPick(cardId){
   if(!ARENA.active || !ARENA.drafting) return;
+  const previous=ARENA.choices;
   ARENA.deck.push(cardId);
   sfx('draw');
   if(ARENA.deck.length >= DECK_SIZE){
     ARENA.drafting = false;
     ARENA.choices = [];
-    toast('轮抽卡组构筑完成！准备迎战第 1 关');
   } else {
     ARENA.choices = arenaRollChoices(ARENA.deck.length);
   }
-  arenaSave();
+  if(!arenaSave()){
+    ARENA.deck.pop(); ARENA.choices=previous; ARENA.drafting=true;
+    return;
+  }
+  if(!ARENA.drafting) toast('轮抽卡组构筑完成！准备迎战第 1 关');
   renderArenaModal();
 }
 function arenaSettle(retire){
+  if(!ARENA.active) return null;
   const w = Math.max(0, Math.min(5, ARENA.wins | 0));
-  const rw = ARENA_REWARDS[w];
-  SAVE.coins += rw.coins;
-  SAVE.mint = (SAVE.mint || 0) + rw.mint;
-  writeSave(SAVE);
-  arenaAddPacks(rw.packs);
+  const rw = {...ARENA_REWARDS[w]};
+  const eco={...SAVE,coins:SAVE.coins+rw.coins,mint:(SAVE.mint||0)+rw.mint};
+  const arena={...ARENA,active:false,drafting:false,choices:[],
+    bestWins:Math.max(w,ARENA.bestWins||0),trophies:(ARENA.trophies||0)+(w>=5?1:0)};
+  const changes={arena,eco};
+  if(rw.packs){
+    const inv=NekoSave.safe('neko_inv_v1',{bag:[],fridge:[]});
+    if(!Array.isArray(inv.bag)){ NekoSave.warn(); return null; }
+    const held=inv.bag.filter(id=>id==='pack').length;
+    const space=held || new Set(inv.bag).size < 6+(SAVE.gems?.bag||0) ? Math.max(0,ITEM_EXT.pack.stack-held) : 0;
+    rw.converted=Math.max(0,rw.packs-space)*PACK_PRICE;
+    rw.coins+=rw.converted; eco.coins+=rw.converted;
+    rw.packs=Math.min(space,rw.packs);
+    for(let i=0;i<rw.packs;i++) inv.bag.push('pack');
+    changes.inv=inv;
+  }
+  if(!NekoSave.settle(changes)) return null;
+  Object.assign(SAVE,eco); Object.assign(ARENA,arena);
   $('#coins').textContent = SAVE.coins;
-  if(w > (ARENA.bestWins || 0)) ARENA.bestWins = w;
-  if(w >= 5) ARENA.trophies = (ARENA.trophies || 0) + 1;
-  ARENA.active = false;
-  ARENA.drafting = false;
-  ARENA.choices = [];
-  arenaSave();
   arenaMode = false;
   const msg = (w >= 5 ? '🏆 5 胜制霸！' : retire ? ('提前结算（' + w + ' 胜）') : ('本轮竞技场结束（' + w + ' 胜 ' + ARENA.losses + ' 负）')) +
-    ' 获得 ' + rw.coins + ' 金币' + (rw.packs ? (' + ' + rw.packs + ' 卡包') : '') + ' + ' + rw.mint + ' 猫薄荷！';
+    ' 获得 ' + rw.coins + ' 金币' + (rw.converted?'（含满包折现 '+rw.converted+'）':'') +
+    (rw.packs ? (' + ' + rw.packs + ' 卡包') : '') + ' + ' + rw.mint + ' 猫薄荷！';
   toast(msg);
   return { wins:w, reward:rw, msg };
 }
 function arenaLaunchMatch(){
+  if(ARENA.active && (ARENA.wins>=5 || ARENA.losses>=2)){ openArenaModal(); return; }
   if(!ARENA.active || ARENA.drafting || ARENA.deck.length < DECK_SIZE) return;
   arenaMode = true;
   const roundIdx = Math.min(ARENA_ROUNDS.length - 1, ARENA.wins);
@@ -1266,6 +1285,12 @@ function renderArenaModal(){
   }
 
   /* 阶段 3：已构筑完毕 → 5 关擂台进度与出战 */
+  if(ARENA.wins>=5 || ARENA.losses>=2){
+    body.innerHTML='<div class="arules">本轮已结束，奖励尚未保存。检查存储空间后可重新领取。</div>'+
+      '<div class="aacts"><button class="abtn pink" id="arenaRetryBtn">重新结算</button></div>';
+    body.querySelector('#arenaRetryBtn').onclick=()=>{ if(arenaSettle(false)) renderArenaModal(); };
+    return;
+  }
   const curRd = ARENA_ROUNDS[Math.min(ARENA_ROUNDS.length - 1, ARENA.wins)];
   const hearts = (ARENA.losses < 1 ? '❤️' : '🖤') + (ARENA.losses < 2 ? '❤️' : '🖤');
   const hub = document.createElement('div');
@@ -2996,6 +3021,7 @@ function checkWin(){
   G.over = true; G.phase = 'over';
   const win = G.ai.hp <= 0;
   SAVE.plays = (SAVE.plays || 0) + 1;
+  SAVE.playDay = NekoSave.day();
   if(win) SAVE.wins = (SAVE.wins || 0) + 1;
   /* 第192轮：竞技场模式结算分支 */
   if(arenaMode && ARENA.active){
@@ -3005,7 +3031,8 @@ function checkWin(){
     let gainTxt = '';
     if(ended){
       const fin = arenaSettle(false);
-      gainTxt = '🎁 竞技场奖励：+' + fin.reward.coins + ' 金币' +
+      gainTxt = !fin ? '奖励尚未保存，请重新结算' : '🎁 竞技场奖励：+' + fin.reward.coins + ' 金币' +
+        (fin.reward.converted ? '（含满包折现 '+fin.reward.converted+'）' : '') +
         (fin.reward.packs ? (' + ' + fin.reward.packs + ' 卡包（已入背包）') : '') +
         ' + ' + fin.reward.mint + ' 猫薄荷';
     } else {
@@ -3025,7 +3052,7 @@ function checkWin(){
     $('#resTitle').textContent = ended && ARENA.bestWins >= 5 && win ? '🏆 竞技场 5 胜制霸！'
       : win ? ('第 ' + ARENA.wins + ' 关胜利！') : '本场惜败';
     $('#resTitle').style.color = win ? '#9dffd0' : '#ff9ab4';
-    $('#resSub').textContent = ended ? '本轮轮抽竞技场已结算' : '准备好迎接下一位擂主了吗？';
+    $('#resSub').textContent = ended ? (ARENA.active?'请返回竞技场大厅重新结算':'本轮轮抽竞技场已结算') : '准备好迎接下一位擂主了吗？';
     $('#resRew').textContent = gainTxt;
     $('#againBtn').style.display = 'none';
     const an = $('#arenaNextBtn');
@@ -3639,6 +3666,7 @@ function dragStart(c, el, e){
   const freeCast = !targeted && kind !== 'unit';
   if(!canPlay(c)){ deny(c.cost > G.my.mana ? '法力不够' : '现在不能出牌'); return; }
   sfx('select');   /* 第108轮：抓起来了 */
+  const wasSameSel = !targeted && !freeCast && G.sel && G.sel.type === 'hand' && G.sel.ref === c;
   if(G.pending){ G.pending = null; render(); }
   G.sel = null;
   hideTip();
@@ -3670,7 +3698,7 @@ function dragStart(c, el, e){
     ? centers0.filter(v=> v < px).length : -1;
 
   DRAG = {
-    card:c, el, ph,
+    card:c, el, ph, pid: e.pointerId, wasSameSel,
     spell: targeted,                 // 第39轮：这张是拖向目标的法术
     freeCast,                        // 第196轮：无目标法术 / 武器 / 场地（拖到战场任意区域松手即出，短点也直接出）
     spellTgt: null,
@@ -3688,6 +3716,8 @@ function dragStart(c, el, e){
   }
   el.style.left = (cx - HAND_W/2) + 'px';
   el.style.top = (cy - HAND_H/2) + 'px';
+  /* 第205轮：在稳定容器 #app 上捕获触屏指针，避免重挂载 el 后安卓 WebView 丢失拖动焦点 */
+  try{ app.setPointerCapture && app.setPointerCapture(e.pointerId); }catch(_){}
   try{ el.setPointerCapture && el.setPointerCapture(e.pointerId); }catch(_){}
   dragTick();
   updateHint();
@@ -3747,7 +3777,8 @@ function dragHover(){
   const k = ar.width / 1280 || 1;
   const L = (hr.left - ar.left)/k, R = (hr.right - ar.left)/k;
   const T = (hr.top - ar.top)/k, B = (hr.bottom - ar.top)/k;
-  const over = d.x > L && d.x < R && d.y > T - 40 && d.y < B + 40;
+  /* 第205轮：放宽移动端拖牌落点，只要拖出底栏进入战场区（d.y < 535）即可落位召唤随从 */
+  const over = (d.x > L - 40 && d.x < R + 40 && d.y > T - 70 && d.y < Math.max(B + 60, 535));
   const full = d.n >= MAX_BOARD;
   host.classList.toggle('hover', over && !full);
   host.classList.toggle('full', over && full);
@@ -3822,10 +3853,11 @@ function spellHover(){
   if(el) el.classList.add('spelltgt');
 }
 
-function dragEnd(){
+function dragEnd(cancel=false){
   const d = DRAG;
   if(!d) return;
   DRAG = null;
+  try{ const ap = APPEL(); ap && ap.releasePointerCapture && d.pid != null && ap.releasePointerCapture(d.pid); }catch(_){}
   /* 第44轮：收掉拖动期的头像强制可点，交回 render 按 pending 状态管理 */
   if(d.spell){
     $('#avMe').classList.remove('spellmode');
@@ -3835,6 +3867,16 @@ function dragEnd(){
   host.classList.remove('hover','full');
   const line = host.querySelector('.dropline');
   if(line) line.remove();
+  if(cancel){
+    clearSpellTgt();
+    for(const u of G.my.board){
+      const el = uidEl(u.uid);
+      if(el) el.style.transform = '';
+    }
+    returnToHand(d);
+    updateHint();
+    return;
+  }
 
   /* 第39轮：目标型法术松手 → 命中就结算，否则弹回手牌 */
   if(d.spell){
@@ -3906,6 +3948,26 @@ function dragEnd(){
     for(const u of G.my.board){
       const el = uidEl(u.uid);
       if(el) el.style.transform = '';
+    }
+    /* 第205轮：手机/触屏点选出随从兜底——短点手牌选中并亮起我方战场，再点一次牌或点我方战场直接上场！ */
+    if(!d.moved && canPlay(d.card)){
+      if(G.my.board.length >= MAX_BOARD){
+        deny('场上最多 ' + MAX_BOARD + ' 个随从');
+        returnToHand(d);
+      } else if(d.wasSameSel){
+        d.el.remove();
+        if(d.ph.parentNode) d.ph.remove();
+        playCard(d.card, { idx: G.my.board.length });
+      } else {
+        d.el.remove();
+        if(d.ph.parentNode) d.ph.remove();
+        G.sel = { type:'hand', ref:d.card };
+        render();
+        $('#myBoard').classList.add('hover');
+        $('#hint').textContent = '已选中「' + d.card.name + '」· 点我方战场任意处或再点此牌即可上场';
+        sfx('select');
+      }
+      return;
     }
     if(d.index >= 0) deny('场上最多 ' + MAX_BOARD + ' 个随从');
     returnToHand(d);
@@ -4515,7 +4577,7 @@ function showTip(host, data){
   el.style.top = y + 'px';
 }
 
-/* 给一个元素挂上「悬停 1 秒出详情」 */
+/* 给一个元素挂上「悬停 1 秒出详情」（第203轮：手机触屏支持长按 320ms 弹出详情，松手或开始拖动即收起） */
 function bindTip(el, getData){
   el.addEventListener('pointerenter', e=>{
     if(e.pointerType === 'touch') return;
@@ -4532,7 +4594,30 @@ function bindTip(el, getData){
     }, TIP_DELAY);
   });
   el.addEventListener('pointerleave', ()=>{ if(tipHost === el) hideTip(); });
-  el.addEventListener('pointerdown', ()=> hideTip());
+  el.addEventListener('pointerdown', e=>{
+    hideTip();
+    if(e.pointerType === 'touch'){
+      const sx = e.clientX, sy = e.clientY;
+      let lp = setTimeout(()=>{
+        lp = 0;
+        if(!el.isConnected || DRAG || AIM || ANIM.playing) return;
+        tipHost = el;
+        showTip(el, getData());
+      }, 320);
+      const cancel = mv => {
+        if(mv && mv.pointerId!==e.pointerId) return;
+        if(mv && mv.type === 'pointermove' && Math.hypot(mv.clientX - sx, mv.clientY - sy) < 10) return;
+        if(lp){ clearTimeout(lp); lp = 0; }
+        if(!mv || mv.type !== 'pointermove') hideTip();
+        window.removeEventListener('pointermove', cancel);
+        window.removeEventListener('pointerup', cancel);
+        window.removeEventListener('pointercancel', cancel);
+      };
+      window.addEventListener('pointermove', cancel, { passive:true });
+      window.addEventListener('pointerup', cancel);
+      window.addEventListener('pointercancel', cancel);
+    }
+  });
 }
 
 /* ================= 第39轮：武器槽 / 场地槽渲染 ================= */
@@ -5005,6 +5090,23 @@ $('#backBtn').addEventListener('click', ()=>{
   // 第35轮：退出对战回开战前位置（neko_return_v1），不再固定传送便利店
   location.href = 'city_town.html?back=1';
 });
+// 第205轮：选中随从手牌后，轻点我方战场任意位置即可上场（与拖拽出牌并行兼容）
+$('#myBoard').addEventListener('click', e=>{
+  if(G.paused || ANIM.playing || DRAG || AIM || G.over || G.phase !== 'my') return;
+  if(G.sel && G.sel.type === 'hand' && G.sel.ref && isUnitCard(G.sel.ref)){
+    const c = G.sel.ref;
+    if(!canPlay(c) || G.my.board.length >= MAX_BOARD) return;
+    e.stopPropagation();
+    const ar = APPEL().getBoundingClientRect();
+    const k = ar.width / 1280 || 1;
+    const px = (e.clientX - ar.left) / k;
+    const idx = boardCenters().filter(v => v < px).length;
+    G.sel = null;
+    $('#myBoard').classList.remove('hover');
+    playCard(c, { idx });
+    updateHint();
+  }
+});
 // 攻击英雄：点对手头像（不再点血条）
 $('#avOpp').addEventListener('click', e=>{ e.stopPropagation(); clickEnemyHero(); });
 // 第39/201轮：点或拖曳我方头像 —— 待选法术时给自己回血，否则发起英雄武器攻击
@@ -5027,15 +5129,26 @@ document.addEventListener('click', e=>{
 }, true);
 
 // 拖动出牌 / 拖动攻击：全局 move / up，手指滑出牌面也跟得住
-addEventListener('pointermove', e=>{ dragMove(e); aimMove(e); if(DRAG||AIM) hideTip(); }, { passive:true });
-addEventListener('pointerup', ()=>{ dragEnd(); aimEnd(); });
-addEventListener('pointercancel', ()=>{ dragEnd(); aimCancel(); });
+addEventListener('pointermove', e=>{
+  if(DRAG?.pid === e.pointerId) dragMove(e);
+  if(AIM?.pid === e.pointerId) aimMove(e);
+  if(DRAG||AIM) hideTip();
+}, { passive:true });
+addEventListener('pointerup', e=>{
+  if(DRAG?.pid === e.pointerId) dragEnd();
+  if(AIM?.pid === e.pointerId) aimEnd();
+});
+addEventListener('pointercancel', e=>{
+  if(DRAG?.pid === e.pointerId) dragEnd(true);
+  if(AIM?.pid === e.pointerId) aimCancel();
+});
+addEventListener('blur',()=>{ dragEnd(true); aimCancel(); });
 
 addEventListener('keydown', e=>{
   hideTip();
   if(e.code === 'Escape'){
     if(AIM){ aimCancel(); return; }
-    if(DRAG){ DRAG.index = -1; DRAG.spellTgt = null; dragEnd(); return; }
+    if(DRAG){ dragEnd(true); return; }
     if(G.pending){ G.pending = null; render(); updateHint(); return; }
     /* 第44轮：战吼选目标不能 Esc 跳过（战吼必须结算），提示一下 */
     if(G.bcPending){ deny('先给 ' + G.bcPending.name + ' 的战吼选个目标'); return; }
@@ -5047,7 +5160,7 @@ addEventListener('keydown', e=>{
 });
 addEventListener('contextmenu', e=>{
   if(AIM){ e.preventDefault(); aimCancel(); return; }
-  if(DRAG){ e.preventDefault(); DRAG.index = -1; DRAG.spellTgt = null; dragEnd(); return; }
+  if(DRAG){ e.preventDefault(); dragEnd(true); return; }
   if(G.pending){ e.preventDefault(); G.pending = null; render(); updateHint(); }
   if(G.bcPending){ e.preventDefault(); deny('先给 ' + G.bcPending.name + ' 的战吼选个目标'); }
 });
@@ -5071,7 +5184,7 @@ updateHint();
 /* 第99轮：关页/切后台也把当前 SAVE 落盘。
  * 牌局本身不持久化（重开一局是既定规则），但难度/卡组偏好等
  * 在对局中改过的字段原来只在结算时 writeSave，中途关页会丢。 */
-const saveNow = ()=>{ try{ writeSave(SAVE); }catch(e){} };
+const saveNow = ()=>{ try{ if(ARENA.active) arenaSave(); else writeSave(SAVE); }catch(e){ NekoSave.warn(); } };
 addEventListener('beforeunload', saveNow);
 addEventListener('pagehide', saveNow);
 document.addEventListener('visibilitychange', ()=>{ if(document.hidden) saveNow(); });
@@ -5113,5 +5226,7 @@ window.__dbg = { G, SAVE, endTurn, newGame, playCard, attack, CARDS, clickEnemyH
   clickHand, drawCardsDbg: drawCards };
 })();
 </script>
+<script>NekoSave.watch();</script>
+<script src="../assets/neko_mobile.js"></script>
 </body>
 </html>

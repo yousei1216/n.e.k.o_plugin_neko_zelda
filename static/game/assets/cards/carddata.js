@@ -470,7 +470,8 @@ function loadSave(){
 }
 function writeSave(s){
   _mem = s;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch(e) {}
+  if(typeof window!=='undefined' && window.NekoSave) return window.NekoSave.settle({eco:s});
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); return true; } catch(e) { return false; }
 }
 function resetSave(){
   _mem = defaultSave();
@@ -511,7 +512,7 @@ function openPack(save){
   save.coins -= PACK_PRICE;
   return openOwnedPack(save);
 }
-function openOwnedPack(save){
+function openOwnedPack(save,persist=true){
   save.packs++;
   save.pity++;
   const out = [];
@@ -533,7 +534,7 @@ function openOwnedPack(save){
     if(card.rarity === 'epic' || card.rarity === 'legend') save.pity = 0;
     out.push({ card, isNew, dup: !isNew });
   }
-  writeSave(save);
+  if(persist) writeSave(save);
   return out;
 }
 

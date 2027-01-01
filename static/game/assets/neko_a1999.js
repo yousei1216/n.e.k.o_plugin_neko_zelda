@@ -198,6 +198,7 @@ const NekoItemBox=(()=>{
  }
  function tap(C){ const k=C.c.querySelector('.nk-key'); k.classList.add('dn'); setTimeout(()=>k.classList.remove('dn'),110); }
  function use(){
+  refresh();
   tap(r.m); const o=list.find(x=>x.k===cur);
   if(!o){ anim(r.m.b,'shake'); return; }
   const cu=ADAPTER.canUse(o.s), cd=+ADAPTER.cooldown(o.s)||0;
@@ -224,6 +225,7 @@ const NekoItemBox=(()=>{
  }
  function tick(){
   if(!el) return; const b=!!ADAPTER.isInBattle(), t=Date.now(), h=hud();
+  el.hidden=ADAPTER.isMenuOpen()||ADAPTER.isDialogOpen();
   if(b){ away=t; if(!on){ on=true; h&&h.classList.add('nk-away'); setTimeout(()=>{ if(on) el.classList.add('on'); },140); } }
   else if(on&&t-away>NKX.battleLeaveMs){ on=false; el.classList.remove('on'); setTimeout(()=>{ if(!on){ const q=hud(); q&&q.classList.remove('nk-away'); } },140); }
   if(on&&h&&!h.classList.contains('nk-away')) h.classList.add('nk-away');

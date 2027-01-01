@@ -2,6 +2,10 @@
 <html lang="zh">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ff8fb8">
+<link rel="manifest" href="../manifest.json">
 <title>林悠怡传说</title>
 <style>
 *{box-sizing:border-box}
@@ -197,21 +201,26 @@ canvas{inset:0;width:100%;height:100%}
 </div>
 
 <!-- 第107轮：主菜单 BGM -->
+<script src="../assets/neko_save.js"></script>
 <script src="../assets/neko_bgm.js"></script>
 <script>
 // ===== Config（第32轮：A1529 样板接入 N.E.K.O）=====
 const LOGO_SRC = '../assets/ui/logo_hd.webp';
-const VERSION  = 'v0.0.7 · 试玩版';
+const VERSION  = 'v0.0.9 · 试玩版';
 const SAVE_KEY = 'neko_town_state_v1';        // 主城存档
 const SET_KEY  = 'neko_settings_v1';          // 与 city_town 的 SETTINGS 共用
 const FIREFLIES = 46, LEAVES = 10;
 const TEST = new URLSearchParams(location.search).has('test');
 /* ==== 第34轮：6 存档栏位（与 city_town 共用 neko_slot_v1_N / neko_save_meta_v1）==== */
-const SLOT_N = 6, SLOT_KEY = i => 'neko_slot_v1_' + i, SLOT_META_KEY = 'neko_save_meta_v1';
-function slotRead(i){ try{ const s = JSON.parse(localStorage.getItem(SLOT_KEY(i)) || 'null'); return (s && s.state) ? s : null; }catch(e){ return null; } }
-function slotActive(){ try{ const m = JSON.parse(localStorage.getItem(SLOT_META_KEY) || 'null'); return (m && m.active >= 1 && m.active <= SLOT_N) ? m.active|0 : 1; }catch(e){ return 1; } }
+const SLOT_N = 6, SLOT_KEY = i => 'neko_slot_v1_' + i;
+function slotRead(i){ const s=NekoSave.safe(SLOT_KEY(i)); return NekoSave.valid(s) ? s : null; }
+function slotActive(){ return NekoSave.active(); }
+function allowReplace(){
+  return !NekoSave.recent() || window.confirm('最近的旅程还没有存入栏位，继续会替换这段进度。确定继续吗？');
+}
+NekoSave.migrateActivities();
 function hasAnySave(){
-  if(localStorage.getItem(SAVE_KEY)) return true;
+  if(NekoSave.safe(SAVE_KEY)?.scene) return true;
   for(let i=1;i<=SLOT_N;i++) if(slotRead(i)) return true;
   return false;
 }
@@ -232,34 +241,13 @@ const HOOKS = {
   start(mode){
     if(TEST){ window.__started = mode; return; }
     if(mode === 'new'){
-      // 只清"当前会话"键（设置与 6 个栏位快照保留，随时可从栏位读回）
-      /* 第99轮：补清 neko_pond_v1（夫诸/泉水进度）与 neko_return_v1（回程点）、
-       * neko_dungeon_ui_v1（地牢 UI 偏好）——原来新周目会继承上周目的夫诸缘分。 */
-      for(const k of ['neko_town_state_v1','neko_cards_v1','neko_inv_v1','neko_drops_v1','neko_dlg_v1','neko_dungeon_v1',
-                      'neko_pond_v1','neko_return_v1','neko_dungeon_ui_v1'])
-        localStorage.removeItem(k);   // 第90轮：新游戏也清地牢进度，不继承旧档
-      // active=0：新游戏在手动存栏前不自动覆盖任何已有栏位
-      localStorage.setItem(SLOT_META_KEY, JSON.stringify({ active:0 }));
-      location.href = 'city_town.html?fresh=1&intro=1';   // 第79轮：新游戏播开场动画
+      if(!allowReplace() || !NekoSave.migrateActivities() || !NekoSave.restore(0)) return false;
+      location.href = 'city_town.html?fresh=1&intro=1';
+    } else if(mode === 'recent'){
+      location.href = 'city_town.html?back=1';
     } else if(typeof mode === 'string' && mode.startsWith('slot:')){
       const i = +mode.slice(5);
-      // 先把快照写回会话键，卡牌页/商店/打工都读这些键
-      const s = slotRead(i);
-      if(s){
-        const put = (k,v)=> v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v));
-        put('neko_town_state_v1', s.state); put('neko_cards_v1', s.eco);
-        put('neko_inv_v1', s.inv); put('neko_drops_v1', s.drops); put('neko_dlg_v1', s.dlg);
-        /* 第99轮：夫诸/泉水进度也随栏位写回（与本体 slotApply 同口径）；
-         * 旧栏位没有 pond → 清掉，防止读到上一周目的 neko_pond_v1 串档。 */
-        put('neko_pond_v1', s.pond);
-        localStorage.removeItem('neko_return_v1');   // 回程点是一次性会话数据，读栏不带
-        /* 第90轮：地牢进度随栏位；旧栏位没有 dun → 清掉。
-         * 兼容整包快照里存的是原始字符串的情况（先试 JSON.parse，坏了就当字符串原样写回） */
-        if(s.dun == null) localStorage.removeItem('neko_dungeon_v1');
-        else { let dv=s.dun; if(typeof dv==='string'){ try{ dv=JSON.parse(dv); }catch(e){} }
-          localStorage.setItem('neko_dungeon_v1', typeof dv==='string'?dv:JSON.stringify(dv)); }
-        localStorage.setItem(SLOT_META_KEY, JSON.stringify({ active:i }));
-      }
+      if(!NekoSave.restore(i,slotRead(i))) return false;
       location.href = 'city_town.html?slot=' + i;
     } else {
       location.href = 'city_town.html';
@@ -278,8 +266,8 @@ function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('on
 
 // ===== Settings =====
 const S = Object.assign({bgm:70, sfx:80, textSpeed:6, fullscreen:false, muted:false},
-  JSON.parse(localStorage.getItem(SET_KEY) || '{}'));
-function saveSettings(){ localStorage.setItem(SET_KEY, JSON.stringify(S)); HOOKS.settingsChanged(S); }
+  NekoSave.safe(SET_KEY,{}));
+function saveSettings(){ try{ localStorage.setItem(SET_KEY, JSON.stringify(S)); HOOKS.settingsChanged(S); }catch{ NekoSave.warn(); } }
 document.querySelectorAll('#settings input').forEach(inp => {
   const k = inp.dataset.k, out = inp.parentElement.querySelector('output');
   if(inp.type === 'checkbox') inp.checked = S[k]; else { inp.value = S[k]; out.textContent = S[k]; }
@@ -360,6 +348,15 @@ function buildSlots(){
   const list = $('#slots .slist'); list.innerHTML = '';
   const act = slotActive();
   let first = -1;
+  const st = NekoSave.recent();
+  if(st){
+    const row = document.createElement('div');
+    row.className = 'srow recent'; row.dataset.slot = '0'; first = 0;
+    row.innerHTML = '<span class="sn">最近旅程</span><span class="sd"></span>';
+    row.lastChild.textContent = `第${st.day || 1}天 · ${SC_T[st.scene] || '探索途中'} · 恢复上次进度`;
+    row.onclick = e => { e.stopPropagation(); leave('recent'); };
+    list.append(row);
+  }
   for(let i=1;i<=SLOT_N;i++){
     const s = slotRead(i);
     if(s && first < 0) first = i;
@@ -376,10 +373,13 @@ function buildSlots(){
     if(s) d.onclick = e => { e.stopPropagation(); slotSel = i; markSlots(); sfx('save'); leave('slot:' + i); };
     list.append(d);
   }
-  slotSel = first; markSlots();
+  slotSel = st ? 0 : (act && slotRead(act) ? act : first); markSlots();
 }
-function markSlots(){ document.querySelectorAll('#slots .srow').forEach(d => d.classList.toggle('sel', +d.dataset.slot === slotSel)); }
-function openSlotPanel(){ buildSlots(); openPanel('slots'); }
+function markSlots(){ document.querySelectorAll('#slots .srow').forEach(d => {
+  d.classList.toggle('sel', +d.dataset.slot === slotSel);
+  if(+d.dataset.slot === slotSel) d.scrollIntoView({block:'nearest'});
+}); }
+function openSlotPanel(){ openPanel('slots'); buildSlots(); }
 function openPanel(id){ panel = $('#' + id); panel.classList.add('on'); menu.classList.add('hide'); }
 function closePanel(){ if(!panel) return; panel.classList.remove('on'); panel = null;
   menu.classList.remove('hide'); sfx('move'); }
@@ -398,7 +398,10 @@ function leave(mode){
     const k = Math.min(1, (now - t0) / D);
     iris.style.setProperty('--r', (150 * (1 - k * k)) + 'cqw');
     if(k < 1) requestAnimationFrame(step);
-    else HOOKS.start(mode);
+    else if(HOOKS.start(mode) === false){
+      phase = 'menu'; iris.style.opacity = 0; iris.style.setProperty('--r','150cqw');
+      closePanel(); window.NekoTitle?.show();
+    }
   })(t0);
 }
 
@@ -419,7 +422,7 @@ addEventListener('keydown', e => {
       const idx = avail.indexOf(slotSel);
       if(k === 'arrowup' || k === 'w'){ e.preventDefault(); slotSel = avail[(idx - 1 + avail.length) % avail.length]; markSlots(); sfx('move'); }
       else if(k === 'arrowdown' || k === 's'){ e.preventDefault(); slotSel = avail[(idx + 1) % avail.length]; markSlots(); sfx('move'); }
-      else if((k === 'enter' || k === ' ' || k === 'e') && slotSel > 0){ e.preventDefault(); sfx('save'); leave('slot:' + slotSel); }
+      else if((k === 'enter' || k === ' ' || k === 'e') && slotSel >= 0){ e.preventDefault(); sfx('save'); leave(slotSel ? 'slot:' + slotSel : 'recent'); }
     }
     return;
   }
@@ -470,6 +473,7 @@ leaves = Array.from({length:LEAVES}, () => newLeaf(true));
 
 let last = performance.now();
 function frame(now){
+  if(root.classList.contains('nt-under')) return;
   const dt = Math.min(.05, (now - last) / 1000), t = now / 1000; last = now;
   cs.clearRect(0, 0, W, H);
   for(const s of stars){
@@ -539,7 +543,7 @@ window.__tdbg = { get phase(){ return phase; }, get sel(){ return sel; }, set se
   };
 
   /* 开始游戏：新层自己先播圈形收拢，收完直接走旧逻辑（清档 + 跳 city_town） */
-  NT.HOOKS.start = () => { HOOKS.start('new'); return true; };
+  NT.HOOKS.start = () => HOOKS.start('new') !== false;
 
   /* 继续游戏 / 设置 / 制作组：都是 keepTitle——面板浮在新层上面，标题不关 */
   NT.HOOKS.continue = () => openSlotPanel();   /* 必须走 buildSlots：直接 openPanel('slots') 会空列表 */
@@ -555,6 +559,7 @@ window.__tdbg = { get phase(){ return phase; }, get sel(){ return sel; }, set se
     return _closePanel(); };
   /* 出发（进游戏 / 读栏位）：先把新层收掉，再走旧标题的圈形转场 */
   window.leave = function(mode){
+    if(phase==='leaving' || (mode.startsWith('slot:') && !allowReplace())) return;
     NT.modal = false;
     try{ NT.hide({ immediate: true }); }catch(e){}
     return _leave(mode);
@@ -570,6 +575,24 @@ window.__tdbg = { get phase(){ return phase; }, get sel(){ return sel; }, set se
   const _press = document.getElementById('press'); if(_press) _press.style.display = 'none';
   /* 旧标题的星空/logo/叶子全部藏掉（新层已经把它们盖住了），只留面板 + iris */
   document.getElementById('title').classList.add('nt-under');
+})();
+</script>
+<script src="../assets/neko_mobile.js"></script>
+<script>
+(function(){
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.id = 'nkmTitleSwitch';
+  const on = !!(window.NekoMobile && window.NekoMobile.active);
+  btn.textContent = on ? '📱 手机触控：开' : '📱 手机触控：关';
+  btn.title = '切换手机双摇杆触控模式与性能优化';
+  btn.style.cssText = 'position:fixed;left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));' +
+    'z-index:9990;padding:7px 14px;border-radius:999px;cursor:pointer;font:800 12.5px/1 "NekoRound","Microsoft YaHei",sans-serif;' +
+    'border:2px solid ' + (on ? '#ff8fb8' : 'rgba(255,220,235,.55)') + ';' +
+    'background:' + (on ? 'linear-gradient(180deg,#ff9ec4,#ff6fa5)' : 'rgba(28,16,36,.78)') + ';' +
+    'color:#fff;box-shadow:0 3px 12px rgba(0,0,0,.38);';
+  btn.addEventListener('click', ()=>{ if(window.NekoMobile) window.NekoMobile.setMode(!window.NekoMobile.active); });
+  document.body.appendChild(btn);
 })();
 </script>
 </body>

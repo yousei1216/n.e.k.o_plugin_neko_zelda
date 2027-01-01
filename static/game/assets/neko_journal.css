@@ -1,0 +1,73 @@
+/* 与主菜单共用缩放单位；横屏小窗口留足手指点击范围。 */
+#gmenu .journal, #gmenu .save-head {
+  --unit:calc(var(--u)*1px);
+  color:#693c50;
+  font-size:max(12px,calc(var(--unit)*8));
+}
+#gmenu .journal {
+  background:repeating-linear-gradient(0deg,#fff9eb 0 1.6em,#f3e7d8 1.6em calc(1.6em + 1px));
+  border:1px solid #e5c4a7;border-radius:.8em;padding:.7em .85em;
+  margin-bottom:.85em;box-shadow:0 2px #efd6cb;
+}
+.journal header,.journal footer,.save-head{display:flex;align-items:center;gap:.5em;flex-wrap:wrap}
+.journal header,.save-head{justify-content:space-between}
+.journal header b{font-size:1.18em;letter-spacing:.06em}
+.journal header span{font-weight:bold;color:#924c50}
+.journal .postmarks{display:grid;grid-template-columns:1fr 1fr;gap:.5em;margin:.65em 0}
+.journal .postmark{
+  display:flex;align-items:center;gap:.55em;padding:.55em;
+  border:1px dashed #d6bba5;border-radius:.55em;color:#755455;background:#fffdf8
+}
+.journal .postmark svg{width:3.3em;flex:none;transform:rotate(var(--tilt));opacity:.4}
+.journal .inked{background:var(--paper);color:var(--ink);border:1px solid currentColor}
+.journal .inked svg{opacity:1}
+.journal small{font-size:.8em;margin-left:.55em;white-space:nowrap}
+.journal p{margin:.25em 0 0;color:#695556;line-height:1.4;font-size:.91em}
+.journal button{
+  font:inherit;font-size:.93em;background:#fffdf8;border:1px solid #ca9991;
+  padding:.35em .8em;cursor:pointer;border-radius:2em;color:#834454
+}
+.journal button[aria-pressed=true]{background:#964b65;color:white;border-color:#823b54}
+.journal button:disabled{background:#f1e8df;color:#886e65;border-color:#e2cdc4;cursor:default}
+.journal button:not(:disabled):hover{box-shadow:0 0 0 2px #e890ad}
+html.nk-mobile #gmenu .mbact {min-height:32px;min-width:54px;font-size:12px}
+html.nk-mobile #gmenu .mbact .kc {display:none}
+html.nk-mobile #gmenu .mbact[data-bact=use]{background:#af426d;color:#fff;border-color:#a23b63}
+html.nk-mobile #gmenu .mbact[data-bact=drop]{margin:0 6px}
+html.nk-mobile #gmenu .mfoot:empty{display:none}
+html.nk-mobile #gmenu .mfoot button{
+  min-height:32px;padding:0 1em;font:inherit;font-size:12px;font-weight:700;color:#874058;
+  background:#fff8fb;border:1px solid #edb3c5;border-radius:1.5em
+}
+html.nk-mobile #gmenu .mfoot button:active{background:#ffd4e0}
+html.nk-mobile #gmenu .mclose{min-height:30px}
+#keybar[data-mode=ruin]{gap:calc(var(--u)*2px);bottom:calc(var(--u)*5px)}
+#keybar[data-mode=ruin] .khint:not(.hide){padding-right:calc(var(--u)*4px);gap:calc(var(--u)*2px)}
+#keybar[data-mode=ruin] .khint[data-kid=J]{width:calc(var(--u)*56px)}
+#keybar[data-mode=ruin] .klab{font-size:calc(var(--u)*7px)}
+#keybar[data-mode=ruin] .kico,#keybar[data-mode=ruin] .khint.hide{display:none}
+#nkCombat[hidden],#nkCombat.none{display:none!important}
+#gmenu .save-head{padding:.5em .7em;background:#fff0e0;border-radius:.6em;margin-bottom:.55em}
+#gmenu .save-head span{font-size:.91em}
+#gmenu .slot.cur{border-left:calc(var(--u)*2px) solid #e36e96!important}
+#gmenu .slot .sinfo small{opacity:.78}
+#gmenu .slot .sops button{font-weight:700;white-space:nowrap;min-height:2em}
+#gmenu .slot .sops button:first-child:not(:disabled){background:#bc5277!important;color:#fff!important;border-color:#ab466a!important}
+#gmenu .slot .sops button:nth-child(2):not(:disabled){background:#e0f5ec!important;color:#2e725d!important;border-color:#84c2a8!important}
+#gmenu .slot .sops button:last-child:not(.ask){background:#fff9fa!important}
+#gmenu .slot .sops button.ask{background:#ae304b!important;color:#fff!important}
+#gmenu .chal-card .cbtn {white-space:nowrap}
+#gmenu .chal-card .cd {line-height:1.4;font-size:max(11px,calc(var(--u)*7px))}
+#gmenu .chal-card .ct {font-size:max(12px,calc(var(--u)*8px))}
+@media (max-height:540px), (max-width:780px) {
+  #gmenu{width:90%;max-width:94%}
+  #gmenu .slot .sops button,#gmenu .chal-card .cbtn,.journal button{min-height:32px;font-size:12px}
+  #gmenu .slot .sinfo span,#gmenu .slot .sinfo small{font-size:11px}
+  #gmenu .slot .sinfo b{font-size:13px}
+  .journal .postmark svg{width:2.7em}
+}
+@media (max-width:540px) {
+  .journal .postmarks{grid-template-columns:1fr}
+  #gmenu .slot{flex-wrap:wrap}
+  #gmenu .slot .sinfo{flex-basis:100%}
+}

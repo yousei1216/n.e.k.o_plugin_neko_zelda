@@ -201,7 +201,14 @@ window.RUIN_MAP = (function(){
   let lastPX = null, lastPY = null;
   let curScene = '';
   function sceneOf(){ return curScene; }
-  function setScene(s){ curScene = s; const st = state(s); if(st) st.enterT = 0.8; }
+  function setScene(s){
+    curScene = s;
+    lastPX = lastPY = null;
+  }
+  function clearAll(){
+    for(const key of Object.keys(S)) delete S[key];
+    setScene('');
+  }
 
   function gateOpen(st){
     if(st.pedal) return st.timer > 0;
@@ -218,7 +225,6 @@ window.RUIN_MAP = (function(){
     curScene = scene;
     const st = state(scene); if(!st) return;
     st.px = px; st.py = py;
-    st.enterT = Math.max(0, (st.enterT || 0) - dt);
     const tx = Math.floor(px / TS), ty = Math.floor(py / TS);
 
     /* 踏板 */
@@ -743,7 +749,7 @@ window.RUIN_MAP = (function(){
     if(S[scene]) delete S[scene];
     const st = state(scene);
     if(st){
-      st.timer = 0; st.enterT = .6;
+      st.timer = 0;
       const bricks = (window.HARP_CFG ? HARP_CFG.stones : []).filter(function(b){ return b.scene === scene; });
       bricks.forEach(function(br, i){ if(st.stones[i]) br._ref = st.stones[i]; });
     }
@@ -760,6 +766,6 @@ window.RUIN_MAP = (function(){
     ctx.restore();
   };
 
-  return { stonesFor, blocked, update, press, draw, state, setScene, gateOpen, reset,
+  return { stonesFor, blocked, update, press, draw, state, setScene, gateOpen, reset, clearAll,
            cur: function(){ return state(curScene); } };
 })();

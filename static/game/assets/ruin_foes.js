@@ -239,7 +239,6 @@
     /* 守像（ruin7：70血） / 荆棘女王（ruin16：120血） */
     for(let y = 0; y < st.def.map.length; y++) for(let x = 0; x < st.def.map[y].length; x++){
       if(st.def.map[y][x] !== 'X') continue;
-      if(st.boss && st.boss.dead) continue;
       if(window.ruinCleared && window.ruinCleared(st.scene)){
         st.boss = { x: x + .5, y: y + .5, hp: 0, maxhp: st.def.boss2 ? 120 : 70, dispHp: 0, dead: true, queen: !!st.def.boss2 };
         continue;
@@ -434,21 +433,6 @@
         queenBreakShield(st, b.shield, null);
         return;
       }
-    }
-
-    /* 阶段切换（150 血三阶段：<= 100 二阶段 / <= 50 三阶段） */
-    const p2Hp = Math.round(b.maxhp * 2 / 3), p3Hp = Math.round(b.maxhp / 3);
-    if(b.hp <= p2Hp && b.phase === 1){
-      b.phase = 2;
-      if(st.stones[1]) st.stones[1].lit = false;
-      if(window.NekoMobs && !b.beeSpawned){
-        b.beeSpawned = true;
-        window.NekoMobs.spawn('bee', 3.5, 2.5, { path:[[3.5,2.5],[11.5,2.5],[11.5,6.5],[3.5,6.5]] });
-      }
-      if(window.toast) toast('🌹 荆棘女王进入二阶段！');
-    } else if(b.hp <= p3Hp && b.phase === 2){
-      b.phase = 3;
-      if(window.toast) toast('🔥 荆棘女王进入终幕！');
     }
 
     /* 周期施放突刺荆棘阵 */
@@ -870,6 +854,37 @@
   }
 
   /* 本体挥砍命中钩子（第174轮：接入 hitSet 按刀去重，一刀最多命中或弹刀 1 次！） */
+  function finishQueen(b){
+    if(b.dead) return;
+    b.dead = true; b.hp = 0; b.spikes = [];
+    window.NekoMobs?.clear();
+    spawnFx(b.x * TS, (b.y - .4) * TS, '#ffb6e0', 26, 130);
+    window.ruinDeepCleared?.();
+  }
+  // 挥剑与弹幕共享阶段血线。命中当帧重新上盾，后续弹幕不能穿过转阶段。
+  function queenDamage(st,b,dmg){
+    const before=b.hp;
+    const floor=b.phase===1 ? Math.round(b.maxhp*2/3) : b.phase===2 ? Math.round(b.maxhp/3) : 0;
+    b.hp=Math.max(floor,b.hp-dmg);
+    if(!b.hp) finishQueen(b);
+    else if(b.hp===floor){
+      b.phase++; b.stun=0;
+      b.spikeCd=b.phase===2 ? 1.6 : 1.2;
+      if(b.phase===2 && st.stones[1]) st.stones[1].lit=false;
+      queenSummonVines(st,2);
+      if(b.phase===2 && window.NekoMobs && !b.beeSpawned){
+        b.beeSpawned=true;
+        window.NekoMobs.spawn('bee',3.5,2.5,{path:[[3.5,2.5],[11.5,2.5],[11.5,6.5],[3.5,6.5]]});
+      }
+      spawnFx(b.x*TS,(b.y-.4)*TS,b.phase===2?'#d87bff':'#ff6ea8',20,120);
+      window.toast?.(b.phase===2?'🌹 荆棘女王进入二阶段！':'🔥 荆棘女王进入终幕！');
+    }
+    return before-b.hp;
+  }
+  function statueBlocks(b, angle){
+    const delta = angle - b.aim;
+    return b.stun <= 0 && Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta))) <= 1.15;
+  }
   function ruinSweep(a0, a1, reach, dmg, hitSet){
     const st = window.RUIN_MAP && window.RUIN_MAP.cur();
     if(!st) return false;
@@ -901,47 +916,15 @@
             if(window.toast) toast('🌿 荆棘护盾挡住了攻击');
             if(window.hudTone) hudTone(150, .15, 'square', .07);
           } else {
-            const p2Hp = Math.round(b.maxhp * 2 / 3), p3Hp = Math.round(b.maxhp / 3);
-            let actual = dmg;
-            let phaseBreak = 0;
-            if(b.phase === 1 && b.hp - dmg <= p2Hp){
-              actual = Math.max(1, b.hp - p2Hp);
-              b.hp = p2Hp;
-              phaseBreak = 2;
-            } else if(b.phase === 2 && b.hp - dmg <= p3Hp){
-              actual = Math.max(1, b.hp - p3Hp);
-              b.hp = p3Hp;
-              phaseBreak = 3;
-            } else {
-              b.hp = Math.max(0, b.hp - dmg);
-            }
+            const phase=b.phase;
+            const actual=queenDamage(st,b,dmg);
             b.hitFx = .55;
             spawnFx(b.x * TS, (b.y - .4) * TS, '#ff98d6', 12, 95);
             if(window.ruinCombatHitFX) window.ruinCombatHitFX(b.x * TS, b.y * TS - 36, [255, 130, 210], true);
             if(window.ruinCombatPop) window.ruinCombatPop(b.x * TS, b.y * TS - 62, actual, 'crit');
             if(window.ruinShake) window.ruinShake(0, 3, 0.14);
             if(window.hudTone) hudTone(780, .18, 'triangle', .11, -240);
-            if(phaseBreak === 2){
-              b.phase = 2; b.stun = 0; b.spikeCd = 1.6;
-              if(st.stones[1]) st.stones[1].lit = false;
-              queenSummonVines(st, 2);
-              if(window.NekoMobs && !b.beeSpawned){
-                b.beeSpawned = true;
-                window.NekoMobs.spawn('bee', 3.5, 2.5, { path:[[3.5,2.5],[11.5,2.5],[11.5,6.5],[3.5,6.5]] });
-              }
-              spawnFx(b.x * TS, (b.y - .4) * TS, '#d87bff', 20, 120);
-              if(window.toast) toast('🌹 荆棘女王进入二阶段！');
-            } else if(phaseBreak === 3){
-              b.phase = 3; b.stun = 0; b.spikeCd = 1.2;
-              queenSummonVines(st, 2);
-              spawnFx(b.x * TS, (b.y - .4) * TS, '#ff6ea8', 22, 130);
-              if(window.toast) toast('🔥 荆棘女王进入终幕！');
-            } else if(b.hp <= 0){
-              b.dead = true; b.spikes = [];
-              if(window.NekoMobs) window.NekoMobs.clear();
-              spawnFx(b.x * TS, (b.y - .4) * TS, '#ffb6e0', 26, 130);
-              if(window.ruinDeepCleared) window.ruinDeepCleared();
-            } else {
+            if(!b.dead && b.phase===phase){
               if(window.toast) toast('🌹 击中荆棘女王！（' + Math.max(0, Math.round(b.hp)) + '/' + Math.round(b.maxhp) + '）');
             }
             hit = true;
@@ -949,9 +932,7 @@
         } else {
           /* 花冠守像：正面 ~130° 石壳弹刀，侧面与背后（diff > 1.15）或晕眩可打花核 */
           const ang = Math.atan2(p.y - b.y * TS, p.x - b.x * TS);
-          let diff = Math.abs(((ang - b.aim + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
-          const behind = diff > 1.15 || b.stun > 0;
-          if(!behind){
+          if(statueBlocks(b,ang)){
             const hx = p.x + (b.x * TS - p.x) * 0.5, hy = p.y + (b.y * TS - p.y) * 0.5;
             spawnFx(hx, hy, '#ffe8a8', 8, 80);
             if(window.ruinBlockFX) window.ruinBlockFX(hx, hy - 10, false);
@@ -1053,26 +1034,21 @@
         onShot: function(dmg, sh){
           if(b.dead) return false;
           if(b.queen){
-            if(b.shield > 0){
+            if(b.shield > 0 && b.stun <= 0){
               spawnFx(b.x * TS, (b.y - .35) * TS, '#7de078', 8, 60);
               if(window.ruinCombatPop) window.ruinCombatPop(b.x * TS, (b.y - .6) * TS, '护盾', 'block');
               return true;
             }
-            const d = Math.max(1, Math.round(dmg || 5));
-            b.hp -= d; b.hitFx = 0.25;
+            const d = queenDamage(st,b,Math.max(1, Math.round(dmg || 5)));
+            b.hitFx = 0.25;
             if(window.ruinCombatHitFX) window.ruinCombatHitFX(b.x * TS, (b.y - .35) * TS, [255, 160, 215], false);
             if(window.ruinCombatPop) window.ruinCombatPop(b.x * TS, (b.y - .6) * TS, d, 'normal');
-            if(b.hp <= 0){
-              b.dead = true;
-              spawnFx(b.x * TS, (b.y - .4) * TS, '#ffb6ea', 26, 130);
-              if(window.ruinBossCleared) window.ruinBossCleared();
-            }
             return true;
           } else {
             /* 花冠守像：正面弹开，绕背或晕眩吃弹幕 */
-            const ang = Math.atan2(sh.y - b.y * TS, sh.x - b.x * TS);
-            let diff = Math.abs(((ang - b.dir) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
-            if(b.stun <= 0 && diff <= 1.15){
+            const ang = (sh.vx || sh.vy) ? Math.atan2(-sh.vy,-sh.vx)
+              : Math.atan2(sh.y - b.y * TS, sh.x - b.x * TS);
+            if(statueBlocks(b,ang)){
               spawnFx(b.x * TS, (b.y - .3) * TS, '#ffe088', 6, 65);
               if(window.ruinCombatPop) window.ruinCombatPop(b.x * TS, (b.y - .55) * TS, '格挡', 'block');
               return true;
@@ -1105,7 +1081,7 @@
           onShot: function(dmg, sh){
             if(m.dead) return false;
             const d = Math.max(1, Math.round(dmg || 5));
-            return !!window.NekoMobs.hit(makeW(st), sh.x / TS, sh.y / TS, 1.3, d, new Set());
+            return !!window.NekoMobs.hit(makeW(st), sh.x / TS, sh.y / TS, d, 1.3, new Set());
           }
         });
       }
@@ -1113,6 +1089,12 @@
     return out;
   });
   window.ruinSeeds = function(){ return seeds; };
+  window.ruinClearRun = function(n){
+    window.ruinResetActiveMobs();
+    window.NekoMobs?.clear();
+    justTeleT = 0; particles = []; teleFx = [];
+    seeds = Math.max(0,n|0); window.ruinSeedSync?.(seeds);
+  };
   window.ruinResetActiveMobs = function(){ activeScene = ''; activeStRef = null; };
   window.ruinMobsUpdate = ruinMobsUpdate;
   window.ruinMobsDraw = ruinMobsDraw;
